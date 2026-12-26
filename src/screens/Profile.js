@@ -7,35 +7,16 @@ import { money, shown, getFormatLocale } from '../lib/format';
 import { ThemePicker } from './Settings';
 import { t as tr } from '../lib/i18n';
 import { maskEmail } from '../lib/emailPrivacy';
-import { revokeOtherSessions } from '../lib/financeRepository';
 import PlanBadge from '../components/PlanBadge';
+import StreakCard from '../components/StreakCard';
 import ReferralSheet from '../components/ReferralSheet';
 import { totalBalance } from '../lib/totalBalance';
 import { useConfirm } from '../components/ConfirmDialog';
 
 
-export default function Profile({ c }) {
+export default function Profile({ c, streak = false }) {
   const { show, stats, deltas, user, accountsByType, go, session, signOutNow, exportCsv } = c;
-  const [revokingOtherSessions, setRevokingOtherSessions] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
-  const confirm = useConfirm();
-  const revokeOtherDevices = async () => {
-    if (revokingOtherSessions) return;
-    setRevokingOtherSessions(true);
-    try {
-      await confirm({
-        title: tr('Sign out of other devices?'), icon: 'shield', confirmLabel: tr('Sign out others'),
-        message: tr('Every other device signed in to this account will need to sign in again. This device stays signed in, and no records are deleted.'),
-        failure: tr('Could not revoke other sessions. Please try again.'),
-        action: async () => { await revokeOtherSessions(); c.notify(tr('Other devices will need to sign in again after their current session expires.')); },
-      });
-    } catch {
-      c.notify(tr('Could not revoke other sessions. Please try again.'));
-    } finally {
-      setRevokingOtherSessions(false);
-    }
-  };
-
   // Each row follows the Total Balance rules (lib/totalBalance.js): open accounts only, a debit card linked to its bank
   // counted once (through the bank), card payments that moved no money left out. The rows then add up to the total.
   const sum = (arr) => totalBalance(arr, c.toBase || (v => v), c.prefs?.creditCardPayments || {}).total;
@@ -59,11 +40,15 @@ export default function Profile({ c }) {
   return <>
     <SubHeader title={tr('Profile')} onBack={() => (c.goBack || go)('Menu')} right={<button type="button" className="round-button" aria-label={tr('Settings')} onClick={() => go('Settings')}><Icon name="gearSolid" size={19} /></button>} />
     <div className="card profile-card-wrap">
-      <button type="button" className="profile-card" onClick={() => go('EditProfile')} aria-label={tr('Edit profile')}>
+      <button type="button" className="profile-card" onClick={e => c.openProfiles && e.target.closest('.avatar') ? c.openProfiles() : go('EditProfile')} aria-label={tr('Edit profile')}>
         <ProfileAvatar user={user} size="big"><i><Icon name="camera" size={13} /></i></ProfileAvatar>
         <span className="profile-text"><strong>{user.name}</strong><small>{maskEmail(user.email)}</small>{(c.plan === 'pro' || c.plan === 'pro_plus') && <em className="plan-pill"><PlanBadge plan={c.plan} trial={c.entitlement?.source === 'trial'} size={18} label /></em>}</span>
         <span className="profile-edit-icon" aria-hidden="true"><Icon name="edit" size={17} /></span>
       </button>
+      {c.openProfiles && <button type="button" className="menu-row" onClick={c.openProfiles}>
+        {ic('user','teal')}<span className="menu-main"><strong>{tr('MOVO accounts')}</strong><small>{tr('Switch account')}</small></span>
+        <Icon name="chevron" size={16} />
+      </button>}
       {/* Only for someone not signed in: a signed-in person in local or offline mode is still signed in. */}
       {!session?.user && c.supabaseConfigured && <button type="button" className="primary-button profile-signin" onClick={() => go('Sign in')}><Icon name="user" size={18} /> {tr('Sign in')}</button>}
     </div>
@@ -120,7 +105,7 @@ export default function Profile({ c }) {
       <div>
         <SectionTitle>{tr('Data & Sync')}</SectionTitle>
         <section className="card menu-card">
-          <button type="button" className="menu-row" onClick={() => c.cloudMode ? c.notify('Cloud sync is active for this signed-in account. Sign out to use local-only mode.') : go(session?.user ? 'Settings' : 'Sign in')}>
+          <button type="button" className="menu-row" onClick={() => c.cloudMode ? c.notify(tr('Cloud sync is active for this signed-in account. Sign out to use local-only mode.')) : go(session?.user ? 'Settings' : 'Sign in')}>
             {ic('cloud', 'blue')}<span className="menu-main"><strong>{tr('Cloud Sync')}</strong><small>{c.cloudMode ? tr('Active for your signed-in account') : session?.user ? (c.syncState?.message || tr('Changes are kept on this device until safely reconciled.')) : tr('Sign in to use cloud storage')}</small></span><span className="pill tone-blue">{c.cloudMode ? tr('Active') : session?.user ? tr('Off') : tr('Sign in')}</span><Icon name="chevron" size={16} />
           </button>
           <div className="menu-row">{ic('database', 'gray')}<span className="menu-main"><strong>{tr('Local Storage')}</strong><small>{tr('Kept in this browser. Not synced or encrypted by MOVO.')}</small></span><span className="pill tone-gray">{tr('Automatic')}</span></div>
@@ -139,9 +124,9 @@ export default function Profile({ c }) {
         </section>
         <section className="card menu-card gap">
           <button type="button" className="menu-row" onClick={exportCsv}>{ic('download', 'green')}<span className="menu-main"><strong>{tr('Export transactions (CSV)')}</strong></span><Icon name="chevron" size={16} /></button>
-          {session && <button type="button" className="menu-row" onClick={revokeOtherDevices} disabled={revokingOtherSessions} aria-busy={revokingOtherSessions}>
+          {session && <button type="button" className="menu-row" aria-haspopup="dialog" onClick={()=>c.setSheet({name:'devices'})}>
             {ic('shield', 'orange')}
-            <span className="menu-main"><strong>{tr('Sign out of other devices')}</strong><small>{tr('Keep this device signed in')}</small></span>
+            <span className="menu-main"><strong>{tr('Signed-in devices')}</strong><small>{tr('Sign out of other devices')}</small></span>
             <Icon name="chevron" size={16} />
           </button>}
           {session ? <button type="button" className="menu-row danger" onClick={signOutNow}>{ic('logout', 'red')}<span className="menu-main"><strong>{tr('Log out')}</strong></span></button>
@@ -151,8 +136,12 @@ export default function Profile({ c }) {
     </div>
     {referralOpen && <ReferralSheet key={session?.user?.id || 'guest'} session={session} entitlement={c.entitlement} onPlanChanged={c.refreshEntitlement} onClose={() => setReferralOpen(false)} onSignIn={() => { setReferralOpen(false); go('Sign in'); }} notify={c.notify} />}
     <p className="fineprint">{tr('MOVO does not connect to your bank or read private Apple Pay history automatically. Only add records you choose to provide.')}</p>
+    {streak && <StreakCard streak={c.prefs?.streak || { count: 0, best: 0 }} plan={c.plan} />}
   </>;
 }
+
+// The flag beside the phone number follows Settings → Country or region.
+const countryFlag = code => String.fromCodePoint(...[...(/^[A-Z]{2}$/.test(code || '') ? code : 'PH')].map(letter => 0x1F1A5 + letter.charCodeAt(0)));
 
 export function EditProfile({ c }) {
   const { user, prefs, setPref, go, session } = c;
@@ -205,15 +194,18 @@ export function EditProfile({ c }) {
     setPref('profileName', profileName);
     setPref('phone', phone);
     setPref('location', location);
-    c.notify('Profile saved on this device.');
+    c.notify(tr('Profile saved on this device.'));
     go('Profile');
   };
   const field = (label, key, value, readOnly, extra, maxLength) => <label className={`ep-field${readOnly ? ' is-readonly' : ''}`}><span className="ep-label">{tr(label)}</span>
     <span className="ep-value">{extra}<input aria-label={label} value={value} readOnly={readOnly} maxLength={maxLength} onChange={e => setDraft(current => ({ ...current, [key]: e.target.value }))} /></span></label>;
-  const google = session?.user?.app_metadata?.provider === 'google';
+  const meta = session?.user?.app_metadata;
+  const linked = name => meta?.provider === name || !!meta?.providers?.includes?.(name);
+  const google = linked('google');
+  const apple = linked('apple');
   const providers = [
     ['mail', 'Google', google ? maskEmail(session.user.email) : c.supabaseConfigured ? tr('Google sign-in is available') : tr('Google sign-in is not configured'), google ? 'on' : 'off'],
-    ['phone', 'Apple', tr('Apple sign-in is not available in MOVO yet'), 'na'],
+    ['phone', 'Apple', apple ? maskEmail(session.user.email) : c.supabaseConfigured ? tr('Apple sign-in is available') : tr('Apple sign-in is not available in MOVO yet'), apple ? 'on' : c.supabaseConfigured ? 'off' : 'na'],
     ['message', 'Facebook', tr('Facebook sign-in is not available in MOVO yet'), 'na'],
   ];
   return <>
@@ -238,7 +230,7 @@ export function EditProfile({ c }) {
       <form id="movo-profile-form" className="card ep-card" onSubmit={saveProfile} noValidate>
         {field('Full Name', 'profileName', draft.profileName, false, undefined, 100)}
         {field('Email', 'email', maskEmail(user.email), true)}
-        {field('Phone Number', 'phone', draft.phone, false, <span className="flag">🇵🇭</span>, 40)}
+        {field('Phone Number', 'phone', draft.phone, false, <span className="flag" aria-hidden="true">{countryFlag(c.prefs?.country)}</span>, 40)}
         {field('Location', 'location', draft.location, false, <Icon name="pin" size={17} />, 100)}
       </form>
       {error && <p className="form-error" role="alert">{error}</p>}

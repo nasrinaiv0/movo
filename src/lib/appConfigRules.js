@@ -7,7 +7,7 @@
  * never break MOVO: anything unreadable falls back to DEFAULTS.
  *
  *   seasonal_theme  public  Holiday artwork and mascot accessories (lib/seasonalThemes.js).
- *   announcement    public  One dismissible message card on Home, shown exactly as the owner wrote it.
+ *   announcement    public  One message in the middle of the screen and in Notifications, exactly as the owner wrote it.
  *   review_prompt   public  When the phone apps may ask for a store rating (lib/reviewPrompt.js), inside the stores'
  *                           own limits (Apple allows at most 3 requests a year).
  *   loading_screen  public  The launch (loading) screen: its name line, tagline, colours and holiday decorations, applied
@@ -63,17 +63,21 @@ function validateConfig(key, raw) {
     if (!mode || !theme || startsOn === null || endsOn === null || !holidays) return { ok: false, error: 'invalid_season' };
     if (startsOn && endsOn && startsOn > endsOn) return { ok: false, error: 'invalid_dates' };
     if (raw.christmasBonnets !== undefined && typeof raw.christmasBonnets !== 'boolean') return { ok: false, error: 'invalid_season' };
+    if (raw.profileDecorations !== undefined && typeof raw.profileDecorations !== 'boolean') return { ok: false, error: 'invalid_season' };
     if (raw.snow !== undefined && typeof raw.snow !== 'boolean') return { ok: false, error: 'invalid_season' };
+    if (raw.iconFireworks !== undefined && typeof raw.iconFireworks !== 'boolean') return { ok: false, error: 'invalid_season' };
     const costumes = raw.mascotCostumes;
     if (costumes !== undefined && (!Array.isArray(costumes) || costumes.length > SEASON_IDS.length
       || new Set(costumes).size !== costumes.length || !costumes.every(id => SEASON_IDS.includes(id)))) {
       return { ok: false, error: 'invalid_season' };
     }
     // Stored values are identifiers only. The artwork always ships in the app.
-    // Optional for backward compatibility with older rows and clients; absent means off.
+    // Optional for backward compatibility with older rows and clients; absent means off, except iconFireworks: absent means on.
     return { ok: true, value: { mode, theme, startsOn, endsOn, holidays,
       ...(raw.christmasBonnets === undefined ? {} : { christmasBonnets: raw.christmasBonnets }),
+      ...(raw.profileDecorations === undefined ? {} : { profileDecorations: raw.profileDecorations }),
       ...(raw.snow === undefined ? {} : { snow: raw.snow }),
+      ...(raw.iconFireworks === undefined ? {} : { iconFireworks: raw.iconFireworks }),
       ...(costumes === undefined ? {} : { mascotCostumes: SEASON_IDS.filter(id => costumes.includes(id)) }) } };
   }
   if (key === 'announcement') {

@@ -1,4 +1,5 @@
 import React, {useRef, useLayoutEffect, useState} from 'react';
+import { usePillGlide } from '../lib/pillGlide';
 
 const STATUSES=[['pending','Pending'],['in_progress','In progress'],['blocked','Blocked'],['complete','Complete']];
 const PRIORITIES=[['low','Low'],['medium','Medium'],['high','High'],['critical','Critical']];
@@ -6,6 +7,7 @@ const format=(value)=>new Date(value).toLocaleDateString('en-US',{month:'short',
 function Status({value}){return <span className={'occ-work-status '+value}>{STATUSES.find(s=>s[0]===value)?.[1]||value}</span>;}
 export default function OwnerWorkBoard({area,items,action,onChanged}){
   const [filter,setFilter]=useState('all');
+  const filterRow=usePillGlide(filter);
   const [newOpen,setNewOpen]=useState(false);
   const [title,setTitle]=useState('');
   const [notes,setNotes]=useState('');
@@ -57,7 +59,7 @@ export default function OwnerWorkBoard({area,items,action,onChanged}){
       <label>Notes (do not paste customer finance records)<textarea maxLength={3000} value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="Evidence, next steps, or a reference link"/></label>
       <button type="submit" className="occ-primary" disabled={busy||title.trim().length<5}>{busy?'Saving…':'Create item'}</button>
     </form>}
-    <div className="occ-work-filters" role="group" aria-label="Filter operational items">
+    <div className="occ-work-filters" ref={filterRow} role="group" aria-label="Filter operational items">
       {['all',...STATUSES.map(s=>s[0])].map(value=><button type="button" key={value}
         aria-pressed={filter===value} className={filter===value?'selected':''} onClick={()=>setFilter(value)}>
         {value==='all'?'All':STATUSES.find(s=>s[0]===value)?.[1]}</button>)}

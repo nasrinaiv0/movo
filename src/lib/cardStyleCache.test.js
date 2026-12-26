@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto';
 import { keepCardStyleFiles, localStyleUrl, hasKeptStyleFile, warmCardStyles, isStyleFileKey, resetCardStyleCacheForTests } from './cardStyleCache';
 import { cardStyleFiles } from './cardStyleDownloads';
 import { WALLPAPER_THEMES } from './stickers';
+import { CARD_ART_THEMES } from './cardArt';
+import { Capacitor } from '@capacitor/core';
 
 const webp = () => { const b = new Uint8Array(32); b.set([82, 73, 70, 70], 0); b.set([87, 69, 66, 80], 8); return b.buffer; };
 const mp4 = () => { const b = new Uint8Array(32); b.set([102, 116, 121, 112], 4); return b.buffer; };
@@ -29,7 +31,21 @@ describe('chosen card styles are kept on the device (owner, 2026-12-07)', () => 
     expect(cardStyleFiles(['storage:anime/sky.webp'], { premium: true }).map(f => f.key)).toEqual(['storage:anime/sky.webp']);
   });
 
+  test('MOVO’s own pictures are kept on the web, Premium ones only with Pro, and never copied inside the phone apps', () => {
+    const [free, paid, moving] = ['Scenery', 'Premium', 'Live'].map(genre => CARD_ART_THEMES.find(theme => theme.genre === genre));
+    expect(cardStyleFiles([free.id]).map(f => f.key)).toEqual([free.src, free.thumb]);
+    expect(cardStyleFiles([moving.id]).map(f => f.key)).toEqual([moving.src, moving.thumb, moving.video]);
+    expect(cardStyleFiles([paid.id])).toEqual([]);
+    expect(cardStyleFiles([paid.id], { premium: true }).map(f => f.key)).toEqual([paid.src, paid.thumb]);
+    const native = jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    expect(cardStyleFiles([free.id, paid.id, moving.id], { premium: true })).toEqual([]);
+    native.mockRestore();
+  });
+
   test('only same-origin wallpaper files and premium sticker paths can be kept', () => {
+    expect(isStyleFileKey('/card-art/live-01.mp4')).toBe(true);
+    expect(isStyleFileKey('/card-art/../secret.webp')).toBe(false);
+    expect(isStyleFileKey('/card-art/a/b.webp')).toBe(false);
     expect(isStyleFileKey('/wallpapers/img/w001.webp')).toBe(true);
     expect(isStyleFileKey('/wallpapers/live/l01.mp4')).toBe(true);
     expect(isStyleFileKey('https://example.com/w001.webp')).toBe(false);

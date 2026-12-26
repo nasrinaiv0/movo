@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AriesMascot from './AriesMascot';
+import MascotBubble from './MascotBubble';
 import { t as tr } from '../lib/i18n';
 import { canAnimate } from '../lib/motion';
 
@@ -39,9 +40,6 @@ export default function RamMascot({ mood = 'cute', message = '', onChangeMascot 
     <button type="button" className="ram-stage" aria-label={label} onClick={poke}>
       <AriesMascot state={reacting ? 'waving' : MOOD_STATE[mood] || 'welcome'} size="100%" className="aries-home" />
     </button>
-    <div className={`ram-bubble${bubble ? ' is-open' : ''}`} aria-hidden={!bubble}>
-      <p>{message}</p>
-      {onChangeMascot && <button type="button" className="ram-bubble-link" tabIndex={bubble ? 0 : -1} onClick={onChangeMascot}>{tr('Change mascot')}</button>}
-    </div>
+    <MascotBubble open={bubble} message={message} onChange={onChangeMascot} />
   </div>;
 }

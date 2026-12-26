@@ -162,3 +162,20 @@ test('lost response after server commit retries by matching stable fields withou
  expect(env.getCalls().created).not.toHaveBeenCalled();
  expect(result.workspace.working.transactions).toHaveLength(2);
 });
+
+test('a confirmed remote deletion removes only an unchanged transaction while other device work uploads once',async()=>{
+ const newTx={...tx,id:N,amount:14};
+ const env=deps(rows([account],[])),confirmRemovals=jest.fn(async()=>true);
+ const result=await reconcileAndCommitOfflineWorkspace({ownerId:OWNER,workspace:ws(rows([account],[tx]),rows([account],[tx,newTx])),confirmRemovals,...env});
+ expect(result.ok).toBe(true);expect(result.uploaded).toBe(1);
+ expect(confirmRemovals).toHaveBeenCalledWith(OWNER,[expect.objectContaining({group:'transactions',id:T})]);
+ expect(env.getRemote().transactions.map(x=>x.id)).toEqual([N]);
+ expect(result.workspace.working.transactions.map(x=>x.id)).toEqual([N]);
+});
+test.each([true,false])('a changed local amount cannot be discarded by a deletion marker (%s)',async proof=>{
+ const env=deps(rows([account],[])),confirmRemovals=jest.fn(async()=>proof);
+ const result=await reconcileAndCommitOfflineWorkspace({ownerId:OWNER,workspace:ws(rows([account],[tx]),rows([account],[{...tx,amount:100}])),confirmRemovals,...env});
+ expect(result.ok).toBe(false);
+ expect(confirmRemovals).not.toHaveBeenCalled();
+ expect(env.getCalls().txUpdated).not.toHaveBeenCalled();
+});

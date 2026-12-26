@@ -16,6 +16,7 @@
     "@capacitor/preferences": "^8.0.1",
     "@capgo/capacitor-app-attest": "8.2.16",
     "@capgo/native-purchases": "8.10.0",
+    "@moerat/liquid-glass": "0.1.0",
     "@noble/ciphers": "1.3.0",
     "@supabase/supabase-js": "^2.57.0",
     "appattest-checker-node": "1.0.3",
@@ -23,8 +24,8 @@
     "jsqr": "1.4.0",
     "pdfjs-dist": "^4.10.38",
     "qrcode.react": "4.2.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tesseract.js": "^5.1.1",
     "three": "0.170.0",
     "zod": "4.6.7"
@@ -33,19 +34,19 @@
     "start": "node scripts/start-movo.cjs",
     "build": "react-scripts build",
     "test": "react-scripts test --watchAll=false",
-    "prebuild": "node scripts/security/install-glob-compat.cjs && node scripts/validate-public-api-origin.cjs && node --test scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs && node scripts/validate-supabase-email-template.cjs && npm run i18n && npm run typecheck && react-scripts test --watchAll=false --runInBand",
+    "prebuild": "node scripts/security/install-glob-compat.cjs && node scripts/liquid-glass-finish.cjs && node --test scripts/liquid-glass-finish.test.cjs && node scripts/validate-public-api-origin.cjs && node --test scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs && node scripts/validate-supabase-email-template.cjs && npm run i18n && npm run typecheck && react-scripts test --watchAll=false --runInBand",
     "typecheck": "tsc --noEmit",
     "audit:production": "npm audit --omit=dev",
     "i18n": "node scripts/i18n-build.js",
     "brands": "node scripts/fetch-brand-logos.mjs",
     "ios:sync": "npm run build:app-store && cap sync ios",
-    "prestart": "node scripts/security/install-glob-compat.cjs && npm run i18n",
-    "pretest": "node scripts/security/install-glob-compat.cjs && npm run i18n",
+    "prestart": "node scripts/security/install-glob-compat.cjs && node scripts/liquid-glass-finish.cjs && npm run i18n",
+    "pretest": "node scripts/security/install-glob-compat.cjs && node scripts/liquid-glass-finish.cjs && npm run i18n",
     "postbuild": "node scripts/build-offline-worker.cjs && node scripts/movo-release-evidence.cjs build",
     "build:app-store": "node scripts/build-app-store.cjs",
     "ios:submission-check": "node scripts/check-app-store-rights.cjs --submission",
     "start:server": "node scripts/serve-movo.cjs",
-    "postinstall": "node -e \"if (require('node:fs').existsSync('node_modules/glob/package.json') || process.env.NODE_ENV !== 'production') require('./scripts/security/install-glob-compat.cjs')\""
+    "postinstall": "node -e \"if (require('node:fs').existsSync('node_modules/glob/package.json') || process.env.NODE_ENV !== 'production') require('./scripts/security/install-glob-compat.cjs'); if (require('node:fs').existsSync('node_modules/@moerat/liquid-glass')) require('./scripts/liquid-glass-finish.cjs').run()\""
   },
   "browserslist": {
     "production": [
@@ -63,8 +64,8 @@
     "@capacitor/cli": "^8.6.0",
     "@types/jest": "^27.5.2",
     "@types/node": "20.17.30",
-    "@types/react": "^18.3.24",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "fake-indexeddb": "^6.2.4",
     "react-scripts": "5.0.1",
     "typescript": "^4.9.5"
@@ -77,9 +78,8 @@
     "@svgr/plugin-svgo@6.5.1": {
       "svgo": "2.8.4"
     },
-    "css-select@4.3.0": {
-      "css-what": "8.1.0"
-    },
+    "css-select": "7.0.0",
+    "domutils": "4.1.2",
     "@types/estree": "1.0.9",
     "serialize-javascript": "7.1.4",
     "underscore": "1.13.8",
@@ -108,6 +108,7 @@
     "glob@>=7 <8": "14.0.7",
     "webpack-dev-server@5.2.6": {
       "webpack-dev-middleware": "7.4.6"
-    }
+    },
+    "plist": "5.2.2"
   }
 }

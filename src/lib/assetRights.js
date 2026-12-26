@@ -4,6 +4,20 @@ import { nativePlatform } from './platform';
 export const originalOnlyAssets = () => process.env.REACT_APP_ASSET_POLICY === 'original-only' || nativePlatform() === 'ios';
 export const thirdPartyArtworkAllowed = () => !originalOnlyAssets();
 
+/**
+ * Bank, card-network, shop, subscription, stock and coin icons come from Google's favicon service on every platform,
+ * iPhone included (owner decision, 2026-12-22). They only identify what the person recorded. Nothing else is relaxed:
+ * bundled logo packs, inline trademark artwork, picture, Live and premium styles still follow originalOnlyAssets().
+ */
+export const isGoogleFavicon = value => {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'www.google.com' && url.pathname === '/s2/favicons';
+  } catch { return false; }
+};
+/** Whether this build may load a logo from the given address. */
+export const logoSourceAllowed = value => thirdPartyArtworkAllowed() || isGoogleFavicon(value);
+
 /** MOVO-generated geometry; keeps a saved selection usable without fetching an unverified image. */
 export function originalArtwork(key = '', ink = 'light') {
   let seed = 0;

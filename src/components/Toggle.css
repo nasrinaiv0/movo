@@ -1,0 +1,122 @@
+/* One switch across OS releases. The 64×30 track and 36×24 thumb leave 22px
+   of travel inside a 3px inset. The whole row height remains tappable. */
+button.toggle {
+  --toggle-position: 0;
+  --toggle-travel: 22px;
+  --toggle-off: #c7c8cd;
+  --toggle-on: #34c759;
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: 64px;
+  min-height: max(44px, var(--control-target, 44px));
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  background: transparent;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.platform-android button.toggle { min-height: 48px; }
+.theme-dark button.toggle { --toggle-off: #55565c; --toggle-on: #30d158; }
+button.toggle[aria-checked="true"] { --toggle-position: 1; }
+[dir="rtl"] button.toggle { --toggle-travel: -22px; }
+button.toggle:disabled { opacity: .42; cursor: not-allowed; }
+button.toggle .toggle-track {
+  position: relative;
+  width: 64px;
+  height: 30px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--toggle-off);
+}
+.toggle-track::before, .toggle-track::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+}
+.toggle-track::before {
+  inset: 0;
+  background: var(--toggle-on);
+  opacity: var(--toggle-position);
+  transition: opacity .18s ease-out;
+}
+.toggle-track::after {
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 36px;
+  height: 24px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18), 0 3px 8px rgb(0 0 0 / .08);
+  transform: translateX(calc(var(--toggle-position) * var(--toggle-travel))) scale(var(--thumb-scale, 1));
+  transition: transform .34s cubic-bezier(.2, .75, .25, 1);
+}
+/* A held knob flattens a little, and lib/toggleSquash.js squashes it once on the way across. The travel has its own
+   property, so the squash changes the knob's shape and never the distance. It stays inside the 3px inset. */
+button.toggle:enabled:active { --thumb-scale: 1.1, .95; }
+@supports (translate: 1px) {
+  .toggle-track::after {
+    translate: calc(var(--toggle-position) * var(--toggle-travel));
+    transform: scale(var(--thumb-scale, 1));
+    transition: translate .34s cubic-bezier(.2, .75, .25, 1), transform .2s ease-out;
+  }
+}
+button.toggle[data-dragging] .toggle-track::before,
+button.toggle[data-dragging] .toggle-track::after { transition: none; }
+.ios-increase-contrast button.toggle { --toggle-off: #71717a; --toggle-on: #008639; }
+@media (prefers-contrast: more) {
+  button.toggle { --toggle-off: #71717a; --toggle-on: #008639; }
+}
+@media (forced-colors: active) {
+  button.toggle { --toggle-on: Highlight; --toggle-off: ButtonText; }
+  button.toggle .toggle-track { forced-color-adjust: none; }
+  .toggle-track::after { background: Canvas; box-shadow: none; }
+}
+.ios-reduce-motion button.toggle .toggle-track::before,
+.ios-reduce-motion button.toggle .toggle-track::after { transition: none; --thumb-scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  button.toggle .toggle-track::before,
+  button.toggle .toggle-track::after { transition: none; --thumb-scale: 1; }
+}
+
+/* iPhone app: iOS draws this switch, so MOVO's colours and sizes for fields
+   must not reach it. The label is the 44px target. */
+.movo-app.movo-app .toggle-system {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  min-height: max(44px, var(--control-target, 44px));
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.movo-app.movo-app .toggle-system > input {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  accent-color: auto;
+  pointer-events: none;
+}
+
+/* One on/off setting inside a form: its text, then its switch. */
+.movo-app.movo-app .setting-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.setting-switch > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

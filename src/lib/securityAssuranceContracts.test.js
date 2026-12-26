@@ -11,6 +11,11 @@ test('Movo public security page is available through the real Vercel rewrite', (
   expect(get('Strict-Transport-Security')).toContain('max-age=');
   expect(get('Content-Security-Policy')).toContain("default-src 'self'");
   expect(get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+  // TradingView may only draw inside its own frame. Its code never runs on MOVO's page.
+  const directive = name => get('Content-Security-Policy').split(';').map(part => part.trim()).find(part => part.startsWith(name + ' '));
+  expect(directive('frame-src')).toBe("frame-src 'self' https://accounts.google.com https://www.tradingview-widget.com");
+  expect(directive('script-src')).not.toContain('tradingview');
+  expect(directive('connect-src')).not.toContain('tradingview');
   expect(get('X-Content-Type-Options')).toBe('nosniff');
   expect(get('X-Frame-Options')).toBe('DENY');
   expect(get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
@@ -70,4 +75,19 @@ test('QR, local finance and outbox cannot silently downgrade to plaintext', () =
   expect(vault).toContain('saveFinanceJson');
   expect(journal).toContain('opening.onupgradeneeded');
   expect(journal).toContain('tx.abort()');
+});
+
+// Cloudflare rewrites email links unless the origin says no-transform. The rewritten page no longer matches the release.
+test('public help and policy pages reach people exactly as released', () => {
+  const vercel = JSON.parse(fromRoot('vercel.json'));
+  const rule = vercel.headers.find(item => item.headers.some(header => /\bno-transform\b/.test(header.value)));
+  expect(rule.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate, no-transform' }]);
+  const matches = new RegExp(`^${rule.source}$`);
+  for (const page of ['support', 'privacy', 'terms', 'security', 'account-deletion']) {
+    expect(`/${page}`).toMatch(matches);
+    expect(`/${page}.html`).toMatch(matches);
+    expect(fromRoot(`public/${page}.html`)).toMatch(/@nasrinai\.com/);
+  }
+  expect('/').not.toMatch(matches);
+  expect('/api/support').not.toMatch(matches);
 });

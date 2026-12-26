@@ -1,5 +1,13 @@
 /** @jest-environment node */
 'use strict';
+jest.mock('../../api/lib/aiBudget',()=>({reserveAI:async (...args)=>mockReserve(...args)}));
+const mockReserve=jest.fn();
+beforeEach(()=>{mockReserve.mockResolvedValue(async()=>true);});
+
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 
 const handler = require('../../api/nasrinai/chat');
 const { transcribeAudio } = require('../../api/nasrinai/transcription.cjs');
@@ -121,8 +129,24 @@ describe('authenticated transcription route', () => {
     await handler(request(), res);
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ text: 'Lunch 250' });
-    expect(db.from.mock.calls).toEqual([['movo_ai_financial_consent'], ['movo_ai_financial_consent']]);
+    // At authorization, after the credit reservation and before receipt.
+    expect(db.from.mock.calls).toEqual([['movo_ai_financial_consent'], ['movo_ai_financial_consent'], ['movo_ai_financial_consent']]);
+    expect(mockReserve).toHaveBeenCalledWith('owner-1','transcription',expect.anything());
     expect(res.headers['Cache-Control']).toContain('no-store');
+  });
+
+  test('consent revoked during the reservation prevents audio leaving MOVO',async()=>{
+    mockReserve.mockImplementationOnce(async()=>{
+      db.from.mockImplementation(()=>({
+        select:jest.fn().mockReturnThis(),eq:jest.fn().mockReturnThis(),
+        maybeSingle:async()=>({data:null}),
+      }));
+      return async()=>true;
+    });
+    const res=response();
+    await handler(request(),res);
+    expect(res.statusCode).toBe(403);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   test('revocation while transcribing withholds the transcript', async () => {
@@ -189,4 +213,12 @@ describe('authenticated transcription route', () => {
     expect(res.statusCode).toBe(status);
     expect(global.fetch).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
   });
+});
+
+test('budget denial prevents audio disclosure',async()=>{
+  const fetchImpl=jest.fn();
+  mockReserve.mockResolvedValueOnce(null);
+  expect(await transcribeAudio({actor:'owner-1',audio,mime:'audio/wav',env:{OPENROUTER_API_KEY:key},fetchImpl}))
+    .toEqual({error:'transcription_busy',noFallback:true});
+  expect(fetchImpl).not.toHaveBeenCalled();
 });

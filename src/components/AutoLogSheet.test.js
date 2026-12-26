@@ -48,30 +48,70 @@ test('only Copy key includes the authorization value in all six generated recipe
   expect(text).toContain('source = notification');
   expect(text).toContain('Key notice');
   expect(text).not.toContain('Choose from Menu');
-  await act(async () => { button('Apple Pay').click(); });
+  await act(async () => { button('Wallet payment').click(); });
   expect(el.textContent).toContain('Format Date');
   text = await copyPrompt();
-  expect(text).toContain('source = applepay');
-  await act(async () => { button('Apple Pay issuer alerts').click(); });
+  expect(text).toContain('source = wallet_payment');
+  await act(async () => { button('Card issuer alerts').click(); });
   expect(el.textContent).toContain('including online and in-app purchases when the issuer reports them');
   expect(el.textContent).toContain('source = notification');
-  await act(async () => { button('Apple Wallet alerts').click(); });
+  await act(async () => { button('Wallet alerts').click(); });
   expect(el.textContent).toContain('App: Wallet');
   text = await copyPrompt();
   expect(text).toContain('app = Wallet, source = notification');
-  await act(async () => { button('Siri voice').click(); });
+  await act(async () => { button('Voice shortcut').click(); });
   expect(el.textContent).toContain('Dictate Text');
   text = await copyPrompt();
-  expect(text).toContain('source = siri_shortcut');
+  expect(text).toContain('source = voice_shortcut');
   render(false);
   expect(await copyPrompt()).toContain('Under Skip');
-  await act(async () => button('Apple Pay').click());
+  await act(async () => button('Wallet payment').click());
   expect(await copyPrompt()).toContain('occurredAt');
   await act(async () => { button('Bank notifications').click(); });
   text = await copyPrompt();
   expect(text).toContain('Choose from Menu');
   expect(text).toContain('Under Skip: no actions');
   act(() => root.unmount());
+});
+
+test('app alerts need no bank choice; bank texts still name one of the person’s own banks', async () => {
+  const copied = [];
+  Object.assign(navigator, { clipboard: { writeText: async text => { copied.push(text); } } });
+  const accounts = [
+    { id: 'a', name: 'GCash', account_type: 'e_wallet', currency: 'PHP' },
+    { id: 'b', name: 'Everyday', institution_name: 'GoTyme Bank', account_type: 'bank', currency: 'PHP' },
+    { id: 'c', name: 'Cash', account_type: 'cash', currency: 'PHP' },
+  ];
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  const click = label => act(async () => [...el.querySelectorAll('button')].find(b => b.textContent.includes(label)).click());
+  const picker = () => el.querySelector('.al-bank select');
+  const automatic = 'One setup covers all your banks';
+  try {
+    act(() => root.render(<AutoLogSheet prefs={{ autoLog: true, autoLogKey: KEY }} setPref={() => {}} status="ready" accounts={accounts} cloudMode notify={() => {}} onResetKey={() => {}} onClose={() => {}} />));
+    for (const mode of ['Bank notifications', 'Card issuer alerts']) {
+      await click(mode);
+      expect(picker()).toBeNull();
+      expect(el.textContent).toContain(automatic);
+      await click('Copy prompt');
+      expect(copied.at(-1)).toContain('bank and e-wallet apps (GCash, GoTyme Bank)');
+      expect(copied.at(-1)).toContain('app = Shortcut Input › App, source = notification');
+    }
+    await click('Bank SMS');
+    expect(el.textContent).not.toContain(automatic);
+    expect([...picker().options].map(option => option.value)).toEqual(['GCash', 'GoTyme Bank']);
+    await act(async () => { picker().value = 'GoTyme Bank'; picker().dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(el.querySelector('.al-trigger').textContent).toContain('Sender: GoTyme Bank');
+    await click('Copy prompt');
+    expect(copied.at(-1)).toContain('When I receive a message from GoTyme Bank');
+    expect(copied.at(-1)).toContain('app = GoTyme Bank, source = bank');
+    for (const other of ['Wallet payment', 'Wallet alerts', 'Voice shortcut']) {
+      await click(other);
+      expect(picker()).toBeNull();
+      expect(el.textContent).not.toContain(automatic);
+    }
+    expect(copied.join(' ')).not.toContain('BANK APP');
+  } finally { act(() => root.unmount()); el.remove(); }
 });
 
 test('independent API recipes use the reviewed backend while review links keep the public app origin', async () => {
@@ -136,7 +176,8 @@ test('Android loads the Google Pay setting, confirms each toggle with the server
     expect(JSON.parse(global.fetch.mock.calls[3][1].body).enabled).toBe(false);
     await act(async () => button('Bank notifications').click());
     await act(async () => button('Copy setup').click());
-    expect(copied[1]).toContain('source: notification.');
+    expect(copied[1]).toContain('app: the name of the app that sent the alert · source: notification.');
+    expect(copied[1]).toContain('One rule can watch all of them.');
     await act(async () => button('Bank SMS').click());
     expect(el.textContent).toContain('known bank sender');
   } finally {
@@ -190,8 +231,8 @@ test('all iPhone sources support local reviews without a key, network or stale i
   try {
     await render(true, false);
     for (const [name, expected] of [
-      ['Bank notifications', 'Expense'], ['Apple Pay', 'Expense'], ['Apple Wallet alerts', 'Expense'],
-      ['Apple Pay issuer alerts', 'Expense'], ['Bank SMS', 'Income'], ['Siri voice', 'Expense'],
+      ['Bank notifications', 'Expense'], ['Wallet payment', 'Expense'], ['Wallet alerts', 'Expense'],
+      ['Card issuer alerts', 'Expense'], ['Bank SMS', 'Income'], ['Voice shortcut', 'Expense'],
     ]) {
       await click(name, '.al-mode strong');
       const details = el.querySelector('.al-test');
@@ -200,6 +241,8 @@ test('all iPhone sources support local reviews without a key, network or stale i
       expect(result()).toBe('');
       await click('Preview', '.al-example button');
       expect(result()).toContain(expected);
+      expect(el.textContent).not.toMatch(/apple|siri/i);
+      expect(el.querySelector('.al-example textarea')?.value || '').not.toMatch(/apple|siri/i);
       expect(result()).toContain(name === 'Bank SMS' ? '1,500.00' : '150.00');
       expect(el.querySelector('.al-example').textContent).toContain('Confirm each record in MOVO.');
       expect(fetcher).not.toHaveBeenCalled();

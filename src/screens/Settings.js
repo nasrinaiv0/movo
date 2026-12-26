@@ -6,23 +6,27 @@ import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
 import PlanBadge from '../components/PlanBadge';
 import { STORE_OFFER_CHANGED, displayStoreProducts } from '../lib/storeProducts';
 import { catalogAction } from '../lib/storeOperationQueue';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Browser } from '@capacitor/browser';
 import Icon, { NasrinMark } from '../components/Icon';
 import { SubHeader, Toggle, Sheet } from '../components/ui';
 import { t as tr } from '../lib/i18n';
 import { longDate, money } from '../lib/format';
+import { scrollAppTo } from '../lib/appScroll';
 import { countryName } from '../lib/regions';
 import { mascotTheme } from '../lib/mascotTheme';
 import { SCENERIES, BACKGROUNDS, WINTER, SEASON_TILES, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
 import { effectiveScenery, seasonFor, seasonalOn } from '../lib/seasonalScenery';
-import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
+import { defaultScenery, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
+import { DEFAULT_DEPTH, depthLabel, depthOf } from '../lib/depth';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
+import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
+import { usePillGlide } from '../lib/pillGlide';
 
 export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
 export const THEMES = [
@@ -35,6 +39,13 @@ export const THEMES = [
 ];
 const SEGMENTS = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'contrast'], ['custom', 'Custom', 'palette']];
 const segmentOf = (theme) => (['blue', 'purple', 'orange'].includes(theme) ? 'custom' : theme);
+const APPLE_MODEL_STATUS = {
+  ready: 'Ready. This device works out what you ask, and MOVO adds up your records. Your question stays here.',
+  off: 'Turn on Apple Intelligence in the Settings app to ask MOVO in your own words.',
+  downloading: 'Apple Intelligence is still downloading on this device. Please try again later.',
+  language: 'Apple Intelligence does not support your MOVO language yet.',
+  device: 'Apple Intelligence needs iOS 26 or later on a supported iPhone or iPad.',
+};
 const settingDescriptionId = (title) => `setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-description`;
 
 export function applyTheme(c, theme) {
@@ -99,10 +110,10 @@ export function NavPreview({ accentName }) {
   </div>;
 }
 
-function Row({ icon, title, sub, right, onClick, chevron = true, danger, status, titleOnly = false }) {
+function Row({ guide, icon, title, sub, right, onClick, chevron = true, danger, status, titleOnly = false }) {
   const Tag = onClick ? 'button' : 'div';
   const descriptionId = sub ? settingDescriptionId(title) : undefined;
-  return <Tag type={onClick ? 'button' : undefined} aria-disabled={!onClick && status ? 'true' : undefined}
+  return <Tag data-guide={guide} type={onClick ? 'button' : undefined} aria-disabled={!onClick && status ? 'true' : undefined}
     aria-label={titleOnly && onClick ? tr(title) : undefined} aria-describedby={titleOnly && onClick ? descriptionId : undefined}
     className={`menu-row${danger ? ' danger' : ''}${status ? ' unavailable-row' : ''}`} onClick={onClick}>
     <span className="menu-icon bare"><Icon name={icon} size={20} /></span>
@@ -127,6 +138,13 @@ export async function togglePush(c, on) {
 }
 
 /** Set, change or remove the app-lock passcode. */
+function AppleModelSheet({ c, status, onClose }) {
+  const ready = status === 'ready';
+  return <Sheet center title={tr('Apple Intelligence')} subtitle={tr(APPLE_MODEL_STATUS[status])} onClose={onClose} label={tr('Apple Intelligence')}>
+    <div className="sheet-actions"><button type="button" className="primary-button" onClick={() => { onClose(); if (ready) c.openVoice?.(); }}>{ready ? tr('Ask on this device') : tr('Done')}</button></div>
+  </Sheet>;
+}
+
 function LockSheet({ c, onClose }) {
   const state = lockState();
   const [step, setStep] = useState(state.enabled ? 'current' : 'new');
@@ -287,6 +305,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
   const { prefs, setPref, go, query, setQuery } = c;
   const [panel, setPanel] = useState('');
   const [bio, setBio] = useState(false);
+  const [modelStatus, setModelStatus] = useState('');
   const [, rerender] = useState(0);
   const aiSession = c.session;
   const [aiSharing, setAiSharing] = useState(() => readAIConsent(aiSession?.user?.id));
@@ -336,13 +355,14 @@ export default function Settings({ c, onOpenWebUpdate }) {
       { icon: 'layout', title: tr('Connected Accounts'), sub: tr('Manually tracked accounts; no bank connection is active.'), onClick: () => go('Wallet') },
     ] },
     { title: tr('Appearance'), rows: [
-      { icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
-      { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance') },
-      { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance') },
+      { guide: 'appearance', icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
+      { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance', { section: 'glass' }) },
+      { icon: 'layers', title: tr('Depth and shadows'), sub: `${tr(depthLabel(prefs.depth))} · ${depthOf(prefs.depth)}%`, onClick: () => go('Appearance', { section: 'depth' }) },
+      { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance', { section: 'text' }) },
       { icon: 'pin', title: tr('Country or region'), sub: c.country ? countryName(c.country, c.lang?.locale) : tr('Not set'), onClick: () => c.openCountry?.() },
       { icon: 'globe', title: tr('Language'), sub: c.lang?.name || 'English', onClick: () => c.openLanguage?.() },
       { icon: 'coin', title: tr('Home Currency'), sub: `${c.base || 'PHP'} · totals, budgets and charts`, onClick: () => c.openCurrency?.() },
-      { icon: 'layout', title: tr('Display & Layout'), sub: tr('Customize your experience'), onClick: () => go('Appearance') },
+      { icon: 'layout', title: tr('Display & Layout'), sub: tr('Customize your experience'), onClick: () => go('Appearance', { section: 'layout' }) },
     ] },
     { title: tr('Notifications'), rows: [
       { icon: 'bell', title: tr('Push Notifications'), sub: pushSupported() ? tr('Alerts on this device for renewals, limits and monthly reports.') : tr('This browser cannot show alerts. On iPhone, add Movo to your Home Screen first.'), toggle: 'push' },
@@ -356,6 +376,8 @@ export default function Settings({ c, onOpenWebUpdate }) {
       { icon: 'shield', title: tr('Privacy & Data'), sub: tr('Read how MOVO handles your information'), onClick: () => c.openLegal?.('PrivacyPolicy') },
       { icon: 'shield', title: tr('Security & Privacy'), sub: tr('Read how MOVO handles your information'), onClick: () => Browser.open({ url: 'https://movo.nasrinai.com/security' }).catch(() => {}) },
       ...(c.session?.user ? [{ icon: 'spark', title: tr('AI data sharing'), sub: tr('Read how MOVO handles your information'), toggle: 'aiConsent' }] : []),
+      ...(hasQuestionReader() ? [{ icon: 'message', title: tr('Apple Intelligence'), sub: tr('Ask on this device'),
+        onClick: async () => setModelStatus(await questionReaderStatus(c.lang?.locale) || 'device') }] : []),
       { icon: 'trash', title: tr('Clear records'), sub: tr('Read how MOVO handles your information'), onClick: () => c.setSheet({ name: 'clear' }), danger: true },
       ...(c.session?.user ? [{ icon: 'trash', title: tr('Delete Account'), sub: tr('Read how MOVO handles your information'), onClick: c.openDeleteAccount, danger: true }] : []),
     ] },
@@ -374,12 +396,13 @@ export default function Settings({ c, onOpenWebUpdate }) {
       { icon: 'refresh', title: tr('Auto Categorization'), sub: tr('Picks a category from the description as you type; you can always change it.'), toggle: 'autocat' },
     ] },
     { title: tr('Automatic Logging'), rows: [
-      { icon: 'refresh', title: tr('Auto-log Apple Pay & Google Pay'), sub: tr('When on, payments from your phone automation are logged instantly; when off, MOVO asks you to confirm each one.'), toggle: 'autoLog' },
-      { icon: 'link', title: tr('Set Up Phone Automation'), sub: tr('Connect an iPhone Shortcuts or Android automation to MOVO'), onClick: () => c.openAutoLog?.() },
+      { icon: 'refresh', title: tr('Auto-log wallet payments'), sub: tr('When on, payments from your phone automation are logged instantly; when off, MOVO asks you to confirm each one.'), toggle: 'autoLog' },
+      { guide: 'automation', icon: 'link', title: tr('Set Up Phone Automation'), sub: tr('Connect an iPhone Shortcuts or Android automation to MOVO'), onClick: () => c.openAutoLog?.() },
       { icon: 'scan', title: tr('Receipt Scanner'), sub: tr('Scan receipts and payment screenshots; see your scan log'), onClick: () => c.openScanner?.() },
     ] },
     { title: tr('Help & Support'), rows: [
       ...(onOpenWebUpdate ? [{ icon: 'refresh', title: tr('A MOVO update is ready.'), onClick: onOpenWebUpdate }] : []),
+      ...(c.openLiveGuide ? [{ guide: 'tour', icon: 'spark', title: tr('Interactive tour'), sub: tr('Learn at your own pace on real MOVO screens.'), onClick: () => { setQuery(''); c.openLiveGuide(); } }] : []),
       { icon: 'play', title: tr('MOVO guide'), sub: tr('Watch the video tutorial'), onClick: () => c.openGuide?.() },
       { icon: 'help', title: tr('Help Center'), sub: tr('Answers about transactions, storage, privacy, and NasrinAI.'), onClick: () => go('HelpCenter') },
     ] },
@@ -413,6 +436,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
     {!shown.length && <p className="empty" role="status">{tr('No settings match “{query}”.', { query })}</p>}
     {panel === 'lock' && <LockSheet c={c} onClose={() => { setPanel(''); rerender(n => n + 1); }} />}
     {panel === 'usage' && <UsageSheet c={c} onClose={() => setPanel('')} />}
+    {modelStatus && <AppleModelSheet c={c} status={modelStatus} onClose={() => setModelStatus('')} />}
     {panel === 'recognition' && <LaunchRecognition onClose={() => setPanel('')} />}
   </>;
 }
@@ -474,9 +498,9 @@ export function SceneryPicker({ c }) {
         <span>{tr(SEASON_NAMES[scene.season])}{scene.season === now && <em>{tr('Now')}</em>}</span>
       </li>)}
     </ol>}
-    <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
+    {!seasonal && <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
       <Toggle checked={!!c.snowOn} onChange={value => setPref('fallingSnow', value)} label={tr('Falling snow')} />
-    </div>
+    </div>}
     <div className="winter-picks">
       {WINTER.map(scene => <button type="button" key={scene.id} aria-pressed={current === scene.id} onClick={() => pick(scene.id)}>
         <img src={scene.src} alt="" loading="lazy" decoding="async" />
@@ -514,6 +538,7 @@ export function HomeHeroPicker({ c }) {
   const { prefs, setPref } = c;
   const current = mascotTheme(prefs, can('premiumMascots')) ? 'matched' : prefs.homeHero || 'plain';
   const [tab, setTab] = useState(() => (current.startsWith('zodiac:') ? 'zodiac' : current.startsWith('glow:') ? 'glow' : 'scenery'));
+  const tabRow = usePillGlide(tab);
   const [all, setAll] = useState(false);
   const premium = can(HERO_FEATURE);
   const pick = (id) => { if (isPremiumHero(id) && !requireFeature(HERO_FEATURE)) return; setPref('homeHero', id); setAll(false); };
@@ -526,9 +551,9 @@ export function HomeHeroPicker({ c }) {
   const shortList = SCENERIES.slice(0, PICKS);
   const chosen = current.startsWith('scenery:') && SCENERIES.find(sc => `scenery:${sc.id}` === current);
   if (chosen && !shortList.includes(chosen)) shortList.unshift(chosen);
-  const defaultThumb = SCENERIES.find(sc => sc.id === DEFAULT_SCENERY)?.thumb;
+  const defaultThumb = defaultScenery()?.thumb;
   return <section className="card pad hero-settings">
-    <div className="seg-control hero-tabs" role="tablist" aria-label={tr('Home header style')}>
+    <div className="seg-control hero-tabs" ref={tabRow} role="tablist" aria-label={tr('Home header style')}>
       {HERO_TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} onClick={() => setTab(key)}>{tr(label)}{key !== 'scenery' && !premium && <Icon name="lock" size={11} />}</button>)}
     </div>
     <div className="hero-row" role="group" aria-label={tr('Home header background')}>
@@ -570,11 +595,28 @@ export function TextSettings({ c }) {
   </section>;
 }
 
-export function Appearance({ c }) {
+function DepthSetting({ c: { prefs, setPref } }) {
+  const depth = depthOf(prefs.depth);
+  const label = tr(depthLabel(depth));
+  return <section className="card pad depth-settings">
+    <label className="clarity"><span className="clarity-top"><b>{tr('Cards, sheets and buttons')}</b><em>{label} · {depth}%</em></span>
+      <input type="range" min="0" max="100" step="5" value={depth} aria-label={tr('Depth and shadows')} aria-valuetext={`${label}, ${depth}%`} onChange={e => setPref('depth', Number(e.target.value))} style={{ '--fill': `${depth}%` }} />
+      <span className="clarity-ends"><small>{tr('Flat')}</small><small>{tr('Deep')}</small></span></label>
+    {depth !== DEFAULT_DEPTH && <button type="button" className="link-button" onClick={() => setPref('depth', DEFAULT_DEPTH)}>{tr('Reset depth')}</button>}
+  </section>;
+}
+
+export function Appearance({ c, visit }) {
   const { prefs, setPref, go } = c;
+  const groups = useRef(null);
+  // A Settings row opens its own section, placed where the first one sits on an unscrolled page (clear of any header).
+  useLayoutEffect(() => {
+    const target = visit?.section && groups.current?.querySelector(`[data-section="${visit.section}"]`);
+    if (target) scrollAppTo(target.getBoundingClientRect().top - groups.current.firstElementChild.getBoundingClientRect().top);
+  }, [visit]);
   return <>
     <SubHeader title={tr('Appearance')} className="settings-toolbar" onBack={() => go('Settings')} />
-    <div className="settings-groups appearance-groups">
+    <div className="settings-groups appearance-groups" ref={groups}>
       <section className="settings-group">
         <h2 className="group-title">{tr('Theme')}</h2>
         <div className="appearance-theme-section"><ThemePicker c={c} />
@@ -585,7 +627,7 @@ export function Appearance({ c }) {
         <h2 className="group-title">{tr('App icon')}</h2>
         <AppIconPicker c={c} />
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="glass">
         <h2 className="group-title">{tr('Liquid Glass')}</h2>
         <section className="card pad glass-settings">
           <div className="glass-head"><span className="menu-main"><strong>{tr('Liquid Glass')}</strong><small>{tr('Translucent, light-bending surfaces')}</small></span><Toggle checked={prefs.glass} onChange={v => setPref('glass', v)} label={tr('Liquid Glass')} /></div>
@@ -596,6 +638,10 @@ export function Appearance({ c }) {
           <div className="glass-head glass-fx-row"><span className="menu-main"><strong>{tr('Glass effect')}</strong><small>{tr('Light along glass edges')}</small></span><Toggle checked={!!(prefs.glass && prefs.glassEffect)} disabled={!prefs.glass} reason={tr('Turn on Liquid Glass first')} onChange={v => setPref('glassEffect', v)} label={tr('Glass effect')} /></div>
         </section>
       </section>
+      <section className="settings-group" data-section="depth">
+        <h2 className="group-title">{tr('Depth and shadows')}</h2>
+        <DepthSetting c={c} />
+      </section>
       <section className="settings-group">
         <h2 className="group-title">{tr('Home header')}</h2>
         <HomeHeroPicker c={c} />
@@ -604,15 +650,15 @@ export function Appearance({ c }) {
         <h2 className="group-title">{tr('Background')}</h2>
         <SceneryPicker c={c} />
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="text">
         <h2 className="group-title">{tr('Text')}</h2>
         <TextSettings c={c} />
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="layout">
         <h2 className="group-title">{tr('Display & Layout')}</h2>
         <section className="card menu-card">
-          <Row icon="layout" title={tr('Compact Mode')} sub="Show more content" chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
-          <Row icon="palette" title={tr('Show Category Colors')} sub="Use colors for transaction categories" chevron={false} right={<Toggle checked={prefs.categoryColors} onChange={v => setPref('categoryColors', v)} label={tr('Show Category Colors')} />} />
+          <Row icon="layout" title={tr('Compact Mode')} sub={tr('Show more content')} chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
+          <Row icon="palette" title={tr('Show Category Colors')} sub={tr('Use colors for transaction categories')} chevron={false} right={<Toggle checked={prefs.categoryColors} onChange={v => setPref('categoryColors', v)} label={tr('Show Category Colors')} />} />
           <Row icon="gift" title={tr('Holiday themes')} chevron={false} right={<Toggle checked={prefs.seasonalDecor !== false} onChange={v => setPref('seasonalDecor', v)} label={tr('Holiday themes')} />} />
           <Row icon="grid" title={tr('Colour-coded icons')} sub={tr('A colour for each tool in Menu and Profile')} chevron={false} right={<Toggle checked={prefs.iconColors !== false} onChange={v => setPref('iconColors', v)} label={tr('Colour-coded icons')} />} />
           <Row icon="card" title={tr('Card View Style')} sub={tr('Bank card or account tile, from Wallet → Sort & view')} onClick={() => go('Wallet')} />

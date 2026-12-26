@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { BILL_CATEGORIES, BILL_FREQUENCIES } from './bills';
+import { fetchAllRows } from './supabasePagination';
 import { cachedList } from './offlineReadCache';
 
 const requireClient = () => { if (!supabase) throw new Error('MOVO cloud storage is not configured.'); return supabase; };
@@ -30,16 +31,16 @@ export async function setBillStatus(id, status) {
   return unwrap(await requireClient().from('financial_bills').update({ status, updated_at: new Date().toISOString() }).eq('id', id).select().single());
 }
 async function listBillsFromCloud() {
-  return unwrap(await requireClient().from('financial_bills').select('*').order('created_at', { ascending: false }).limit(500));
+  return fetchAllRows(() => requireClient().from('financial_bills').select('*', {count:'exact'}).order('created_at', { ascending: false }).order('id'));
 }
 /** Generates missing occurrences (server side, idempotent) and returns the recent and upcoming ones. */
-async function listOccurrencesFromCloud(until, since) {
+async function listOccurrencesFromCloud(until, since, {generate = true} = {}) {
   const client = requireClient();
-  unwrap(await client.rpc('ensure_bill_occurrences', { p_until: until }));
-  return unwrap(await client.from('bill_occurrences').select('*').gte('due_date', since).lte('due_date', until).order('due_date').limit(2000));
+  if (generate) unwrap(await client.rpc('ensure_bill_occurrences', { p_until: until }));
+  return fetchAllRows(() => client.from('bill_occurrences').select('*', {count:'exact'}).gte('due_date', since).lte('due_date', until).order('due_date').order('id'));
 }
 async function listBillPaymentsFromCloud(since) {
-  return unwrap(await requireClient().from('bill_payments').select('id,occurrence_id,amount,currency,method,account_id,transaction_id,paid_at,status').eq('status', 'active').gte('paid_at', since).order('paid_at', { ascending: false }).limit(2000));
+  return fetchAllRows(() => requireClient().from('bill_payments').select('id,occurrence_id,amount,currency,method,account_id,transaction_id,paid_at,status', {count:'exact'}).eq('status', 'active').gte('paid_at', since).order('paid_at', { ascending: false }).order('id'));
 }
 /** method 'recorded' needs an account and creates one expense; 'external' only reconciles. */
 export async function recordBillPayment({ occurrence_id, amount, method = 'recorded', account_id = null, transaction_id = null, paid_at = null, note = null, key }) {
@@ -57,5 +58,5 @@ export async function updateOccurrence(id, { actual_amount = null, late_fee = nu
 
 // Offline reading (owner, 2026-11-12): the last copy of each list is shown when the cloud cannot be reached.
 export const listBills = (...args) => cachedList('bills', () => listBillsFromCloud(...args));
-export const listOccurrences = (...args) => cachedList('billOccurrences', () => listOccurrencesFromCloud(...args), args.map(String).join(','), { latest: true });
+export const listOccurrences = (...args) => cachedList('billOccurrences', () => listOccurrencesFromCloud(...args), args.slice(0,2).map(String).join(','), { latest: true });
 export const listBillPayments = (...args) => cachedList('billPayments', () => listBillPaymentsFromCloud(...args), args.map(String).join(','), { latest: true });

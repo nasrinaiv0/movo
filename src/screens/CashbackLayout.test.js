@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import Icon from '../components/Icon';
 import Cashback from './Cashback';
+import { loadLanguage, setLanguage } from '../lib/i18n';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -54,7 +55,32 @@ test('Cashback shows records and estimates before rules, with whole-row rule tog
   expect(node.querySelector('.cashback-rule-fields')).not.toBeNull();
   // The Auto switch stays a separate control outside the row toggle.
   expect(row.querySelector('input[type="checkbox"]')).toBeNull();
+  const auto = row.parentElement.querySelector('[role="switch"]');
+  expect(auto.getAttribute('aria-label')).toContain('Synthetic bank');
+  await act(async () => auto.click());
+  expect(c.setPref).toHaveBeenCalledWith('cashbackRules', expect.objectContaining({ b1: expect.objectContaining({ enabled: true }) }));
+  expect(row.getAttribute('aria-expanded')).toBe('true');
 
   await act(async () => root.unmount());
   node.remove();
+});
+
+test('a translated status still saves the value the totals use', async () => {
+  setLanguage('de');
+  await loadLanguage('de');
+  const node = document.createElement('div');
+  document.body.appendChild(node);
+  const root = createRoot(node);
+  const c = { prefs: {}, setPref: jest.fn(), accountsView: [], txs: [], show: true, go: jest.fn(), openSearch: jest.fn(), unread: 0, base: 'PHP' };
+  try {
+    await act(async () => root.render(<Cashback c={c} />));
+    await act(async () => [...node.querySelectorAll('.section-title button')].find(b => b.textContent.includes('Cashback hinzufügen')).click());
+    const select = [...document.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'Redeemed'));
+    expect([...select.options].map(o => o.value)).toEqual(['Received', 'Pending', 'Redeemed']);
+    expect([...select.options].map(o => o.textContent)).toEqual(['Erhalten', 'Ausstehend', 'Eingelöst']);
+  } finally {
+    await act(async () => root.unmount());
+    node.remove();
+    setLanguage('en');
+  }
 });

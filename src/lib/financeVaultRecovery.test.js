@@ -31,6 +31,16 @@ beforeEach(() => {
   Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: new IDBFactory() });
 });
 
+test.each(['native','web'])('a missing seed cannot be replaced when only a sealed %s preference scope survives',async place=>{
+  const key='movo.preferences.scope.v1.owner:fictional';
+  const data=JSON.stringify({__movo_finance_sealed_v1:1});
+  if(place==='native')native.set(key,data);
+  else localStorage.setItem(key,data);
+  const {vault,MovoNative}=setup({keyMissing:true});
+  await expect(vault.initialiseFinanceVault()).rejects.toThrow('offline_cache_key_missing');
+  expect(MovoNative.secureSet).not.toHaveBeenCalled();
+});
+
 test('a missing native seed cannot be replaced when only encrypted QR data survives', async () => {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open('movo-account-media-v1', 1);

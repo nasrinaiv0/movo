@@ -4,9 +4,12 @@ import { MovoMark } from './MovoLogo';
 import { verifyPasscode, unlockWithBiometric, lockState } from '../lib/appLock';
 import { t as tr } from '../lib/i18n';
 import PasscodeRecovery from './PasscodeRecovery';
+import { lockPageScroll } from '../lib/scrollLock';
 
 /** Covers the app until the passcode (or Face ID / Touch ID) is confirmed. */
 export default function LockScreen({ onUnlock, onForgot, account }) {
+  // Full-screen overlay: the page underneath stays still while it is open.
+  useEffect(() => lockPageScroll(), []);
   const [pin, setPin] = useState('');
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +37,7 @@ export default function LockScreen({ onUnlock, onForgot, account }) {
     }
   };
 
-  if (recovering) return <div className="lock-screen" role="dialog" aria-modal="true" aria-label="Recover MOVO passcode">
+  if (recovering) return <div className="lock-screen" role="dialog" aria-modal="true" aria-label={tr('Recover MOVO passcode')}>
     <MovoMark size={56}/>
     <PasscodeRecovery account={account} onCancel={() => setRecovering(false)}
       onResetDevice={onForgot} onRecovered={onUnlock}/>

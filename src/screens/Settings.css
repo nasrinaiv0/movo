@@ -8,6 +8,19 @@
   margin-block-end: 10px;
 }
 .movo-app .settings-toolbar .header-actions:empty { display: none; }
+/* The native bar mirrors Back and the title. Leave Settings search in the web
+   view when that bar attaches, so removing the header cannot move a different
+   account row under a tap. Appearance has no search and keeps the native bar. */
+.native-chrome main.screen > .screen-header.settings-toolbar:has(.settings-search) {
+  display: flex !important;
+  justify-content: center;
+}
+.native-chrome main.screen > .settings-toolbar:has(.settings-search) > :is(.back-button, h1) {
+  display: none !important;
+}
+.native-chrome main.screen > .settings-toolbar:has(.settings-search) > .header-actions {
+  width: 100%;
+}
 .movo-app .settings-toolbar .back-button {
   width: 45px;
   min-width: 45px;

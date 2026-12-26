@@ -3,6 +3,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import Settings, { Appearance } from './Settings';
 import { accountAIConsent, setAIConsent, readAIConsent } from '../lib/aiConsent';
+import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
+jest.mock('../lib/questionReader', () => ({ hasQuestionReader: jest.fn(() => false), questionReaderStatus: jest.fn() }));
 jest.mock('../lib/aiConsent', () => ({
   ...jest.requireActual('../lib/aiConsent'),
   accountAIConsent: jest.fn(async (_session, accepted) => accepted),
@@ -69,8 +71,30 @@ test('AI sharing can be withdrawn in Settings; enabling it opens chat consent wi
 });
 
 
+test('the iPhone app explains the state of Apple Intelligence; the web and Android do not list it', async () => {
+  const container = document.createElement('div'); document.body.appendChild(container);
+  const root = createRoot(container);
+  const context = { ...makeContext(), openVoice: jest.fn(), lang: { locale: 'en-US' } };
+  const sheet = () => document.querySelector('[role="dialog"][aria-label="Apple Intelligence"]');
+  const row = () => Array.from(container.querySelectorAll('.menu-row')).find(x => x.textContent.includes('Apple Intelligence'));
+  act(() => root.render(<Settings c={context} />));
+  expect(row()).toBeUndefined();
+  hasQuestionReader.mockReturnValue(true);
+  act(() => root.render(<Settings c={{ ...context }} />));
+  for (const [status, words, opened] of [['off', 'Turn on Apple Intelligence', 0], [null, 'needs iOS 26 or later', 0], ['ready', 'Your question stays here.', 1]]) {
+    questionReaderStatus.mockResolvedValueOnce(status);
+    await act(async () => row().click());
+    expect(sheet().textContent).toContain(words);
+    await act(async () => sheet().querySelector('.primary-button').click());
+    expect(sheet()).toBeNull();
+    expect(context.openVoice).toHaveBeenCalledTimes(opened);
+  }
+  hasQuestionReader.mockReturnValue(false);
+  act(() => root.unmount()); container.remove();
+});
+
 describe('Settings header icon treatment', () => {
-  test('renders the back control as a circular header action using the accent theme', () => {
+  test('renders the shared Back action with an accessible icon', () => {
     const container = document.createElement('div'); document.body.appendChild(container);
     const root = createRoot(container);
     act(() => root.render(<Settings c={makeContext()} />));
@@ -270,4 +294,29 @@ test('launch recognition is searchable and opens the exact owner-provided roster
     act(() => root.unmount());
     container.remove();
   }
+});
+
+test('each Appearance row in Settings opens its own section, and Theme opens the top', () => {
+  const container = document.createElement('div'); document.body.appendChild(container);
+  const root = createRoot(container); const context = makeContext(false);
+  act(() => root.render(<Settings c={context} />));
+  const press = title => act(() => Array.from(container.querySelectorAll('.menu-row')).find(row => row.querySelector('strong')?.textContent === title).click());
+  for (const [title, section] of [['Liquid Glass', 'glass'], ['Depth and shadows', 'depth'], ['Text size & font', 'text'], ['Display & Layout', 'layout']]) {
+    press(title);
+    expect(context.go).toHaveBeenLastCalledWith('Appearance', { section });
+  }
+  press('Theme');
+  expect(context.go).toHaveBeenLastCalledWith('Appearance');
+
+  const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  const tops = { glass: 700, depth: 1100, text: 2000, layout: 2600 };
+  const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function read() { return { top: tops[this.dataset?.section] ?? 120, width: 0, height: 0 }; });
+  act(() => root.render(<Appearance c={context} visit={{ section: '' }} />));
+  expect(scrollTo).not.toHaveBeenCalled();
+  for (const [section, top] of Object.entries(tops)) {
+    act(() => root.render(<Appearance c={context} visit={{ section }} />));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, top - 120);
+  }
+  rect.mockRestore(); scrollTo.mockRestore();
+  act(() => root.unmount()); container.remove();
 });

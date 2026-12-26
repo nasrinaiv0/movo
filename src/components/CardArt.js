@@ -7,7 +7,7 @@ import { canAnimate } from '../lib/motion';
 import { EmvChip, Contactless } from './EmvChip';
 import BrandLogo, { MovoFallback } from './BrandLogo';
 import { t as tr } from '../lib/i18n';
-import { institutionLogoUrl } from '../lib/institutions';
+import { cardNetworkLogoUrl, institutionLogoUrl, isKnownInstitution } from '../lib/institutions';
 import { cardFaceFor, cardTypeLabel, finishOf, movoFaceFor } from '../lib/cardFaces';
 import { MovoMark } from './MovoLogo';
 import { creditInfo } from '../lib/creditCard';
@@ -21,7 +21,7 @@ const build = (node, key) => {
 };
 
 /* Vector artwork only: crisp at any size and DPI. */
-export const StickerArt = memo(function StickerArt({ theme, compact }) {
+export const StickerArt = memo(function StickerArt({ theme, compact, still = false }) {
   const raw = useId(); const u = `s${raw.replace(/[^a-z0-9]/gi, '')}`;
   // Chosen picture and Live styles are shown from the copy kept on this device (lib/cardStyleCache.js); '' means the
   // kept copy is still being read, so nothing is drawn for that moment instead of fetching the network copy.
@@ -30,9 +30,10 @@ export const StickerArt = memo(function StickerArt({ theme, compact }) {
   const poster = useLocalStyleUrl(theme.wallpaper && isStyleFileKey(theme.src) ? theme.src : '', theme.src);
   const video = useLocalStyleUrl(theme.video && isStyleFileKey(theme.video) ? theme.video : '', theme.video);
   if (theme.custom) return <img className="sticker-art" src={theme.src} alt="" draggable="false" />;
-  if (originalOnlyAssets()) return <img className="sticker-art" src={originalArtwork(theme.id, theme.ink)} alt="" draggable="false" />;
+  // Only the outside picture pack is withheld. MOVO's own card art and drawn styles look the same everywhere.
+  if (originalOnlyAssets() && theme.wallpaper && !theme.original) return <img className="sticker-art" src={originalArtwork(theme.id, theme.ink)} alt="" draggable="false" />;
   if (theme.wallpaper) {
-    if (theme.video && !compact && canAnimate()) return video ? <video className="sticker-art" src={video} poster={poster || undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" disablePictureInPicture /> : null;
+    if (theme.video && !compact && !still && canAnimate()) return video ? <video className="sticker-art" src={video} poster={poster || undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" disablePictureInPicture /> : null;
     return local ? <img className="sticker-art" src={local} alt="" loading={local.startsWith('blob:') ? 'eager' : 'lazy'} decoding="async" draggable="false" /> : null;
   }
   const { palette: p, motif } = theme; const r = rng(hash(theme.id));
@@ -217,6 +218,16 @@ const MovoFaceArt = memo(function MovoFaceArt({ face, orientation }) {
 // Short marks drawn on the card (original lettering, no third-party artwork); the full name is the accessible label.
 const NETWORK_MARK = { visa: 'VISA', amex: 'AMEX', 'american express': 'AMEX', discover: 'DISCOVER', jcb: 'JCB', unionpay: 'UnionPay' };
 const NETWORK_KEY = { visa: 'visa', mastercard: 'mastercard', amex: 'amex', 'american express': 'amex', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
+// iPhone builds hold no drawn copy of these marks. The network's own icon is fetched, like every bank and shop icon. Its
+// short name is shown when that cannot load, and where the icon is too small or, without its name, too hard to recognise.
+// Visa's icon is only a V, so Visa is the whole word on every card (owner, 2026-12-23).
+const CLEAR_NETWORK_ICONS = new Set(['mastercard', 'jcb']);
+const NETWORK_WORD = { amex: 'Amex', 'american express': 'Amex' };
+function FetchedNetworkMark({ network, name }) {
+  const [missing, setMissing] = useState(false);
+  const src = CLEAR_NETWORK_ICONS.has(network) ? cardNetworkLogoUrl(network) : '';
+  return <span className={`ccx-net ${src && !missing ? `ccx-net-icon icon-${network}` : 'ccx-net-name'}`} role="img" aria-label={name}><BrandLogo src={src} fallback={NETWORK_WORD[network] || name} onMissing={setMissing} /></span>;
+}
 const NETWORKS = { visa: 'Visa', mastercard: 'Mastercard', 'american express': 'American Express', amex: 'American Express', discover: 'Discover', jcb: 'JCB', unionpay: 'UnionPay' };
 
 /*
@@ -226,14 +237,15 @@ const NETWORKS = { visa: 'Visa', mastercard: 'Mastercard', 'american express': '
  *   bottom: masked number, balance · card network
  * Any sticker can sit behind it; with none, a palette matched to the institution is drawn.
  */
-export default function CardArt({ a, show, styleId, preview, compact, displayMode = 'details', visibleFields = {}, cardNetwork = '', orientation = 'landscape', qrCode = '', onQrClick, formatSample = false }) {
+export default function CardArt({ a, show, styleId, preview, compact, displayMode = 'details', visibleFields = {}, cardNetwork = '', orientation = 'landscape', qrCode = '', onQrClick, formatSample = false, styleSample = false }) {
   const { can } = usePlan();
   // Without Pro, cards are drawn landscape. A format sample (the Portrait tile in Sort & view) still shows the true
   // portrait layout so people can see what they would get; choosing it asks to upgrade (Wallet.setWv).
   if (!can('portraitCards') && !formatSample) orientation = 'landscape';
   if ((isStorageStickerId(styleId) && !can('premiumStickers')) || (String(styleId || '').startsWith('custom:') && !can('styleUploads'))) styleId = '';
-  if (!can('cardAnimations')) compact = true;
   const custom = useCustomStickers();
+  // MOVO's Premium pictures need Pro too. A sample (a locked tile in Card Style) still shows what they would get.
+  if (!styleSample && !can('premiumStickers') && resolveSticker(styleId, custom)?.premium) styleId = '';
   const remoteSticker = isStorageStickerId(styleId);
   const keptRemote = useLocalStyleUrl(remoteSticker ? styleId : '', '');
   const [fetchedRemote, setRemoteUrl] = useState('');
@@ -255,11 +267,14 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
   // No fetchable institution logo (cash, unknown bank, merchant…) and no sticker: the card becomes a MOVO card.
   const [logoMissing, setLogoMissing] = useState(!institutionLogo);
   useEffect(() => { setLogoMissing(!institutionLogo); }, [institutionLogo]);
-  const movo = !theme && !remoteSticker && logoMissing ? movoFaceFor(styleId) : null;
+  // iPhone builds carry no bundled logo copies, so offline there is nothing to show. A bank MOVO knows keeps its own
+  // drawn card colours then, instead of turning green. Shops with their own stripes stay out.
+  const keepsBankFace = originalOnlyAssets() && face && !face.stripes && (isKnownInstitution(a.institution_name) || isKnownInstitution(a.name));
+  const movo = !theme && !remoteSticker && logoMissing && !keepsBankFace ? movoFaceFor(styleId) : null;
   const typeLabel = cardTypeLabel(a, face);
   const cardInk = movo ? movo.ink : ink;
   return <div className={`credit-card ccx orientation-${orientation}${theme || remoteSticker ? ' has-sticker' : ' ccx-default'}${movo ? ` ccx-movo movo-${movo.key}` : ''} ink-${cardInk}`} style={movo ? { '--card-tint': movo.c2, '--card-tint-2': movo.c1, '--movo-mark': movo.mark } : face ? { '--card-tint': face.c2, '--card-tint-2': face.c1 } : undefined} aria-label={movo ? `${a.institution_name || a.name || tr('Account')} · MOVO` : undefined}>
-    {theme && <StickerArt theme={theme} compact={compact} />}{remoteSticker && remoteUrl && <img className="cc-storage-sticker" src={remoteUrl} alt="" aria-hidden="true" loading="lazy" />}
+    {theme && <StickerArt theme={theme} compact={compact} still={!can('cardAnimations')} />}{remoteSticker && remoteUrl && <img className="cc-storage-sticker" src={remoteUrl} alt="" aria-hidden="true" loading="lazy" />}
     {movo ? <><MovoFaceArt face={movo} orientation={orientation} /><span className="ccx-watermark" aria-hidden="true"><MovoMark size={240} tone="white" /></span></>
       : face && <CardFaceArt face={face} orientation={orientation} seed={a.id || a.name} />}
     {theme?.video && <span className="cc-live" aria-label={tr('Live wallpaper')}>{tr('LIVE')}</span>}
@@ -297,7 +312,8 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
             return <b className="ccx-balance" style={{ '--len': text.length }} title={ci ? tr('Available credit') : undefined}>{text}</b>;
           })()}
         </div>
-        {networkName && <span className={`ccx-net${originalOnlyAssets() ? '' : ` net-${NETWORK_KEY[network] || 'other'}`}`} role="img" aria-label={networkName}>{originalOnlyAssets() ? networkName : network === 'mastercard' ? <><i /><i /></> : NETWORK_MARK[network] || networkName}</span>}
+        {networkName && originalOnlyAssets() && network !== 'visa' && <FetchedNetworkMark network={network} name={networkName} />}
+        {networkName && (!originalOnlyAssets() || network === 'visa') && <span className={`ccx-net net-${NETWORK_KEY[network] || 'other'}`} role="img" aria-label={networkName}>{network === 'mastercard' ? <><i /><i /></> : NETWORK_MARK[network] || networkName}</span>}
       </div>
     </div>
   </div>;

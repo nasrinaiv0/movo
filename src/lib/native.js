@@ -1,9 +1,11 @@
+import { widgetRoute } from '../companion/widgets/routes';
 import { registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { isNativeApp, nativePlatform } from './platform';
+import { NATIVE_ICON_NAMES } from './appIcons';
 
 /*
  * iOS app services. Every function here is a no-op (or returns the web answer) outside the app, so the website
@@ -89,6 +91,10 @@ export async function clearNativeMovoPreferences() {
  * or email-link return look invalid on those phones and sign-in silently stopped after the account was chosen.
  * The pattern leaves no room for user info, a port, another host or a path.
  */
+// The watch sends one of these fixed words and nothing else. Quick Log keeps its original link without a path.
+export const WEAR_ACTIONS = ['quickLog', 'income', 'bills', 'ask'];
+const WEAR_LINK = /^movo:\/\/wear-log\/(income|bills|ask)$/;
+
 const APP_LINK = /^(movo|movo-authcheck):\/\/(auth-callback|log|friend|wear-log)\/?(?:\?([^#]*))?(?:#(.*))?$/;
 
 /** Parse a movo:// URL into what the app should do with it. Pure, so it is unit-tested. */
@@ -97,7 +103,11 @@ export function readAppUrl(url) {
   // exact callbacks we register, with no userinfo/port/path or ambiguous codes.
   if (typeof url !== 'string' || url.length > 4096 || /[\x00-\x1F\x7F]/.test(url)) return null;
   // Schemes are case-insensitive (iOS opens MOVO://… too); routes are not.
-  const match = APP_LINK.exec(url.replace(/^[A-Za-z-]+(?=:\/\/)/, scheme => scheme.toLowerCase()));
+  const normalized = url.replace(/^[A-Za-z-]+(?=:\/\/)/, scheme => scheme.toLowerCase());
+  if (normalized.startsWith('movo://widget/')) return widgetRoute(normalized);
+  const wear = WEAR_LINK.exec(normalized);
+  if (wear) return { kind: 'wear', action: wear[1] };
+  const match = APP_LINK.exec(normalized);
   if (!match) return null;
   const parsed = { protocol: `${match[1]}:`, hostname: match[2], hash: match[4] || '' };
   const params = new URLSearchParams(match[3] || '');
@@ -117,18 +127,18 @@ export function readAppUrl(url) {
   if (parsed.hostname === 'log' && parsed.protocol === 'movo:' && !parsed.hash) {
     return { kind: 'log', hash: `#/log?${params.toString()}` };
   }
-  // Public deep links can only request a blank phone form. Never auto-write.
+  // Public deep links can only open a blank phone form or a page. Never auto-write.
   if (parsed.hostname === 'wear-log' && parsed.protocol === 'movo:' && !match[3] && !parsed.hash) {
-    return { kind: 'wear' };
+    return { kind: 'wear', action: 'quickLog' };
   }
   return null;
 }
 
 /** Listen for movo:// links. `onAuth({ code, error })` finishes sign-in; log links reuse the web #/log handler. */
-export function listenForAppUrls({ onAuth, onFriend, onWear } = {}) {
+export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
   if (!isNativeApp()) return () => {};
   let active = true;
-  let lastAuthCode = null;
+  let lastAuthCode = null, lastWidget = null;
   const handle = ({ url }) => {
     if (!active) return;
     const link = readAppUrl(url);
@@ -145,7 +155,13 @@ export function listenForAppUrls({ onAuth, onFriend, onWear } = {}) {
       onAuth?.(link);
     }
     if (link.kind === 'log') window.location.hash = link.hash;
-    if (link.kind === 'wear') onWear?.();
+    if (link.kind === 'widget') {
+      const at=Date.now();
+      if (lastWidget?.key===link.key && lastWidget.category===link.category && at-lastWidget.at<2000) return;
+      lastWidget={key:link.key,category:link.category,setup:link.setup,at};
+      onWidget?.(lastWidget);
+    }
+    if (link.kind === 'wear') onWear?.(link.action);
     if (link.kind === 'friend') onFriend?.(link.token);
   };
   const pending = CapApp.addListener('appUrlOpen', handle);
@@ -157,7 +173,7 @@ export function listenForAppUrls({ onAuth, onFriend, onWear } = {}) {
 }
 
 /**
- * Apple Watch sends only a one-shot boolean through WatchConnectivity.
+ * Apple Watch sends only one fixed word through WatchConnectivity, kept once.
  * Foreground / resume consumption never transfers financial data to the watch.
  */
 export function listenForWearActions(onWear) {
@@ -165,7 +181,7 @@ export function listenForWearActions(onWear) {
   let stopped = false;
   const consume = () => {
     MovoNative.consumeWearRequest().then(({ action }) => {
-      if (!stopped && action === 'quickLog') onWear?.();
+      if (!stopped && WEAR_ACTIONS.includes(action)) onWear?.(action);
     }).catch(() => {});
   };
   const listener = CapApp.addListener('resume', consume);
@@ -232,7 +248,8 @@ export async function nativeAuthenticate(reason) {
 // movo-autolog-key, allowlisted by MovoNativePlugin.swift); auth tokens in lib/nativeSecureAuthStorage.js.
 
 /**
- * Native app: switch to a compiled badge icon. Null restores the standard icon.
+ * Native app: switch to a compiled icon (nativeIconName in lib/appIcons.js). `orKeep` names a second icon that may
+ * stay if it is the one in use: the same icon with or without fireworks, which only the person switches.
  * Serialize calls so a later owner/entitlement reconciliation cannot be overtaken by an older request.
  */
 export async function getNativeAppIconState() {
@@ -241,16 +258,17 @@ export async function getNativeAppIconState() {
     const state = await MovoNative.getAppIconState();
     if (typeof state?.supported !== 'boolean') return null;
     const name = state.name;
-    return { supported: state.supported, name: ['default', 'AppIcon-Bronze', 'AppIcon-Silver', 'AppIcon-Gold', 'AppIcon-Platinum'].includes(name) ? name : null };
+    return { supported: state.supported, name: NATIVE_ICON_NAMES.includes(name) ? name : null };
   } catch { return null; } // Older native bridge or temporarily unavailable; preserve existing switch contract.
 }
 let iconSwitch = Promise.resolve(false);
-export function setNativeAppIcon(name) {
+export function setNativeAppIcon(name, orKeep) {
   if (!isNativeApp()) return Promise.resolve(false);
   iconSwitch = iconSwitch.then(async () => {
     try {
       const state = await getNativeAppIconState();
       if (state?.supported === false) return false;
+      if (orKeep && state?.name === orKeep) return true;
       const result = await MovoNative.setAppIcon({ name: name || null });
       return result?.name === (name || 'default');
     } catch { return false; }

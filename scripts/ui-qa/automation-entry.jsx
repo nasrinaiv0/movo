@@ -3,6 +3,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/AdaptiveLayout.css';
 import '../../src/Workspace.css';
 import AutoLogSheet from '../../src/components/AutoLogSheet';
@@ -22,6 +23,6 @@ createRoot(document.getElementById('root')).render(
   <div className={`movo-app glass-on theme-${theme} accent-green layout-${layout}`}>
     <main className="screen" />
     <AutoLogSheet prefs={{ autoLog:true }} setPref={noop} status="needs-signin"
-      accounts={[]} cloudMode={false} notify={noop} onResetKey={noop} onClose={noop} />
+      accounts={[{ id:'gcash', name:'GCash', account_type:'e_wallet', currency:'PHP' }, { id:'bank', name:'Everyday', institution_name:'A regional bank with a long name', account_type:'bank', currency:'PHP' }]} cloudMode={false} notify={noop} onResetKey={noop} onClose={noop} />
   </div>
 );

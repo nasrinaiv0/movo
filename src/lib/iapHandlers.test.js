@@ -1,5 +1,9 @@
 /** @jest-environment node */
 jest.mock('@supabase/supabase-js',()=>({createClient:jest.fn()}));
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 jest.mock('googleapis',()=>({google:{auth:{OAuth2:jest.fn()}}}));
 jest.mock('../../api/lib/purchaseVerification',()=>({verifyApple:jest.fn(),verifyGoogle:jest.fn(),decodeAppleTransaction:jest.fn(),verifyAppleNotification:jest.fn(),appleEntitlement:jest.fn(),getProduct:jest.fn()}));
 jest.mock('../../api/lib/iapSecurity',()=>{

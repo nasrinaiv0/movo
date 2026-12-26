@@ -4,6 +4,10 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.os.PowerManager;
+import androidx.core.content.ContextCompat;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import java.util.ArrayList;
@@ -18,6 +22,7 @@ import java.io.FileOutputStream;
 import java.util.UUID;
 import android.os.Build;
 import android.os.PersistableBundle;
+import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -35,6 +40,7 @@ import com.google.android.play.core.review.ReviewManagerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -56,6 +62,56 @@ public class MovoNativePlugin extends Plugin {
     private static final String STORE_NAME = "AndroidKeyStore";
     private static final int GCM_TAG_BITS = 128;
     private static final int IV_SIZE = 12;
+
+    private final BroadcastReceiver powerChanges = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent event) {
+            notifyListeners("powerMode", powerState());
+        }
+    };
+
+    private JSObject powerState() {
+        PowerManager manager = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        JSObject result = new JSObject();
+        result.put("lowPower", manager != null && manager.isPowerSaveMode());
+        return result;
+    }
+
+    @Override public void load() {
+        super.load();
+        ContextCompat.registerReceiver(getContext(), powerChanges,
+                new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override protected void handleOnDestroy() {
+        getContext().unregisterReceiver(powerChanges);
+        super.handleOnDestroy();
+    }
+
+    @PluginMethod public void getPowerMode(PluginCall call) { call.resolve(powerState()); }
+
+    @PluginMethod
+    public void printMonthlyReview(PluginCall call) {
+        final MonthlyReport document;
+        try {
+            document = new MonthlyReport(getContext(), call.getArray("rows"), Boolean.TRUE.equals(call.getBoolean("rtl")));
+        } catch (RuntimeException invalid) {
+            call.reject("invalid_report");
+            return;
+        }
+        android.app.Activity activity = getActivity();
+        if (activity == null) { call.reject("print_unavailable"); return; }
+        activity.runOnUiThread(() -> {
+            try {
+                if (activity.hasWindowFocus() && document.show(activity)) {
+                    call.resolve();
+                } else {
+                    call.reject("print_unavailable");
+                }
+            } catch (RuntimeException failure) {
+                call.reject("print_unavailable");
+            }
+        });
+    }
 
     private String friendInviteUrl(PluginCall call) {
         String url = call.getString("url");
@@ -248,6 +304,31 @@ public class MovoNativePlugin extends Plugin {
     }
 
     /**
+     * One referral award per device (owner, 2026-12-22). ANDROID_ID belongs to this app's signing key and this device and
+     * stays the same when the app is removed and installed again. JavaScript receives a one-way hash of it. Without a
+     * value the call is rejected: a temporary one would count as a new device.
+     */
+    @PluginMethod
+    public void referralDevice(PluginCall call) {
+        try {
+            final String device = Settings.Secure.getString(getContext().getContentResolver(), Settings.Secure.ANDROID_ID);
+            if (device == null || device.length() < 8) {
+                call.reject("referral_device_unavailable");
+                return;
+            }
+            final byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(("movo-referral-device:v1:android:" + device).getBytes(StandardCharsets.UTF_8));
+            final StringBuilder id = new StringBuilder(digest.length * 2);
+            for (byte b : digest) id.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+            final JSObject result = new JSObject();
+            result.put("id", id.toString());
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("referral_device_unavailable");
+        }
+    }
+
+    /**
      * Referral download links (api/download.js): Google Play keeps the "referrer" value of the store link that led to
      * this install, e.g. "utm_source=movo_referral&utm_medium=qr&movo_ref=M78038". Returns that text (or "" when there
      * is none, Play is unavailable, or the app was not installed from Play). Read once by src/lib/installReferral.js;
@@ -322,6 +403,69 @@ public class MovoNativePlugin extends Plugin {
                 result.put("requested", true);
                 call.resolve(result);
             });
+        });
+    }
+
+    private final AtomicBoolean authenticating = new AtomicBoolean(false);
+
+    private boolean strongBiometrics() {
+        if (android.os.Build.VERSION.SDK_INT < 30) return false;
+        android.hardware.biometrics.BiometricManager manager =
+            getContext().getSystemService(android.hardware.biometrics.BiometricManager.class);
+        return manager != null && manager.canAuthenticate(
+            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+    }
+
+    @PluginMethod
+    public void biometricStatus(PluginCall call) {
+        boolean ready;
+        try { ready = strongBiometrics(); } catch (RuntimeException e) { ready = false; }
+        JSObject result = new JSObject();
+        result.put("available", ready);
+        result.put("type", ready ? "biometric" : "none");
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void authenticate(PluginCall call) {
+        android.app.Activity host = getActivity();
+        if (android.os.Build.VERSION.SDK_INT < 30 || host == null || !authenticating.compareAndSet(false, true)) {
+            call.reject("authentication_unavailable");
+            return;
+        }
+        host.runOnUiThread(() -> {
+            AtomicBoolean answered = new AtomicBoolean();
+            java.util.function.Consumer<Boolean> finish = success -> {
+                if (!answered.compareAndSet(false, true)) return;
+                authenticating.set(false);
+                JSObject result = new JSObject();
+                result.put("success", success);
+                call.resolve(result);
+            };
+            try {
+                if (android.os.Build.VERSION.SDK_INT < 30 || !strongBiometrics() || host.isFinishing()) {
+                    finish.accept(false);
+                    return;
+                }
+                android.hardware.biometrics.BiometricPrompt prompt =
+                    new android.hardware.biometrics.BiometricPrompt.Builder(host)
+                        .setTitle("MOVO")
+                        .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        .setNegativeButton(host.getString(android.R.string.cancel), host.getMainExecutor(),
+                            (dialog, which) -> finish.accept(false)).build();
+                prompt.authenticate(new android.os.CancellationSignal(), host.getMainExecutor(),
+                    new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationError(int code, CharSequence message) {
+                            finish.accept(false);
+                        }
+                        @Override public void onAuthenticationSucceeded(
+                            android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                            finish.accept(result.getAuthenticationType() ==
+                                android.hardware.biometrics.BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC);
+                        }
+                    });
+            } catch (RuntimeException e) { finish.accept(false); }
         });
     }
 

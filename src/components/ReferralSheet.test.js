@@ -1,5 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createHash } from 'crypto';
 import ReferralSheet, { clearReferralStatusCache } from './ReferralSheet';
 import { nativePlatform } from '../lib/platform';
 
@@ -63,6 +64,34 @@ test('the two QR codes differ and carry the code', async () => {
   expect(ios).not.toBe(android);
   expect(el.querySelector('.referral-code').textContent).toBe('M78038');
   cleanup();
+});
+
+test('store QR codes use the right offline marks, high contrast ink and four clear modules', async () => {
+  serve({ '/api/referrals/status': { referralCode: 'M78038' } });
+  const { el, cleanup } = await render({ session });
+  try {
+    const [ios, android] = el.querySelectorAll('.referral-qr-code > svg');
+    // Fixed high-correction symbols for the two public download URLs with a fictional referral.
+    const codes = [
+      [ios, 53, '0f57f5957981edc66e8524c6624a01ebdbdf0b4278b13c78af397cf2db145278'],
+      [android, 57, '1c9b207b2e8d1b5a9a2957f8faa0aa42f259f1d9355e040bc00d8eacbc3f7d68'],
+    ];
+    for (const [symbol, side, originalHash] of codes) {
+      const logo = decodeURIComponent(symbol.querySelector('image').getAttribute('href'));
+      const png = logo.match(/data:image\/png;base64,([\w+/=]+)/)?.[1];
+      expect(png).toBeDefined();
+      expect(createHash('sha256').update(Buffer.from(png, 'base64')).digest('hex')).toBe(originalHash);
+      expect(symbol.getAttribute('viewBox')).toBe(`0 0 ${side} ${side}`);
+      const [paper, ink] = symbol.querySelectorAll('path');
+      expect(paper.getAttribute('fill')).toBe('#ffffff');
+      expect(ink.getAttribute('d')).toMatch(/[qQ]/);
+      const rgb = ink.getAttribute('fill').match(/[a-f\d]{2}/gi).map(hex => parseInt(hex, 16));
+      const [r,g,b] = rgb.map(v => v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      expect(1.05 / (0.05 + 0.2126*r + 0.7152*g + 0.0722*b)).toBeGreaterThan(6);
+    }
+    expect(ios.querySelector('path+path').getAttribute('fill')).not.toBe(android.querySelector('path+path').getAttribute('fill'));
+    expect(calls.map(c => c[0])).toEqual(['/api/referrals/status']);
+  } finally { cleanup(); }
 });
 
 test('share sends the code with both download links', async () => {
@@ -130,6 +159,21 @@ test('signed out: download QR codes still show, with a sign-in prompt instead of
   expect(onSignIn).toHaveBeenCalled();
   expect(calls).toHaveLength(0);
   cleanup();
+});
+
+test('the download illustration pauses on backgrounding and stays out of the accessibility tree', async () => {
+  serve({});
+  const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const { el, cleanup } = await render({ session: null });
+  try {
+    const art = el.querySelector('.referral-download .referral-sky');
+    expect(art).not.toBeNull();
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    expect(art.classList.contains('is-paused')).toBe(true);
+    visibility.mockReturnValue('visible');
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(art.classList.contains('is-paused')).toBe(false);
+  } finally { cleanup(); visibility.mockRestore(); }
 });
 
 test.each([

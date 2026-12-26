@@ -1,14 +1,16 @@
 # MOVO dual-store compliance P0–P4 — staging candidate
 
-[Set up the independent reviewer key and sign evidence on iPhone](IPHONE_REVIEW.md)
+[Prepare store records on an iPhone](IPHONE_REVIEW.md)
 
-Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or independent approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
+**20 December 2026** · The [seven owner decisions](evidence/apple-owner-1-0-20.md) are complete for iOS 1.0.20. The earlier planning notes below describe the baseline at the time. Public release evidence, store processing and approval by Apple are tracked separately.
+
+Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or signed approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
 ## Solo GitHub releases
 
-For both `apple-app-store-release` and `google-play-release`, select **Selected branches and tags** and add only **Branch → main**. Leave **Required reviewers** unchecked and turn off administrator bypass. Keep the pull request rule with zero approvals and strict CI. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android. If administrators choose to configure reviewers, self-review must be disabled.
+Start with the [owner guide](OWNER_RELEASE.md). Both protected release environments allow only the main branch with administrator bypass disabled. Retain existing required reviewers and self-review prevention. The checks accept an environment with a main-only policy and no GitHub reviewer rule. Preserve existing pull request and strict CI rules. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android.
 
-Use the existing signed review package for the exact candidate. The upload checks verify that evidence automatically. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
+A signed download needs no custom paperwork. [build-records.json](build-records.json) is an optional tracker for applicable store declarations and rights and licensing. For public delivery and submission, use [evidence.json](evidence.json) for the exact candidate. Both stages check the integrity of the applicable files. No separate reviewer signature is required. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
 
 ## P0 — safety and legal
 Correct canonical Terms sticker sync and Friends chat/card/avatar disclosures. Require counsel/owner review, actual locale reconciliation and renewed legal acceptance. Verify existing message report capability (currently flag-gated), block/report scope, harmful-content prevention including nonconsensual intimate imagery, moderation queue and response operations. Implement in-app AI response reporting and restricted-content prevention where absent; verify explicit third-party consent, provider retention, voice/receipt processing and revocation. No flag activation. Prove complete disposable-account deletion, including Friends, receipts, cloud/local, billing exceptions, retention, retries and backup lifecycle. No customer data.
@@ -28,8 +30,17 @@ Physical iPhone, iPad, Android phone/tablet/foldable, Apple Watch and Wear OS pa
 ## P3 — territories
 All territories remain HOLD until actual per-country review. Philippines DPA/NPC/BSP/SEC; EU GDPR/DSA trader and AI Act applicability; UK GDPR/FCA; US state privacy and subscriptions; Canada federal/provincial privacy; Australia privacy/consumer; Brazil LGPD; Japan APPI; Korea PIPA/subscription consent; Singapore PDPA; India DPDP and financial scope; mainland China AI/security and local distribution; other territories individually. Review legal basis, data transfers, consumer rights, financial scope, sanctions/export, local age, language/tax and availability. No blanket worldwide compliance assertion.
 
-## P4 — gates and independent review
-Run node --test scripts/check-store-compliance.test.cjs and node scripts/check-store-compliance.cjs --lint. Run --fingerprint on clean committed checkout. Register the actual fingerprint in evidence.json only when obtaining genuine human reviews; review records require nonempty redacted evidence and matching SHA-256. All 18 items pending. The upload stage is pre-upload configuration and legal review; submission adds independent per-platform signed and store purchase lifecycle evidence. Existing Apple rights gate remains. The gate verifies structure and integrity, not truth or store approval; manual console actions still need owner authorization. Existing release workflows remain protected/manual/tag-triggered; do not dispatch or tag. No new feature enablement.
+## P4 — store evidence and engineering review
+Run `node --test scripts/check-store-compliance.test.cjs` and `node scripts/check-store-compliance.cjs --lint`. Metadata lint grants no approval. From a clean committed checkout use `node scripts/check-store-compliance.cjs --fingerprint` for the exact delivery candidate.
+
+| Stage | Command, replacing STORE with apple or google | Evidence |
+| --- | --- | --- |
+| Download | `node scripts/check-store-compliance.cjs STORE build` | Automatic identity and metadata validation. The optional notes are separate. Review store declarations and applicable rights before uploading. |
+| Internal TestFlight | `node scripts/check-store-compliance.cjs apple testflight` | Clean candidate and disclosure files. The [protected workflow](../app-store/GITHUB_IPA_RELEASE.md#delivery-review) separately verifies the internal-only export, authorization, privacy, licensing, security and original signed artifact. |
+| Public upload | `node scripts/check-store-compliance.cjs STORE upload` | Exact candidate, eight common topics and two platform topics. Apple also requires the four pre-upload rights records. |
+| Submission | `node scripts/check-store-compliance.cjs STORE submission` | Upload requirements plus signed device, live backend and purchase lifecycle evidence. Google also requires Android binary and Wear evidence. Preserve the separate Apple rights and submission requirements. |
+
+The public delivery register uses schema 3. All 17 substantive rows start pending. Recheck earlier worksheets against the current candidate. Use actual dated reviews and nonempty, redacted files with matching SHA-256 hashes. A passing command cannot certify their accuracy or authorize dispatch, delivery or store approval.
 
 Independent Claude/Codex reviewer: inspect exact source diff and source fingerprint, canonical legal regeneration, localization, eligibility re-ack, Friends/AI safety and data disclosure, account erasure, provider contracts, release scripts and all original CI and financial regressions. Review actual signed screenshots, accessible responsive UI, compact padding/typography, reduced motion and privacy controls, without duplicate financial/auth architecture. Report unresolved findings, document before changes, do not self-approve or merge.
 
@@ -50,14 +61,14 @@ See the [provider and privacy review](PROVIDER_AND_PRIVACY_REVIEW.md), [moderati
 
 Keep MOVO_AI_REPORTS_ENABLED inactive until the database, MFA moderator access, retention policy, abuse handling and native user experience have been independently verified. A missing reporting RPC blocks delivery of a reportable turn. Existing history stays unverified. Human language review, adversarial testing and signed-device acceptance remain outstanding. The visual workflow uses synthetic loopback data.
 
-## Remediation candidate (December 1)
-All regular and seasonal signed build paths must require the existing upload gate. The gate now additionally verifies a detached Ed25519 signature over the exact evidence.json bytes using a trusted public key from a separately protected release environment (MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY). The independent reviewer controls the private key outside GitHub and signs only after genuine review; store the base64 signature in docs/store-compliance/evidence/manifest.sig. Do not generate or install a production key in this PR. The attestation authenticates the manifest signer, not the truth of each human review; retain separate qualified evidence. The evidence registry remains pending. The proposed referral disclosures are conditional, not activation or approved legal text. Reconcile legacy rewards language and final revision date with the separate referral implementation before publication. Require independent Claude source and actual native/browser artifact review. No merge, production activation, paid provisioning, signed build or publication.
+## Current signing policy
+Regular and seasonal releases retain platform signing, account and environment protections, source checks and test requirements. Use the [production guide](OWNER_RELEASE.md) for both stores. The GitHub jobs and the Codemagic Apple build do not require a custom signature on a review file. Keep platform credentials with their approved custodians. The evidence registry remains pending. The proposed referral disclosures are conditional, not activation or approved legal text. Reconcile legacy rewards language and final revision date with the separate referral implementation before publication. Require independent Claude source and actual native/browser artifact review. No merge, production activation, paid provisioning, signed build or publication.
 
 Rechecked official Apple App Review Guidelines and Google Play AI-generated content and financial declaration policies on 2026-12-01. See REFERRAL_2_REVIEW.md. Proposed canonical legal revision r2 requires renewed acknowledgement; final publication date and text remain subject to qualified approval. Escalation is a candidate workflow improvement, not approval of maximum retention or service levels.
 
 ## Store check update · 2026-12-17
 
-See the [test results and owner action register](../engineering/updates/2026-12-17-store-checks.md). The proposed Play signing path checks the main-only GitHub environment with administrator bypass disabled, association with a merged PR, strict required checks and all four exact-main workflows. It repeats these checks before creating the signing file. A solo developer can use a reviewer-free Play environment with a branch restriction and fresh, independently signed Play history for an eligible manual dispatch. This does not remove the store evidence requirement. Apple retains independent review. Do not use the new support URL in either console until a public GET returns the dedicated page.
+The [December 17 test results](../engineering/updates/2026-12-17-store-checks.md) describe an earlier release configuration. Follow the current [Play history rules](OWNER_RELEASE.md#resolve-a-hold). GitHub assigns the Android number and checks prior builds automatically. Before uploading, [check the number and upload identity in Play Console](OWNER_RELEASE.md#before-a-play-upload). Check the public support page before using it in either console.
 
 ## 2026-12-18 consolidation
 

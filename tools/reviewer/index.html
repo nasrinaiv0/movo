@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-//Yjy+VOXYTJI3ci2MCDvfxW71k6R2f1Tj3KiiI29mI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uocvvwnP3ei0mSD1bhRTnHvYY4UBcDhtFv/U76M3J54='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MOVO · Independent reviewer</title>
+<title>MOVO · Legacy store reviewer</title>
 <style>
 :root{color-scheme:light dark;font:17px/1.45 system-ui;--accent:light-dark(#00654d,#73e3bd)}
 body{max-width:34rem;margin:auto;padding:1.3rem}
@@ -15,17 +15,18 @@ input:not([type=checkbox]),textarea{width:100%;padding:.65rem;border:1px solid #
 input[type=checkbox]{width:1.2rem;height:1.2rem;vertical-align:middle}
 button,a{padding:.8rem 1rem;background:var(--accent);color:light-dark(white,#06281e);border:0;border-radius:1rem;text-align:center;font-weight:600;width:100%}
 button:disabled{opacity:.5}
-strong,summary{color:var(--accent)}pre,output{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+strong,summary{color:var(--accent)}output{display:block;font-family:monospace}pre,output{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
 [hidden]{display:none}#notice{position:sticky;top:0;background:Canvas;color:CanvasText;padding:.4rem 0;margin:0}
 </style>
-<header><strong>MOVO / Independent review</strong>
-<h1>Compliance signature</h1>
+<header><strong>MOVO / Store review</strong>
+<h1>Legacy compliance signature</h1>
+<p><strong>Archived tool for earlier records only.</strong> Current MOVO builds, delivery and submission do not use this tool. Leave existing keys alone.</p>
 Use a verified copy in a private Safari tab. Switch to airplane mode and turn off Wi-Fi before entering secrets. Stay offline until the tab is closed.</header>
 <p role="status" id="notice">Checking device support…</p>
 <main hidden>
 <details id="setup"><summary>First time only · Create a key</summary>
 <p>Stop if a key exists or its status is unknown. Keep your encrypted backup separate from your password manager.</p>
-<label><input type="checkbox" id="authorized"> I am the authorized independent reviewer. The owner confirmed no existing key and explicitly authorized generation.</label>
+<label><input type="checkbox" id="authorized"> I am the owner or authorized independent reviewer. I confirmed no key exists for my role and have explicit permission to create one.</label>
 <label>New random password from your password manager (24+ characters)
 <input id="password" type="password" autocomplete="off" maxlength="256"></label>
 <label>Repeat password<input id="repeat" type="password" autocomplete="off" maxlength="256"></label>
@@ -48,9 +49,10 @@ Use a verified copy in a private Safari tab. Switch to airplane mode and turn of
 <h2>Sign reviewed evidence</h2>
 <label>Exact evidence.json file<input type="file" id="manifest"></label>
 <div id="preview" hidden>
+<p><strong id="role"></strong></p>
 <strong>Manifest SHA-256</strong><output id="digest"></output>
 <pre id="contents" dir="ltr"></pre>
-<label><input type="checkbox" id="approved"> I verified the registered fingerprint, candidate, exact file digest and all claimed reviews against the supporting records. I authorize this signature.</label>
+<label><input type="checkbox" id="approved"> I am the signer shown above. I verified the registered fingerprint, candidate, exact file digest and all claimed reviews against the supporting records. I authorize this signature.</label>
 <button id="sign">Sign these exact bytes</button>
 <a id="signature" hidden download="manifest.sig">Save manifest.sig</a>
 <label hidden id="encoded">Signature only<textarea readonly id="base64" rows="4"></textarea></label>
@@ -104,8 +106,12 @@ async function verifiedSignature(identity, bytes) {
 function reviewText(bytes) {
   const text = new TextDecoder('utf-8',{fatal:true}).decode(bytes);
   const m = JSON.parse(text);
-  if (m.schemaVersion !== 1 || m.bundleId !== 'com.nasrinai.movo' ||
-      typeof m.candidate !== 'string' || !/^[a-f0-9]{64}$/.test(m.candidate) || m.reviews?.independentReview?.status !== 'reviewed' ||
+  const owner = m.schemaVersion === 2 && m.reviews?.ownerReview?.status === 'reviewed' &&
+    m.reviews.ownerReview.reviewer === 'nasrinaiv0' && !Object.hasOwn(m.reviews, 'independentReview');
+  const independent = m.schemaVersion === 1 && m.reviews?.independentReview?.status === 'reviewed' &&
+    !Object.hasOwn(m.reviews, 'ownerReview');
+  if ((!owner && !independent) || m.bundleId !== 'com.nasrinai.movo' ||
+      typeof m.candidate !== 'string' || !/^[a-f0-9]{64}$/.test(m.candidate) ||
       /[\u202a-\u202e\u2066-\u2069]/u.test(text)) throw Error();
   return text;
 }
@@ -129,7 +135,7 @@ function download(id, data, name) {
 function clearReview() {
   manifest = null;
   $('preview').hidden = $('encoded').hidden = true;
-  $('digest').textContent = $('contents').textContent = $('base64').value = '';
+  $('role').textContent = $('digest').textContent = $('contents').textContent = $('base64').value = '';
   $('approved').checked = false;
   revoke('signature');
 }
@@ -202,11 +208,13 @@ action('manifest','change', async valid => {
   const digest = await hash(bytes);
   if (!valid()) return;
   manifest = bytes;
+  $('role').textContent = JSON.parse(text).schemaVersion === 2
+    ? 'Owner review · nasrinaiv0' : 'Independent reviewer';
   $('digest').textContent = digest;
   $('contents').textContent = text;
   $('preview').hidden = false;
   say('Check the entire file before signing.');
-}, 'Select the reviewed MOVO evidence.json with candidate and independent review.');
+}, 'Select the reviewed MOVO evidence.json with candidate and a completed owner or independent review.');
 action('sign','click', async valid => {
   if (!identity || !manifest || !$('approved').checked) throw Error();
   $('approved').checked = false;

@@ -6,6 +6,7 @@ const OWNER='11111111-1111-4111-8111-111111111111';
 const OTHER='22222222-2222-4222-8222-222222222222';
 const res=()=>({setHeader:jest.fn(),status:jest.fn().mockReturnThis(),json:jest.fn().mockReturnThis()});
 const ownerAuth=(aal='aal2',uid=OWNER)=>({
+  rpc:()=>({setHeader:async()=>({data:{owner:uid,session:'a'.repeat(64)}})}),
   auth:{getUser:jest.fn().mockResolvedValue({data:{user:{id:uid}},error:null}),
     getClaims:jest.fn().mockResolvedValue({data:{claims:{sub:uid,aal}},error:null})}
 });

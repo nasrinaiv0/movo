@@ -193,7 +193,7 @@ async function run(){
       await dialog.waitFor({state:'hidden'});
       assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Preview full screen');
       await page.getByRole('link',{name:'Edit mascot hats'}).click();
-      await page.getByLabel('Christmas bonnets on mascots').check();
+      await page.getByLabel('Christmas hat on classic Aries').check();
       assert.equal(await page.locator('#owner-holiday-theme [data-christmas-bonnet]').count(),1);
       const release=page.getByRole('region',{name:'Web release'});
       await release.getByRole('button',{name:'Check release'}).click();

@@ -3,6 +3,7 @@ const { appleAppId } = require('./appleAppId');
 
 const crypto = require('crypto');
 const products = require('../_lib/store-products');
+const { approvedEdition } = require('./platinum');
 
 const BUNDLE_ID = 'com.nasrinai.movo';
 const PRODUCT_TIERS = Object.freeze({ pro: 1, pro_plus: 2 });
@@ -148,6 +149,9 @@ async function verifyGoogle(purchaseToken, productId, userId, { skipPaymentCheck
   if (!lineItem) throw new Error('google_product_mismatch');
   productId = lineItem.productId;
   const product = getProduct(productId);
+  if (approvedEdition(productId) && lineItem.offerDetails?.basePlanId !== product.basePlanId) {
+    throw new Error('google_product_mismatch');
+  }
   const expectedAccount = appAccountTokenForUser(userId);
   const linkedAccount = data.externalAccountIdentifiers?.obfuscatedExternalAccountId;
   if (typeof linkedAccount !== 'string' || linkedAccount.toLowerCase() !== expectedAccount.toLowerCase()) throw new Error('purchase_account_mismatch');

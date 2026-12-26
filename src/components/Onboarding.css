@@ -3,7 +3,6 @@
   position: fixed; inset: 0; z-index: 400; overflow: auto; overscroll-behavior: contain;
   display: flex; padding: calc(16px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
   --intro-ink: color-mix(in srgb, var(--text) 81%, #33775a);
-  --intro-tint: rgba(var(--accent-rgb), .08);
   background: var(--bg); color: var(--text); color: var(--intro-ink); text-align: start;
 }
 .movo-app :is(.intro-layout, .film-layout) {
@@ -13,7 +12,6 @@
 /* Welcome uses the same accent as the rest of MOVO, with a clear surface behind the controls. */
 .movo-app .movo-intro {
   --intro-highlight: color-mix(in srgb, var(--accent-ink) 75%, var(--text));
-  --intro-edge: color-mix(in srgb, var(--intro-highlight) 17%, transparent);
   --intro-ink: var(--text);
   color: var(--text);
   background:
@@ -22,26 +20,33 @@
     var(--bg);
 }
 .movo-app .movo-intro:focus { outline: none; }
-.movo-app .intro-layout { gap: clamp(18px, 3.5vh, 32px); text-align: center; overflow-wrap: anywhere; }
+.movo-app .intro-layout { gap: clamp(18px, 4dvh, 40px); text-align: center; overflow-wrap: anywhere; }
 .movo-app .intro-lead { min-width: 0; }
 .movo-app .intro-art {
   position: relative; display: grid; place-items: center; isolation: isolate;
-  height: clamp(125px, 24vh, 210px); margin: 0 auto 14px;
+  height: clamp(125px, 23dvh, 212px); margin: 0 auto 16px;
 }
 .movo-app .intro-art::before {
   content: ""; position: absolute; inset: -18% 0;
   background: radial-gradient(ellipse closest-side, rgba(var(--accent-rgb), .24), transparent);
 }
-.movo-app .intro-waves {
-  position: absolute; width: min(145%, 100vw); height: 112%; z-index: -1; color: var(--accent-ink);
-  opacity: .25; mask-image: linear-gradient(to right, transparent, #000 16%, #0002 42%, #0002 58%, #000 84%, transparent);
+.movo-app .intro-reel {
+  position: absolute; z-index: -1; pointer-events: none; overflow: hidden;
+  width: min(calc(100% + 36px), 100vw); height: 100%; opacity: .75;
+  mask-image: linear-gradient(transparent, black 17%, black 65%, transparent),
+    linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+  mask-composite: intersect;
 }
-.movo-app .intro-art .aries-mascot { position: relative; margin-left: 33%; height: 100%; max-width: min(52%, 22vh); filter: drop-shadow(0 8px 7px #1129181a); }
+.movo-app .intro-reel :is(img, video) {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.movo-app .intro-reel video[data-playing=false] { opacity: 0; }
+.movo-app .intro-art .aries-mascot { position: relative; top: 15%; margin-left: 28%; max-width: min(41%, 18vh); filter: drop-shadow(0 8px 7px #11291826); }
 .movo-app .jade-cards {
   display: grid; place-items: center; position: relative; width: min(100%, 310px);
   aspect-ratio: 4 / 3; margin: 0 auto; isolation: isolate;
 }
-.movo-app .intro-art .jade-cards { position: absolute; width: min(71%, 258px); left: 0; }
+.movo-app .intro-art .jade-cards { position: absolute; width: min(65%, 258px); right: 34%; translate: 0 10%; }
 .movo-app .jade-cards canvas {
   position: absolute; width: 100%; height: 100%; inset: 0; pointer-events: none;
   opacity: 0; filter: drop-shadow(0 11px 8px rgba(2, 37, 24, .17));
@@ -49,56 +54,72 @@
 .movo-app .jade-ready canvas { opacity: 1; }
 .movo-app .jade-ready .intro-card { opacity: 0; }
 .movo-app .intro-card {
-  display: flex; justify-content: space-between; align-items: flex-start; padding: 13px;
-  transform: translate(-4%, 6%) rotate(-11deg); overflow: hidden; position: absolute; width: 66.667%; aspect-ratio: 1.57;
-  border-radius: 16px; background: #105942; color: white; box-shadow: 0 14px 24px -9px #053e2340, 8px -9px 0 #9ccdb5;
+  position: absolute; width: 77.67%; aspect-ratio: 160 / 102; transform: translate(-2.5%, 4%);
+  filter: drop-shadow(0 9px 8px rgba(2, 29, 22, .2)); pointer-events: none;
 }
-.movo-app .intro-engraving { position: absolute; inset: 0; width: 100%; height: 100%; color: #c8f3d349; }
-.movo-app .intro-card i { position: absolute; bottom: 19%; left: 11%; width: 5px; height: 5px; border-radius: 50%; background: #f5dfaf; box-shadow: 10px 0 #f5dfaf, 20px 0 #f5dfaf, 30px 0 #f5dfaf; }
-.movo-app .intro-art > .movo-icon { position: absolute; left: 69%; top: 8%; color: #c19b50; }
+.movo-app .intro-card::before, .movo-app .intro-card img {
+  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8.75% / 13.73%;
+}
+.movo-app .intro-card::before {
+  content: ""; background: linear-gradient(150deg, #355b50, #133e35); border: 1px solid #c6af7b;
+  transform: translate(6.25%, -11.76%) rotate(4deg);
+}
+.movo-app .intro-card img { rotate: -8.6deg; }
+.movo-app .intro-card img[hidden] { display: none; }
+.movo-app .intro-art > .movo-icon { position: absolute; left: 68%; top: 30%; color: #e8bd6d; }
 .movo-app .intro-lead h2 { margin: 0 0 8px; font-size: 31px; line-height: 1.1; letter-spacing: -.035em; }
-.movo-app .intro-lead p { max-width: 36ch; margin: 0 auto 17px; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
-.movo-app .intro-play {
-  display: inline-flex; align-items: center; justify-content: center; gap: 9px; max-width: 100%;
-  min-height: 44px; border-radius: 999px; padding: 8px 16px;
-  border: 1px solid var(--intro-edge); background: color-mix(in srgb, var(--card-solid) 68%, transparent);
-  color: var(--intro-highlight); font-size: 14px; font-weight: 700; text-align: center;
+.movo-app .intro-lead p { max-width: 36ch; margin: 0 auto; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
+.movo-app .intro-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1 / -1;
+}
+.movo-app .intro-play, .movo-app .intro-skip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px;
+  border-radius: 24px; padding: 8px 14px; background: color-mix(in srgb, var(--card-solid) 80%, transparent);
+  color: var(--intro-highlight); font-size: 14px; line-height: 1.35; font-weight: 700;
 }
 .movo-app .intro-play span { min-width: 0; }
-.movo-app .intro-play small { padding-inline-start: 10px; border-inline-start: 1px solid var(--intro-edge); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+.movo-app .intro-play small { color: var(--muted); font-weight: 550; font-size: 12px; font-variant-numeric: tabular-nums; }
 .movo-app .intro-play svg { fill: currentColor; flex-shrink: 0; }
+.movo-app .intro-skip { margin-inline-start: auto; padding-inline: 10px; background: none; color: var(--text); }
+.movo-app .intro-actions { display: grid; gap: 12px; min-width: 0; }
 .movo-app .intro-options {
-  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr);
-  padding: 22px 18px 6px; border-radius: 28px; border: 1px solid var(--intro-edge);
-  background: radial-gradient(ellipse 96% 68% at 50% 0, rgba(var(--accent-rgb), .17), transparent),
-    color-mix(in srgb, var(--card-solid) 89%, transparent);
-  box-shadow: inset 0 1px #ffffff12, 0 18px 48px -28px #031f2045;
+  --intro-primary: #000;
+  --intro-secondary: #fff;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  padding: 22px 18px 12px; border-radius: 30px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--card-solid) 95%, var(--text)), var(--card-solid));
+  box-shadow: 0 16px 40px -22px rgba(3, 23, 22, .24);
 }
+.movo-app.theme-dark .intro-options { --intro-primary: #fff; --intro-secondary: #000; }
 .movo-app .intro-options h3 {
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  margin: 0 0 17px; font-size: 20px; line-height: 1.25; letter-spacing: -.02em; font-weight: 750;
+  margin: 0 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: -.025em; font-weight: 750;
 }
-.movo-app .intro-options h3::before, .movo-app .intro-options h3::after {
-  content: ""; height: 1px; flex: 1; max-width: 64px; background: linear-gradient(90deg, transparent, var(--intro-highlight)); opacity: .45;
+.movo-app .intro-options button {
+  min-width: 0; min-height: 54px; display: flex; align-items: center; justify-content: center;
+  gap: 10px; padding: 12px 16px; border-radius: 999px;
+  font-size: 16px; line-height: 1.35; letter-spacing: -.01em; font-weight: 700; cursor: pointer;
+  color: var(--intro-primary); background: var(--intro-secondary);
+  box-shadow: 0 4px 14px -5px rgba(0, 0, 0, .16);
 }
-.movo-app .intro-options h3::after { transform: scaleX(-1); }
-.movo-app .intro-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
-.movo-app .intro-options button:not(.intro-skip) {
-  min-width: 0; min-height: 50px; display: flex; justify-content: center; align-items: center;
-  gap: 8px; padding: 10px 8px; border-radius: 16px; text-align: center; cursor: pointer;
-  font-weight: 700; font-size: 15px; line-height: 1.3; color: var(--text);
-  background: var(--intro-tint); border: 1px solid var(--intro-edge);
+.movo-app .intro-options button svg { flex: none; }
+.movo-app .intro-options button.intro-signup {
+  color: var(--intro-secondary); background: var(--intro-primary);
 }
-.movo-app .intro-options button svg { flex: none; color: var(--accent-ink); }
-.movo-app .intro-account button.intro-signin {
-  color: var(--on-accent); background: linear-gradient(#ffffff12, transparent), var(--accent);
-  border-color: transparent; box-shadow: inset 0 1px #ffffff24, 0 5px 14px -7px rgba(var(--accent-rgb), .5);
+.movo-app .intro-options button.intro-device {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px; text-align: start;
+  padding: 10px 12px; border-radius: 18px; font-size: 14px; background: transparent; color: var(--text); box-shadow: none;
 }
-.movo-app .intro-account .intro-signin svg { color: inherit; }
-.movo-app .intro-options button.intro-device { flex-direction: column; gap: 4px; padding: 13px 10px; background: transparent; }
-.movo-app .intro-device span { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; text-wrap: balance; }
-.movo-app .intro-device small { max-width: 35ch; text-wrap: balance; font-size: 12.5px; line-height: 1.35; color: var(--muted); font-weight: 500; }
-.movo-app .intro-skip { font-size: 14px; color: var(--muted); margin: 4px auto 0; display: block; min-height: 44px; padding: 0 16px; }
+.movo-app .intro-device svg { color: var(--muted); }
+.movo-app .intro-device:dir(rtl) svg:last-child { scale: -1 1; }
+.movo-app .intro-device small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 500; }
+.movo-app .setup-legal-links {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 18px; min-width: 0;
+}
+.movo-app .setup-legal-links button {
+  padding: 6px 2px; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; background: none;
+  color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 600;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+}
 .movo-app .welcome-local { max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; }
 
 /* The recording includes its own bezel. Keep all text and controls outside it. */
@@ -126,6 +147,14 @@
 .movo-app .film-header :is(.film-sound, .film-size) {
   flex: 0 0 44px; width: 44px; background: var(--card-solid); color: var(--text);
 }
+.ios-interface .movo-app .film-header :is(.film-sound, .film-size) {
+  background: transparent; color: var(--accent-ink); box-shadow: none;
+}
+.movo-app .film-header button.film-start {
+  background: var(--accent); color: var(--on-accent); max-width: 36%;
+  font-weight: 700; overflow-wrap: anywhere;
+}
+.movo-app .film-start > span { min-width: 0; padding: 4px 12px; }
 .movo-app .film-screen { position: relative; justify-self: center; width: 100%; min-width: 0; }
 .movo-app .film-screen video {
   display: block; width: min(100%, clamp(132px, var(--film-height, 65dvh), 900px) * 414 / 884);
@@ -147,6 +176,17 @@
   min-width: 0; padding: 2px 14px 10px; background: var(--card-solid); border-radius: 22px; overflow-wrap: anywhere;
   box-shadow: 0 6px 25px rgba(15, 35, 30, .06);
 }
+/* Only expose the opaque native guide backdrop after UIKit has installed
+   its material. The recording and all interactive elements stay above it. */
+html.native-guide-glass, html.native-guide-glass body, html.native-guide-glass #root { background: transparent !important; }
+html.native-guide-glass .movo-app { visibility: hidden; }
+html.native-guide-glass .movo-film[data-guide-glass] {
+  visibility: visible; background-color: transparent;
+}
+html.native-guide-glass .movo-film[data-guide-glass] .film-controls {
+  background: transparent !important; box-shadow: none !important;
+}
+html.native-guide-glass .movo-app :is(.toast, .confirm-layer) { visibility: visible; }
 .movo-app .film-chapters, .movo-app .film-speed {
   position: relative; display: flex; align-items: center; min-height: 44px; gap: 9px; border-radius: 12px;
 }
@@ -282,23 +322,31 @@
 }
 .movo-app .movo-film[data-expanded] .film-controls { padding-block: 7px; }
 
-@media (min-width: 760px) {
-  .movo-app .intro-waves { width: 116%; mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+@media (min-width: 760px), (min-width: 560px) and (max-height: 510px) {
+  .movo-app .intro-reel { width: 108%; }
   .movo-app .intro-layout { width: min(94%, 920px); grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: clamp(32px, 6vw, 80px); }
-  .movo-app .intro-options { padding: 32px 28px 14px; }
+  .movo-app .intro-options { padding: 28px 24px 16px; }
 }
-@media (max-height: 690px) and (max-width: 759px) {
+@media (max-height: 720px) {
   .movo-app .intro-layout { gap: 12px; }
-  .movo-app .intro-options { padding: 12px 14px 0; }
-  .movo-app .intro-options h3 { margin-bottom: 10px; }
+  .movo-app .intro-actions { gap: 4px; }
+  .movo-app .intro-options { padding: 14px 12px 6px; gap: 7px; }
+  .movo-app .intro-options h3 { margin-bottom: 4px; font-size: 18px; }
   .movo-app .intro-play { font-size: 14px; gap: 6px; }
-  .movo-app .intro-art { height: 104px; margin-bottom: 10px; }
-  .movo-app .intro-art .aries-mascot { max-width: 104px; }
-  .movo-app .intro-art .jade-cards { max-width: 162px; }
-  .movo-app .intro-card { padding: 10px; }
-  .movo-app .intro-options button:not(.intro-skip) { min-height: 46px; padding-block: 8px; }
+  .movo-app .intro-art { height: clamp(104px, 19dvh, 134px); margin-bottom: 10px; }
+  .movo-app .intro-art .aries-mascot { top: 10%; max-width: 96px; }
+  .movo-app .intro-art .jade-cards { translate: 0 6%; max-width: min(31dvh, 192px); }
+  .movo-app .intro-options button { min-height: 46px; padding: 8px 11px; gap: 8px; }
   .movo-app .intro-lead h2 { font-size: 26px; }
-  .movo-app .intro-lead p { font-size: 14px; margin-bottom: 12px; }
+  .movo-app .intro-lead p { font-size: 14px; line-height: 1.4; }
+}
+@media (min-width: 560px) and (max-height: 430px) {
+  .movo-app .intro-layout { width: min(100%, 920px); grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 6px 16px; }
+  .movo-app .intro-tools { grid-column: 1; align-self: end; }
+  .movo-app .intro-lead { grid-column: 1; align-self: start; }
+  .movo-app .intro-actions { grid-area: 1 / 2 / 3 / 3; }
+  .movo-app .intro-options { gap: 5px; padding: 9px 10px 4px; }
+  .movo-app .intro-options button.intro-device { padding: 6px 2px; }
 }
 
 .movo-app .film-time input { background: transparent; appearance: none; }

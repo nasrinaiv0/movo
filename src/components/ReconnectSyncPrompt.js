@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
-import { Sheet } from './ui';
+import { Sheet, Toggle } from './ui';
 import { t as tr } from '../lib/i18n';
 
 /*
@@ -23,9 +23,9 @@ export default function ReconnectSyncPrompt({ count = 0, busy = false, onSync, o
       <p>{message}</p>
       <small>{tr('Until you sync, these changes stay safely on this device.')}</small>
     </div>
-    <label className="reconnect-always">
-      <input type="checkbox" checked={always} onChange={event => setAlways(event.target.checked)} />
+    <label className="setting-switch reconnect-always">
       <span>{tr('Always sync automatically when I’m back online')}</span>
+      <Toggle label={tr('Always sync automatically when I’m back online')} checked={always} onChange={setAlways} />
     </label>
     <div className="sheet-actions reconnect-actions">
       <button type="button" className="secondary-button" onClick={() => onLater?.(always)} disabled={busy}>{tr('Not now')}</button>

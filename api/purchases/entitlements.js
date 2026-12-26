@@ -1,6 +1,9 @@
 'use strict';
+const activeSession = require('../_lib/activeSession');
+
 
 const { createClient } = require('@supabase/supabase-js');
+const { platinumAccess } = require('../lib/platinum');
 const { getPlan } = require('../lib/planAccess');
 
 const json = (res, status, body) => {
@@ -22,7 +25,7 @@ module.exports = async function handler(req, res) {
   const auth = createClient(url, anon, options);
   const admin = createClient(url, service, options);
   try {
-    const { data: authData, error: authError } = await auth.auth.getUser(token);
+    const { data: authData, error: authError } = await activeSession(auth, token);
     const userId = authData?.user?.id;
     if (authError || !userId) return json(res, 401, { error: 'sign_in_required' });
     const { data, error } = await admin.from('movo_store_entitlements')
@@ -40,12 +43,13 @@ module.exports = async function handler(req, res) {
       || (item.environment === 'sandbox' && !!testUser));
     return json(res, 200, {
       ...plan,
+      companion: platinumAccess(plan, eligible),
       entitlements: eligible.map(({ platform, product_id, tier: itemTier, status, expires_at, environment, verified_at }) => ({
         platform, productId: product_id, tier: itemTier, status, expiresAt: expires_at, environment, verifiedAt: verified_at,
       })),
     });
-  } catch (cause) {
-    console.error('[movo-purchases] entitlement lookup failed', { message: String(cause?.message || 'unknown').slice(0, 120) });
+  } catch {
+    console.error('[movo-purchases] entitlement lookup failed');
     return json(res, 503, { error: 'entitlements_unavailable' });
   }
 };

@@ -1,0 +1,195 @@
+/* Home in columns, from an open phone to a desktop. Short lists and tall charts flow independently without moving
+   the user's customized cards or changing the mobile reading order. */
+.movo-app.movo-app .screen[data-view="Home"] {
+  --home-gap: clamp(14px, 1.5vw, 24px);
+}
+.movo-app.movo-app .screen :is(.home-overview, .home-columns) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--home-gap);
+  min-width: 0;
+}
+.movo-app.movo-app .screen .home-overview {
+  align-items: stretch;
+  margin-block-end: var(--home-gap);
+}
+.movo-app.movo-app .home-overview .box-slot:only-child { grid-column: 1 / -1; }
+.movo-app.movo-app .home-overview :is(.notched-box, .balance-card, .stat-grid) {
+  height: 100%;
+  margin-block: 0;
+}
+.movo-app.movo-app .home-overview .balance-card {
+  --box-pad: 22px;
+  min-height: 155px;
+  row-gap: 7px;
+}
+.movo-app.movo-app .home-overview .balance-amount { font-size: 34px; }
+.movo-app.movo-app .home-overview .stat-grid { gap: clamp(8px, .85vw, 14px); }
+.movo-app.movo-app .home-overview .stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* From the top, so a tile without a comparison lines up with the others. */
+  justify-content: flex-start;
+  padding: clamp(12px, 1.35vw, 22px);
+  gap: 9px;
+}
+.movo-app.movo-app .home-overview .stat-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.movo-app.movo-app .home-overview .stat-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background-color: rgba(var(--accent-rgb), .10);
+  border-radius: 12px;
+}
+.movo-app.movo-app .home-overview .stat-icon .movo-icon { width: 18px; height: 18px; }
+.movo-app.movo-app .home-overview .stat-card strong { font-size: 20px; }
+.movo-app.movo-app .screen :is(.home-activity, .home-planning, .home-extra) {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--home-gap);
+}
+.movo-app.movo-app :is(.home-columns, .home-overview) .box-slot { min-width: 0; }
+.movo-app.movo-app .screen .home-columns .box-slot > * { margin-block: 0; }
+.movo-app.movo-app .screen .home-columns .box-slot .section-title { margin-block: 0 10px; }
+.movo-app.movo-app .screen .home-columns .box-slot .section-title h2 { font-size: 17px; }
+.movo-app.movo-app .home-columns .box-slot .card { margin-bottom: 0; }
+.movo-app.movo-app .home-columns [data-box="subscriptions"] .budget-empty {
+  width: 100%;
+  min-height: 86px;
+  background: var(--card);
+  border-radius: var(--panel-radius);
+}
+
+/* Reserve the filter's tap target. Use the actual label widths for other
+   controls; long translations and accessibility text can use a second line. */
+.movo-app .screen .tx-chip-bar > .tx-period-filter.icon-only {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+.movo-app .screen .tx-chip-bar > .tx-period-filter.icon-only > .movo-icon { width: 20px; height: 20px; }
+.movo-app .screen .tx-chip-bar > .tx-period-filter.icon-only:focus-within {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.movo-app .screen :is(.tx-chip-bar, .tx-sort-bar, .wallet-chip-bar) > .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: visible;
+  row-gap: 5px;
+}
+.movo-app .screen :is(.tx-chip-bar, .tx-sort-bar, .wallet-chip-bar) > .chip-row > button[data-chip] {
+  flex: 1 0 auto;
+  min-width: 44px;
+  width: auto;
+  max-width: 100%;
+  padding: 6px clamp(4px, 1.25vw, 12px);
+  height: auto;
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.movo-app .screen[data-view] .screen-header.root > .title-block { flex: 1 1 max-content; min-width: 0; }
+.movo-app .screen .screen-header.root > .title-block h1 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.2;
+}
+.movo-app .screen .screen-header.root > .header-actions { margin-inline-start: auto; }
+.movo-app .screen .stat-head > span:last-child,
+.movo-app .screen .section-title h2,
+.movo-app .screen .budget-head h2,
+.movo-app .settings-row .settings-label {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movo-app .screen .section-title .link-button { max-width: 45%; white-space: normal; }
+.movo-app .screen .stat-card .stat-head { min-width: 0; max-width: 100%; }
+.movo-app .screen .stat-card strong { max-width: 100%; }
+.movo-app .screen .fp-home-top { flex-wrap: wrap; row-gap: 8px; }
+.movo-app .screen .fp-home-top .fp-home-split { max-width: 100%; flex-wrap: wrap; }
+.movo-app .screen .fp-home-split > span { min-width: 0; overflow-wrap: anywhere; }
+.movo-app .screen .fp-home-net strong,
+.movo-app .screen .fp-home-split b { white-space: normal; overflow-wrap: anywhere; }
+
+
+@media (max-width: 390px) {
+  .movo-app .screen .screen-header.root { row-gap: 4px; column-gap: 6px; }
+  .movo-app .screen .screen-header.root > .title-block h1 { font-size: 21px; }
+  .movo-app .screen .section-title { gap: 8px; align-items: center; }
+  .movo-app .screen .section-title h2 { flex: 1 1 0; }
+  .movo-app .screen .stat-grid .stat-card { padding-inline: clamp(7px, 2.3vw, 10px); }
+  .movo-app .screen .stat-grid .stat-head { gap: 3px; }
+  .movo-app .screen .stat-grid .stat-head .stat-icon { flex-shrink: 0; }
+  .movo-app .screen .stat-grid { gap: clamp(6px, 2vw, 9px); }
+  .movo-app .screen :is(.tx-chip-bar, .tx-sort-bar, .wallet-chip-bar) > .chip-row > button[data-chip] {
+    font-size: max(11px, calc(12px * var(--font-scale, 1)));
+    padding-inline: 4px;
+  }
+  .movo-app .screen .tx-chip-bar { gap: 5px; }
+}
+@media (max-width: 359px) {
+  .movo-app.layout-cover .screen .section-title { flex-wrap: nowrap; }
+  .movo-app .screen .screen-header.root > .title-block h1 { font-size: 18px; }
+  .movo-app.layout-cover .screen[data-view] > .screen-header.root { column-gap: 4px; }
+  .movo-app .screen .stat-grid .stat-card { padding-inline: 7px; }
+}
+
+/* Give every chip its natural width first. When a translated row exceeds its
+   container, distribute it evenly over two lines, keeping buttons reachable. */
+.movo-app .screen .chip-row[data-wrapped] > button[data-chip] {
+  flex: 1 1 calc(100% / var(--chip-columns) - 6px);
+  min-width: min(100%, 70px);
+}
+.movo-app .screen .chip-row[data-wrapped] .chip-ind { transition: none; }
+.movo-app .screen .chip-row .chip-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.movo-app[dir="rtl"] .notch-slot { left: 0; right: auto; }
+.movo-app .screen .balance-card.notched .balance-label-text { white-space: normal; overflow-wrap: anywhere; }
+.movo-app .screen .balance-card.notched .balance-label { justify-self: start; }
+.movo-app .screen .balance-card.notched .balance-amount { min-width: 0; }
+.movo-app .screen .stat-head > span:last-child { hyphens: auto; }
+.movo-app .screen .stat-grid .stat-head { align-items: center; }
+.movo-app .screen .action-strip .qa-button { min-width: 0; overflow-wrap: anywhere; }
+.movo-app .screen .action-strip .qa-button > * { max-width: 100%; }
+
+@media (max-width: 359px) {
+  .movo-app.layout-cover .screen[data-view="Home"] > .screen-header.home-header:not(:has(.home-period-filter)) {
+    grid-template-areas: "avatar hello actions";
+    column-gap: 4px;
+  }
+  .movo-app.layout-cover .screen .home-header .home-utility-pill { gap: 0; }
+  .movo-app.layout-cover .screen .home-header .home-greeting small {
+    font-size: max(11px, calc(11px * var(--font-scale, 1)));
+    white-space: normal;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .movo-app.layout-cover .screen .home-header .home-greeting h1 { font-size: 17px; }
+  .movo-app.layout-cover .screen .stat-grid .stat-head { font-size: max(11px, calc(11px * var(--font-scale, 1))); }
+  .movo-app.layout-cover .screen .action-strip .qa-button { padding-inline: 1px; font-size: 11px; }
+}
+
+/* Changing from a centered dialog to a bottom sheet can restart sheet-up.
+   A tiny duration still paints its offscreen first frame on a slow resize. */
+@media (prefers-reduced-motion: reduce) {
+  .movo-app > .sheet-backdrop,
+  .movo-app > .sheet-backdrop > .sheet { animation: none !important; }
+}
+.ios-reduce-motion .movo-app > .sheet-backdrop,
+.ios-reduce-motion .movo-app > .sheet-backdrop > .sheet { animation: none !important; }

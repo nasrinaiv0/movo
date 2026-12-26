@@ -7,6 +7,7 @@ import CardArt from '../components/CardArt';
 import LoyaltyCardFace from '../components/LoyaltyCardFace';
 import CardDeck, { CardPile, LANDSCAPE_FX, PORTRAIT_FX } from '../components/CardDeck';
 import CardStyleSheet from '../components/CardStyleSheet';
+import EmptyState from '../components/EmptyState';
 import { RootHeader, Chips, SectionTitle, Sparkline, MiniBars, Tile, TransactionRow, Sheet, Money, Trend, EmptyAction } from '../components/ui';
 import AccountTile, { styleFor } from '../components/AccountTile';
 import AccountBrandMark from '../components/AccountBrandMark';
@@ -19,6 +20,9 @@ import { visibleLoyaltyCards, estimateLoyaltyRewards, estimatedLoyaltyTotals } f
 import { WALLET_FILTERS, WALLET_ACCOUNT_TYPES, matchesWalletAccountFilter } from '../lib/walletAccountFilters';
 import { loyaltyTypeLabel } from '../lib/loyaltyBranding';
 import { t as tr } from '../lib/i18n';
+import { originalOnlyAssets } from '../lib/assetRights';
+import { BrandNotice } from './Subscriptions';
+import { usePillGlide } from '../lib/pillGlide';
 
 const FILTERS = WALLET_FILTERS;
 const typeOf = WALLET_ACCOUNT_TYPES;
@@ -67,8 +71,8 @@ const sorters = { 'balance-desc': (a, b) => b.balance - a.balance, 'balance-asc'
 const mask = (a) => (a.mask ? `•••• ${a.mask}` : '');
 const subtitle = (a) => (a.account_type === 'bank' ? 'Savings' : a.account_type === 'e_wallet' ? 'Balance' : a.institution_name || 'Account');
 
-function AccountRow({ a, show, onClick }) {
-  return <button type="button" className="account-row" onClick={onClick}>
+function AccountRow({ a, show, onClick, selected = false }) {
+  return <button type="button" className="account-row" aria-current={selected || undefined} onClick={onClick}>
     <AccountBrandMark account={a} size={46} />
     <span className="account-main"><strong>{a.name}</strong><small>{tr(subtitle(a))} {mask(a)}</small></span>
     <b>{shown(show, money(a.balance, a.currency))}</b>
@@ -108,6 +112,7 @@ export default function Wallet({ c }) {
   const loyaltyEstimates = useMemo(() => estimatedLoyaltyTotals(estimateLoyaltyRewards(txs, accountsView, loyaltyCards, prefs.loyaltyRewardRules || {})), [txs, accountsView, prefs.membershipCards, prefs.loyaltyRewardRules]);
   const { can, requireFeature } = usePlan();
   const wv = { ...WALLET_VIEW, ...(prefs.walletView || {}), ...(!can('portraitCards') ? { cardFormat: 'landscape', fxLandscape: 'slide' } : {}) };
+  const viewRow = usePillGlide(wv.view);
   const setWv = (patch) => {
     if (patch.cardFormat === 'portrait' && !requireFeature('portraitCards')) return;
     if ((patch.fxLandscape || patch.fxPortrait) && !requireFeature('cardAnimations')) return;
@@ -147,11 +152,11 @@ export default function Wallet({ c }) {
   ><LoyaltyCardFace card={card} show={show} estimate={loyaltyEstimates[card.id] || 0} /></button>);
   const renderAccounts = (items, withLoyalty = false) => (wv.view === 'list'
     ? <>
-        {!!items.length && <section className="account-list">{items.map(a => <AccountRow key={a.id} a={a} show={show} onClick={() => openAccount(a)} />)}</section>}
+        {!!items.length && <section className="account-list">{items.map(a => <AccountRow key={a.id} a={a} show={show} selected={c.columnAccountId === a.id} onClick={() => openAccount(a)} />)}</section>}
         {withLoyalty && !!loyaltyCards.length && <section className="wallet-card-grid" aria-label={tr('Memberships & rewards')}>{renderLoyaltyCards()}</section>}
       </>
     : <section className={'wallet-card-grid at-' + wv.view} aria-label={tr('Wallet accounts')}>
-        {items.map(a => <button type="button" className="wallet-card-item" key={a.id} aria-label={tr('Open {name}', { name: a.name })} onClick={() => openAccount(a)}>{cardVisual(a, 'landscape')}</button>)}
+        {items.map(a => <button type="button" className="wallet-card-item" key={a.id} aria-current={c.columnAccountId === a.id || undefined} onClick={() => openAccount(a)}><span className="sr-only">{tr('Open {name}', { name: a.name })}</span>{cardVisual(a, 'landscape')}</button>)}
         {withLoyalty && renderLoyaltyCards()}
       </section>);
   const actions = [['plus', 'Add Transaction', () => openForm('expense')], ['transfer', 'Record Transfer', () => openForm('transfer')], ['card', 'Add Card', () => setSheet({ name: 'account', type: 'card' })], c.openScanner ? ['scan', 'Scan Receipt', c.openScanner] : null].filter(Boolean);
@@ -189,7 +194,7 @@ export default function Wallet({ c }) {
     </section> },
     { id: 'recent', label: tr('Recent activity'), node: ({ size }) => <section aria-label={tr('Recent activity')}>
       <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Activity')}</SectionTitle>
-      <div className="card list-card">{(size === 'M' ? recent : txs.slice(0, size === 'S' ? 2 : 8)).map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}
+      <div className="card list-card">{(size === 'M' ? recent : txs.slice(0, size === 'S' ? 2 : 8)).map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} selected={c.columnTxId === t.id} onOpen={c.openTx} />)}
         {!txs.length && <p className="empty">{tr('No transactions yet.')}</p>}</div>
     </section> },
   ];
@@ -201,7 +206,7 @@ export default function Wallet({ c }) {
       { icon: 'plus', label: tr('New account'), onClick: () => setAddPick(true), className: 'accent' },
     ]} />
     <div className="chip-bar wallet-chip-bar">
-      <Chips label={tr('Filter wallet accounts')} items={FILTERS.map(key => ({ key, label: tr(FILTER_LABEL[key] || key) }))} value={walletFilter === 'Cash & Other' ? 'Others' : walletFilter} onChange={setWalletFilter} />
+      <Chips adaptive label={tr('Filter wallet accounts')} items={FILTERS.map(key => ({ key, label: tr(FILTER_LABEL[key] || key) }))} value={walletFilter === 'Cash & Other' ? 'Others' : walletFilter} onChange={setWalletFilter} />
     </div>
 
     {walletFilter === 'All' && <EditableBoxes title={tr('Wallet')} boxes={boxes} layout={prefs.layouts?.wallet} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), wallet: l })} />}
@@ -239,18 +244,16 @@ export default function Wallet({ c }) {
       </div>
       <div>
         <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
-        <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
+        <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} selected={c.columnTxId === t.id} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
       </div>
-    </div> : <div className="card empty-card">
-      <div className="empty-preview" aria-hidden="true">
+    </div> : <EmptyState title={tr('No cards yet')} body={tr('Add a card, then dress it with any of 270+ stickers.')} preview={<div className="empty-preview" aria-hidden="true">
         <CardArt preview show a={{ id: 'sample-card', name: 'Your Bank', institution_name: 'Visa', mask: '1234', balance: 0, currency: 'PHP' }} />
-      </div>
-      <h3>{tr('No cards yet')}</h3><p>{tr('Add a card, then dress it with any of 270+ stickers.')}</p><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></div>)}
+      </div>}><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></EmptyState>)}
 
     {(walletFilter === 'Bank Accounts' || walletFilter === 'E-Wallets' || walletFilter === 'Others' || walletFilter === 'Cash & Other') && <>
       {!['Others','Cash & Other'].includes(walletFilter) && <SectionTitle>{tr(walletFilter)}</SectionTitle>}
       {(list.length > 0 || (['Others', 'Cash & Other'].includes(walletFilter) && loyaltyCards.length > 0)) && renderAccounts(list, ['Others', 'Cash & Other'].includes(walletFilter))}
-      {!list.length && !loyaltyCards.length && <div className="card empty-card"><Icon name={walletFilter === 'Bank Accounts' ? 'bank' : 'wallet'} size={28} /><h3>{tr(`No ${walletFilter.toLowerCase()} yet`)}</h3><p>{tr('Add an account to start organizing your finances.')}</p></div>}
+      {!list.length && !loyaltyCards.length && <EmptyState mascot="welcome" title={tr(`No ${walletFilter.toLowerCase()} yet`)} body={tr('Add an account to start organizing your finances.')}><button type="button" className="primary-button" onClick={() => setAddPick(true)}>{tr('Add account')}</button></EmptyState>}
     </>}
 
 
@@ -261,7 +264,7 @@ export default function Wallet({ c }) {
         return <button type="button" key={key} className={`wallet-sort-option${wv.sort === key ? ' selected' : ''}`} aria-label={tr(label)} title={tr(label)} aria-pressed={wv.sort === key} onClick={() => setWv({ sort: key })}><span>{tr(compactLabel)}</span>{wv.sort === key && <Icon name="check" size={14} />}</button>;
       })}</div>
       <p className="mini-title wallet-view-title">{tr('Layout')}</p>
-      <div className="seg-control wallet-view-control">{VIEWS.map(([key, icon, label]) => <button type="button" key={key} className={wv.view === key ? 'selected' : ''} aria-pressed={wv.view === key} onClick={() => setWv({ view: key })}><Icon name={icon} size={17} /><span>{tr(label)}</span></button>)}</div>
+      <div className="seg-control wallet-view-control" ref={viewRow}>{VIEWS.map(([key, icon, label]) => <button type="button" key={key} className={wv.view === key ? 'selected' : ''} aria-pressed={wv.view === key} onClick={() => setWv({ view: key })}><Icon name={icon} size={17} /><span>{tr(label)}</span></button>)}</div>
       <p className="mini-title wallet-format-title">{tr('Card format')}</p>
       <div className="format-pick wallet-format-pick" role="group" aria-label={tr('Card format')}>{FORMATS.map(([key, label]) => {
         const locked = key === 'portrait' && !can('portraitCards');
@@ -293,8 +296,10 @@ export default function Wallet({ c }) {
       </div>
       <p className="fineprint">{tr('MOVO records the amount; it does not move real money.')}</p>
     </Sheet>}
-    {addPick && <Sheet title={tr('New account')} onClose={() => setAddPick(false)} label={tr('New account')}>
-      <div className="sheet-list">{ADD_CHOICES.map(([type, icon, title, sub]) => <button type="button" key={type} className="sheet-card" onClick={() => { setAddPick(false); setSheet({ name: ['loyalty', 'membership', 'rewards', 'tokens', 'other_card'].includes(type) ? 'loyalty' : 'account', type: type === 'other_card' ? 'other' : type }); }}><Tile icon={icon} tone="blue" size={42} radius={13} /><span className="account-main"><strong>{tr(title)}</strong><small>{tr(sub)}</small></span><Icon name="chevron" size={16} /></button>)}</div>
+    {addPick && <Sheet className="new-account-sheet" title={tr('New account')} onClose={() => setAddPick(false)} label={tr('New account')}>
+      <div className="sheet-list">{ADD_CHOICES.map(([type, icon, title, sub]) => <button type="button" data-guide-account={type} key={type} className="sheet-card" onClick={() => { setAddPick(false); setSheet({ name: ['loyalty', 'membership', 'rewards', 'tokens', 'other_card'].includes(type) ? 'loyalty' : 'account', type: type === 'other_card' ? 'other' : type }); }}><Tile icon={icon} tone="blue" size={42} radius={13} /><span className="account-main"><strong>{tr(title)}</strong><small>{tr(sub)}</small></span><Icon name="chevron" size={16} /></button>)}</div>
     </Sheet>}
+    {/* Bank and card network icons show under every filter on iPhone, so the notice does too. */}
+    {originalOnlyAssets() && accountsView.length > 0 && <BrandNotice />}
   </>;
 }

@@ -1,0 +1,207 @@
+/* iPhone Duo (owner, 2026-12-22). The first and last parts need .has-bar-guide or
+   .side-buttons, which only an iPhone Duo host switches on. The columns between them serve every wide device. */
+
+/* The host measured where content may start, so the safe area is already counted. Sides are physical: Apple keeps
+   the bar on the same side of the device in right-to-left languages. */
+.ios-interface .movo-app.layout-right-rail.has-bar-guide {
+  --rail-space: var(--ios-bar-inset, 76px);
+  --side-w: max(0px, calc(var(--rail-space) - env(safe-area-inset-right)));
+}
+.ios-interface .movo-app.layout-right-rail.rail-left {
+  --side-w: max(0px, calc(var(--rail-space) - env(safe-area-inset-left)));
+  --usable-width: calc(100vw - var(--rail-space) - env(safe-area-inset-right));
+}
+.ios-interface .movo-app.layout-right-rail.rail-left > .app-shell {
+  padding-left: var(--rail-space);
+  padding-right: env(safe-area-inset-right);
+}
+.ios-interface .movo-app.layout-right-rail.rail-left:not(.has-scenery) > .app-shell {
+  background-image: radial-gradient(ellipse 32% 55vh at 0 50vh, rgba(var(--accent-rgb), .1), transparent),
+    linear-gradient(to bottom, rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)), transparent clamp(260px, 48svh, 440px));
+}
+.ios-interface .movo-app.layout-right-rail.rail-left :is(.toast, .logged-burst, .log-prompt) {
+  left: calc(var(--rail-space) + var(--usable-width) / 2);
+}
+.ios-interface .movo-app.layout-right-rail.rail-left nav.side-nav {
+  right: auto;
+  left: calc(env(safe-area-inset-left) + 6px);
+}
+
+/* List beside detail, on every device with room for two panes. --split is where they
+   meet, measured from the left: the middle of the display, where folding phones fold, unless DeviceDesigns.css moves it. The page keeps its own scroll;
+   the detail is a second, independent scroller whose surface runs under the bar beside it. */
+.movo-app.has-columns {
+  --split: 50vw;
+  --columns-left: env(safe-area-inset-left, 0px);
+  --columns-right: env(safe-area-inset-right, 0px);
+}
+.movo-app.has-columns.layout-right-rail { --columns-right: var(--rail-space); }
+.movo-app.has-columns.layout-right-rail.rail-left {
+  --columns-left: var(--rail-space);
+  --columns-right: env(safe-area-inset-right, 0px);
+}
+.movo-app.has-columns.has-columns > .app-shell { max-width: none; width: 100%; margin: 0; }
+.movo-app.has-columns.has-columns.has-columns main.screen {
+  width: calc(var(--split) - var(--columns-left));
+  max-width: none;
+  margin-inline: 0 auto;
+}
+.movo-app.has-columns.has-columns.has-columns[dir="rtl"] main.screen { width: calc(100vw - var(--split) - var(--columns-right)); }
+/* Menu and Settings: the list is the fixed column and the page beside it scrolls. */
+.movo-app.has-columns.has-columns.has-columns.list-first main.screen { width: calc(100vw - var(--split) - var(--columns-right)); margin-inline: auto 0; }
+.movo-app.has-columns.has-columns.has-columns.list-first[dir="rtl"] main.screen { width: calc(var(--split) - var(--columns-left)); }
+.movo-app.has-columns :is(.detail-column, .list-column) {
+  position: fixed;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+}
+.movo-app.has-columns .detail-column {
+  left: var(--split);
+  right: 0;
+  padding-right: var(--columns-right);
+}
+.movo-app.has-columns.has-columns.has-columns .list-column {
+  left: 0;
+  right: calc(100vw - var(--split));
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--columns-left) + 16px);
+  animation: none;
+}
+.movo-app.has-columns.has-columns.has-columns[dir="rtl"] .list-column {
+  left: var(--split);
+  right: 0;
+  padding-left: 16px;
+  padding-right: calc(var(--columns-right) + 16px);
+}
+.movo-app.has-columns[dir="rtl"] .detail-column {
+  left: 0;
+  right: calc(100vw - var(--split));
+  padding: 0 0 0 var(--columns-left);
+}
+/* Columns lie under the shell, so its bars and full-screen notices stay on top. Touches beside the page fall through. */
+.movo-app.movo-app.movo-app.has-columns > .app-shell { position: relative; z-index: 1; background: none; pointer-events: none; }
+.movo-app.has-columns > .app-shell > :is(main, nav) { pointer-events: auto; }
+/* UIKit's top bar covers only the page's half, so a list keeps its own header. */
+.movo-app.movo-app.has-columns .list-column > .screen-header { top: env(safe-area-inset-top, 0px); }
+.movo-app.movo-app.has-columns .list-column > .screen-header > .scroll-edge { top: calc(-1 * env(safe-area-inset-top, 0px)); }
+@keyframes detail-column-in { from { opacity: 0; } }
+
+/* The sheet's own element, resting on the column instead of floating over the page. */
+.movo-app.movo-app.movo-app.movo-app.movo-app .detail-column > .sheet.sheet {
+  position: static;
+  width: 100%;
+  max-width: 460px;
+  min-height: 0;
+  max-height: none;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none;
+  animation: detail-column-in .2s ease-out !important;
+}
+/* Horizontal bars along the bottom while an open Duo is upright. */
+.movo-app.has-columns:not(.layout-right-rail) .detail-column > .sheet.sheet.sheet,
+.movo-app.has-columns.has-columns.has-columns:not(.layout-right-rail) .list-column,
+.movo-app.has-columns:not(.layout-right-rail) .detail-column.is-empty { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); }
+
+.movo-app.movo-app .detail-column .account-hub-tabs button { padding-inline: 1px; font-size: 10px; }
+
+.movo-app .detail-column.is-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+.movo-app .detail-column.is-empty p { max-width: 24ch; margin: 0; padding-inline: 12px; font-size: 15px; line-height: 1.4; }
+
+.movo-app.has-columns :is(.tx-row, .account-row)[aria-current] {
+  background: rgba(var(--accent-rgb), .12);
+  border-radius: 14px;
+}
+
+/* The column is as wide as a phone, whatever the window is. */
+.movo-app.movo-app.has-columns .wallet-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.movo-app.has-columns .wallet-card-grid:has(> [aria-current]) > .wallet-card-item:not([aria-current]) { opacity: .6; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.has-columns .list-column :is(.menu-tile, .menu-hero)[aria-current] { background: color-mix(in srgb, var(--card-solid) 86%, var(--accent)); }
+
+/* Closed: page buttons and the phone's five tabs share the strip beside the camera (GlassChrome.swift). A bottom sheet
+   reaches under that strip, so its own buttons can use it too. Centred dialogs keep theirs. */
+.ios-interface .movo-app.movo-app.movo-app.side-buttons > .sheet-backdrop:not(.center, .floating) { padding-inline: 8px; }
+.ios-interface .movo-app.movo-app.movo-app.movo-app.side-buttons > .sheet-backdrop:not(.center, .floating) > .sheet.sheet.sheet {
+  --strip: calc(var(--rail-space) - 8px);
+  /* Centre of the 64px bar, for a 32px button. */
+  --strip-button: calc(var(--strip) - 56px);
+  /* The sheet rests on the bottom inset; a tall one starts beside the camera, which its buttons must clear. */
+  --strip-top: max(14px, calc(var(--ios-bar-top, 0px) + 6px - var(--ios-viewport-top, 0px) - var(--ios-viewport-height, 100dvh)
+    + max(var(--dialog-block-gutter, 8px), env(safe-area-inset-bottom)) + 100%));
+  max-width: none;
+  padding-right: var(--strip);
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons .sheet:not(.sheet-center) :is(.sheet-close, .tx-top > .tx-round, .acct-head > .tx-round) {
+  position: absolute;
+  z-index: 3;
+  top: var(--strip-top);
+  right: var(--strip-button);
+  left: auto;
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons .sheet .tx-top > .tx-round:last-child {
+  top: calc(var(--strip-top) + 52px);
+  right: calc(var(--strip-button) - 4px);
+}
+.movo-app.side-buttons .sheet :is(.tx-top, .acct-head) > .ghost { display: none; }
+.movo-app.movo-app.side-buttons .sheet .tx-top { display: flex; }
+.movo-app.movo-app.side-buttons .sheet .tx-top > .tx-seg { flex: 1; }
+.movo-app.movo-app.side-buttons .sheet .tx-top > .tx-seg > button { flex: 1; }
+.movo-app.movo-app.side-buttons .sheet:not(.sheet-center) .sheet-title { padding-inline-end: 0; }
+
+/* Bars on the left, for a phone held the other way. */
+.ios-interface .movo-app.movo-app.movo-app.movo-app.side-buttons.rail-left > .sheet-backdrop:not(.center, .floating) > .sheet.sheet.sheet {
+  padding-right: 20px;
+  padding-left: var(--strip);
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons.rail-left .sheet:not(.sheet-center) :is(.sheet-close, .tx-top > .tx-round, .acct-head > .tx-round) {
+  right: auto;
+  left: var(--strip-button);
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons.rail-left .sheet .tx-top > .tx-round:last-child { left: calc(var(--strip-button) - 4px); }
+
+/* Quick add opens beside its button: the third of five 44px tabs, 6px apart, resting on the bottom inset. */
+html.ios-interface .movo-app.side-buttons .quick-add-sheet {
+  --anchor-x: calc(100% - var(--rail-space) + 40px);
+  --anchor-y: calc(env(safe-area-inset-bottom) + 128px);
+}
+.movo-app.side-buttons .quick-add-options {
+  left: auto;
+  right: calc(var(--rail-space) + 8px);
+  bottom: var(--anchor-y);
+  transform: translateY(50%);
+  width: min(calc(100% - var(--rail-space) - 24px), 208px);
+}
+html.ios-interface .movo-app.side-buttons.rail-left .quick-add-sheet { --anchor-x: calc(var(--rail-space) - 40px); }
+.movo-app.side-buttons.rail-left .quick-add-options { right: auto; left: calc(var(--rail-space) + 8px); }
+
+/* Half-folded like a book: a sheet or alert stays within the half away from the start, never across the fold. Its
+   backdrop covers both halves, so nothing under an open sheet can be tapped. */
+.movo-app.has-fold.movo-app.movo-app > :is(.sheet-backdrop, .confirm-layer, .search-overlay) { padding-inline-start: calc(50vw + var(--dialog-outer-padding)); }
+.movo-app.has-fold.movo-app.movo-app :is(.toast, .logged-burst, .log-prompt) { left: 75vw; max-width: calc(50vw - 24px); }
+.movo-app.has-fold.movo-app.movo-app[dir="rtl"] :is(.toast, .logged-burst, .log-prompt) { left: 25vw; }
+
+@media (prefers-reduced-motion: reduce) {
+  .movo-app.movo-app.movo-app.movo-app.movo-app .detail-column > .sheet.sheet { animation: none !important; }
+}
+.ios-reduce-motion .movo-app.movo-app.movo-app.movo-app.movo-app .detail-column > .sheet.sheet { animation: none !important; }

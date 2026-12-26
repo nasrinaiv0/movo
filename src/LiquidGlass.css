@@ -5,7 +5,7 @@
   --frost-glint: .78;
   --frost-depth: .12;
   --frost-blur: clamp(10px, var(--glass-blur, 16px), 20px);
-  --page-frost: clamp(4px, calc(var(--glass-blur, 16px) * .33), 8px);
+  --page-frost: clamp(2.8px, calc(var(--glass-blur, 16px) * .2), 7px);
 }
 .movo-app.web-glass.theme-dark {
   --frost-color: 23, 24, 28;
@@ -15,6 +15,68 @@
 .movo-app.web-glass.platform-android { --frost-blur: 10px; }
 .movo-app.web-glass.glass-fx { --frost-glint: .92; }
 .movo-app.web-glass.glass-fx.theme-dark { --frost-glint: .44; }
+
+/* Retaining a finished opacity animation makes the browser isolate the children's backdrops.
+   Keep the entrance and its delay, then let the lenses sample the page again. */
+.movo-app.web-glass.glass-on nav.bottom-nav,
+.movo-app.web-glass.glass-on .screen > .screen-header:has(.header-utility-group[data-lens]) {
+  animation-fill-mode: backwards;
+}
+
+/* Scroll edge (owner, PR #512: "remove this header gradient line, use the native behavior of iOS" and "no line blur in
+   the header, follow the native iOS blurring at the top when content passes through the header"). Like UIKit's soft
+   scroll edge, content blurs progressively as it moves under the header: five backdrop layers (1-16px) each fade out
+   earlier than the last, under a tint that fades with them, over a tail 28px below the header. One blur radius with a
+   fade always leaves a visible edge. The header itself is left unfiltered and unmasked so its buttons and lenses stay
+   sharp. Home's picture header is separate, and the native iOS bar draws UIKit's own edge (.native-chrome). */
+.movo-app.movo-app.movo-app :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero) {
+  background: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-mask-image: none;
+  mask-image: none;
+  box-shadow: none !important;
+}
+/* header-in only has a `from` frame, so dropping the retained end state changes nothing visible. Keeping it would make
+   the header isolate its children's backdrops and the layers would tint without blurring the page. */
+.movo-app.movo-app.movo-app .screen > .screen-header:not(.home-hero) { animation-fill-mode: backwards; }
+
+.movo-app .screen-header > .scroll-edge {
+  --edge-tail: 28px;
+  --edge-tint: color-mix(in srgb, var(--bg) 78%, transparent);
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 calc(-1 * var(--edge-tail));
+  pointer-events: none;
+}
+.movo-app.has-scenery .screen-header > .scroll-edge { --edge-tint: color-mix(in srgb, var(--bg) 66%, transparent); }
+/* Only the layers fade: opacity on the container would cut their blur off from the page. */
+.movo-app .screen-header > .scroll-edge > i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .24s cubic-bezier(.2, .75, .25, 1);
+}
+.movo-app.movo-app.movo-app :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero) > .scroll-edge > i { opacity: 1; }
+.movo-app .screen-header > .scroll-edge > i:nth-child(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(#000 56%, transparent 88%); mask-image: linear-gradient(#000 56%, transparent 88%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(#000 44%, transparent 76%); mask-image: linear-gradient(#000 44%, transparent 76%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(#000 32%, transparent 64%); mask-image: linear-gradient(#000 32%, transparent 64%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(5) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(#000 20%, transparent 52%); mask-image: linear-gradient(#000 20%, transparent 52%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(6) {
+  background: linear-gradient(var(--edge-tint), var(--edge-tint) 40%, color-mix(in srgb, var(--bg) 30%, transparent) 72%, transparent);
+}
+/* Reduced transparency: no blur, a tint that stays solid behind the title and still fades out. */
+html.ios-reduce-transparency .movo-app .screen-header > .scroll-edge > i:not(:last-child) { display: none; }
+html.ios-reduce-transparency .movo-app .screen-header > .scroll-edge { --edge-tint: var(--bg); }
+@media (prefers-reduced-transparency: reduce) {
+  .movo-app .screen-header > .scroll-edge > i:not(:last-child) { display: none; }
+  .movo-app .screen-header > .scroll-edge { --edge-tint: var(--bg); }
+}
+html.ios-reduce-motion .movo-app .screen-header > .scroll-edge > i { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .screen-header > .scroll-edge > i { transition: none; }
+}
 
 /* Cover the full width and the home-indicator gap, even with photo scenery.
    This sits below the composer and navigation, and never intercepts a swipe. */
@@ -40,13 +102,17 @@
     backdrop-filter: blur(var(--page-frost)) saturate(115%);
     -webkit-mask-image: linear-gradient(transparent, black 32px);
     mask-image: linear-gradient(transparent, black 32px);
-    background: linear-gradient(to bottom, transparent, rgba(var(--frost-color), .34) 32px, rgba(var(--frost-color), .42) 80px, rgba(var(--frost-color), .94) 99px);
+    /* Keep detail at the curved edges, more frost directly under the icons and a covered safe area. */
+    background: linear-gradient(transparent, rgba(var(--frost-color), .23) 32px,
+      rgba(var(--frost-color), .52) 49px, rgba(var(--frost-color), .52) 71px,
+      rgba(var(--frost-color), .35) 83px, rgba(var(--frost-color), .96) 97px);
   }
   /* WebKit accepts the filter URL syntax but can skip the actual backdrop
      pass. Fade the page to a neutral material before it reaches the icons. */
   @supports (-webkit-backdrop-filter: blur(1px)) {
     .movo-app.web-glass.glass-on.layout-phone:not(.with-companion, .layout-right-rail) .bottom-fade {
-      background: linear-gradient(transparent, rgba(var(--frost-color), .97) 32px, var(--bg) 98px);
+      background: linear-gradient(transparent, rgba(var(--frost-color), .58) 32px,
+        rgba(var(--frost-color), .78) 60px, rgba(var(--frost-color), .62) 84px, var(--bg) 98px);
     }
   }
   /* The chat scrim used to paint an opaque panel over the scrolling thread.
@@ -67,9 +133,6 @@
   .movo-app.web-glass.glass-on.layout-phone nav.bottom-nav,
   .movo-app.web-glass.platform-android.glass-on:not(.theme-dark) nav.bottom-nav {
     --nav-muted: #454956;
-    --edge-light: .85;
-    --edge-mid: .24;
-    --edge-shadow: .17;
     border: 0;
     background: rgba(237, 242, 255, .032);
     -webkit-backdrop-filter: none;
@@ -78,40 +141,26 @@
   }
   .movo-app.web-glass.glass-on.theme-dark nav.bottom-nav {
     --nav-muted: #c7c9d2;
-    --edge-light: .48;
-    --edge-mid: .11;
-    --edge-shadow: .35;
     background: rgba(231, 240, 255, .028);
     box-shadow: 0 1px 2px rgba(0,0,0,.23), 0 6px 18px rgba(0,0,0,.2);
   }
-  /* One narrow glint at opposing corners, with no gradient across the face. */
-  .movo-app.web-glass.glass-on nav.bottom-nav::before,
-  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    padding: 1px;
-    background: linear-gradient(140deg, rgba(255,255,255,var(--edge-light)), rgba(255,255,255,var(--edge-mid)) 25%,
-      rgba(40,48,63,var(--edge-shadow)) 53%, rgba(255,255,255,var(--edge-mid)) 76%, rgba(255,255,255,var(--edge-light)));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-  }
   .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill {
-    background: rgba(var(--glass-ink),.07);
+    background-color: rgba(var(--glass-ink),.10);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
   .movo-app.web-glass.glass-on.theme-dark nav.bottom-nav .nav-pill {
-    background: rgba(255,255,255,.09);
+    background-color: rgba(255,255,255,.1);
   }
-  @media (min-resolution: 2dppx) {
-    .movo-app.web-glass.glass-on nav.bottom-nav::before,
-    .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before { padding: .66px; }
+  /* The resting glass catches light across its face, without a stroke around it. */
+  .movo-app.web-glass.glass-on:where(:not(.nav-tier-gold, .nav-tier-platinum)) nav.bottom-nav .nav-pill:not(.is-gliding) {
+    background-image:
+      radial-gradient(90% 100% at 18% 0%, rgba(255,255,255,calc(var(--frost-glint) * .46)), transparent 65%),
+      radial-gradient(90% 100% at 82% 100%, rgba(255,255,255,calc(var(--frost-glint) * .24)), transparent 65%);
   }
-  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before { opacity: .5; }
+  .movo-app.web-glass.glass-on:not(.nav-tier-gold, .nav-tier-platinum) nav.bottom-nav .nav-item.nav-active {
+    color: var(--accent-ink, var(--accent)) !important;
+  }
   .movo-app.web-glass.glass-on nav.bottom-nav .nav-item .nav-icon {
     opacity: 1;
     will-change: auto;
@@ -121,8 +170,18 @@
     box-shadow: none;
   }
   @supports (backdrop-filter: url("#movo-lens")) {
-    .movo-app.web-glass.glass-on.layout-phone nav.bottom-nav:has(#movo-lens) {
+    .movo-app.web-glass.glass-on nav.bottom-nav > .dock-lens {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      clip-path: inset(0 round 999px);
       backdrop-filter: url("#movo-lens");
+    }
+    /* Never put a displacement map on the stretched highlight. Its unscaled core takes over during a glide. */
+    .movo-app.web-glass.glass-on nav.bottom-nav:has(#movo-pill-lens) > .nav-pill:not(.hidden, .is-gliding) {
+      clip-path: inset(0 round 999px);
+      backdrop-filter: url("#movo-pill-lens");
     }
   }
   .movo-app.web-glass.glass-on .movo-ai-chat .movo-ai-shortcuts button {
@@ -149,6 +208,31 @@
   .movo-app.web-glass.glass-on.layout-phone:not(.with-companion, .layout-right-rail) .movo-ai-chat::after {
     background: linear-gradient(transparent, var(--bg) 24px);
   }
-  .movo-app.web-glass.glass-on nav.bottom-nav::before,
-  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before { display: none; }
+  .movo-app.web-glass.glass-on nav.bottom-nav > .dock-lens { display: none; }
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill { background-image: none !important; }
 }
+
+/* =====================================================================
+   App audit, 2026-12-21: pages that draw under the status bar.
+   Android 15+ and the installed web app run edge to edge. A header rests below the status bar, so it must also pin
+   there: `top: 0` let titles and buttons slide under the clock once a page scrolled. The blur reaches up to the screen
+   edge instead, so content still softens before it meets the status icons. The picture header keeps its own pull, and
+   the native iOS bar is separate.
+   ===================================================================== */
+html:not(.native-chrome) .movo-app .screen > .screen-header:not(.home-hero) { top: env(safe-area-inset-top, 0px); }
+html:not(.native-chrome) .movo-app .screen > .screen-header:not(.home-hero) > .scroll-edge { top: calc(-1 * env(safe-area-inset-top, 0px)); }
+
+/* Over scenery the chat's status-bar cover was a solid pale strip, visible before anything scrolled. */
+.movo-app.has-scenery .movo-ai-chat::before {
+  opacity: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 28px);
+  background: color-mix(in srgb, var(--bg) 40%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 20px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 20px), transparent);
+  transition: opacity .24s cubic-bezier(.2, .75, .25, 1);
+}
+.movo-app.has-scenery .is-scrolled .movo-ai-chat::before { opacity: 1; }
+/* Same trap as the dock above: a retained fade isolates the composer, so messages showed through it unblurred. */
+.movo-app .screen > .movo-ai-chat { animation-fill-mode: backwards; }

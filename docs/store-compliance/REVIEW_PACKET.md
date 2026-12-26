@@ -1,5 +1,7 @@
 # MOVO production review packet
 
+> **Snapshot of 18 December 2026.** This describes commit 26d01f9 and is kept as a record. "Pending" below was the state on that day. The current decisions are in the [Apple register](../app-store/submission-evidence.json) and the [store register](evidence.json).
+
 **Pending independent review · 18 December 2026**
 
 [Apple](https://github.com/nasrinaiv0/movo/actions/runs/50381948837) and [Google Play](https://github.com/nasrinaiv0/movo/actions/runs/50381986352) stopped before signing on [26d01f9](https://github.com/nasrinaiv0/movo/commit/26d01f9e0112a7d48a0c75105956e2171c70de2f). The checks below describe the inspected app and identify missing decisions. The production workflows still require separate authorization.

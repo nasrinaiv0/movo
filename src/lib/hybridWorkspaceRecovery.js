@@ -15,7 +15,12 @@ export async function recoverHybridWorkspace(ownerId) {
   const ops = (await listOwnerSyncOperations(ownerId)).filter(op=>['pending','in_flight','conflict'].includes(op.status))
     .sort((a,b)=>a.localSequence-b.localSequence);
   if (!ops.length) return prior;
-  const next=JSON.parse(JSON.stringify(prior));
+  // The journal read crossed an async boundary. Never replace a newer
+  // complete workspace (including its preferences) using the old snapshot.
+  const latest=loadOfflineWorkspace(ownerId);
+  if(!latest)throw Error('financial_workspace_changed');
+  if(JSON.stringify(latest)!==JSON.stringify(prior))throw Object.assign(Error('financial_workspace_changed'),{retryable:true});
+  const next=JSON.parse(JSON.stringify(latest));
   const rowsByGroup=new Map();
   const deletedByGroup=new Map();
   for(const group of ['financial_accounts','transactions']){

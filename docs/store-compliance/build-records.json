@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "com.nasrinai.movo",
+  "apple": {
+    "internalTestFlight": {
+      "distributionChoice": "confirmed",
+      "confirmedOn": "2026-12-20",
+      "scope": "TestFlight Internal Only for either signed iPhone target",
+      "authorization": "Requires a fresh protected dispatch by the configured owner. This choice grants no upload or public review approval."
+    },
+    "storeDeclarations": {
+      "status": "reviewed",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639",
+      "ownerApproval": "complete"
+    },
+    "rightsAndLicensing": {
+      "status": "reviewed",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639",
+      "ownerApproval": "complete"
+    }
+  },
+  "google": {
+    "storeDeclarations": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null,
+      "evidence": null,
+      "sha256": null
+    },
+    "rightsAndLicensing": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null,
+      "evidence": null,
+      "sha256": null
+    }
+  }
+}

@@ -1,0 +1,113 @@
+/* Shared look for Exchange rates, Crypto market and Stocks (owner, 2026-12-22): solid cards over the scenery, one
+   sliding selection, one chart, one notice when prices are off. Selectors carry their own weight, so the result does
+   not depend on which screen's stylesheet arrives first. Motion is transform, opacity and clip-path only. */
+.movo-app.movo-app main:is([data-view="ExchangeRates"], [data-view="CryptoMarket"], [data-view="StocksMarket"]) .card { border: 0; }
+.movo-app.movo-app main .mk-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 44px; margin: 0 4px 6px; }
+.movo-app.movo-app main .mk-title h2 { margin: 0; min-width: 0; font-size: 18px; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: break-word; }
+.movo-app.movo-app main .mk-title > small { flex: 0 1 auto; color: color-mix(in srgb, var(--text) 74%, transparent); font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
+.movo-app.movo-app main .mk-text-button { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; min-height: 44px; padding: 0 8px; border: 0; color: var(--accent-ink, var(--accent)); background: transparent; font-size: 14px; font-weight: 700; }
+.movo-app.movo-app main :is(.crypto-back, .stock-back) { color: var(--text) !important; }
+.movo-app.movo-app main .mk-quiet-button { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); background: transparent; }
+.movo-app.movo-app main .mk-quiet-button.is-on { color: var(--accent-ink, var(--accent)); }
+.movo-app.movo-app main .fx-section-heading .mk-quiet-button { margin-block: -8px; }
+.movo-app.movo-app main .fx-section-heading:has(.mk-quiet-button) { margin-inline-end: -8px; }
+/* Rows end in a 44px button, whose icon then sits 14px from the edge like everything else. */
+.movo-app.movo-app main .mk-list { padding-block: 8px; padding-inline: 14px 6px; min-width: 0; }
+.movo-app.movo-app main .mk-list > :is(.mk-search, .mk-seg, .stock-muted, .stock-error) { margin-inline-end: 8px; }
+.movo-app.movo-app main .mk-footnote { display: grid; gap: 6px; margin: 22px 4px 0; color: var(--muted); font-size: max(12px, calc(12px * var(--font-scale, 1))); line-height: 1.5; }
+.movo-app.movo-app main .mk-footnote :is(p, small) { margin: 0; color: var(--muted); font-size: max(12px, calc(12px * var(--font-scale, 1))); line-height: 1.5; }
+.movo-app.movo-app main .mk-footnote strong { color: var(--text); font-size: max(12px, calc(13px * var(--font-scale, 1))); }
+.movo-app.movo-app main .mk-footnote a { color: var(--accent-ink, var(--accent)); font-weight: 650; }
+
+.movo-app.movo-app main .mk-search { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; margin: 0; padding: 0 14px; box-sizing: border-box; border: 0; border-radius: 14px; color: var(--muted); background: var(--field); transition: background-color .2s ease-out; }
+.movo-app.movo-app main .mk-search:focus-within { background: color-mix(in srgb, var(--accent) 9%, var(--card-solid)); }
+.movo-app.movo-app main .mk-search input { flex: 1; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; box-shadow: none; color: var(--text); background: transparent; font-size: 16px; text-overflow: ellipsis; }
+/* The tinted field marks focus, so the app's underline is not needed as well. */
+.movo-app.movo-app main :is(.mk-search input, input.fx-amount):focus { outline: 0 !important; box-shadow: none !important; }
+.movo-app.movo-app main .mk-list > .mk-search { margin-block: 6px; }
+
+/* The update time sits under the title on its own line, so neither is squeezed at larger text sizes. */
+.movo-app.movo-app.movo-app .stocks-market-header { display: grid; grid-template-columns: 45px minmax(0, 1fr) 45px; align-items: center; gap: 2px 10px; }
+.movo-app.movo-app.movo-app .stocks-market-header > .header-actions, .movo-app.movo-app .stocks-market-header .stock-update-header { display: contents; }
+.movo-app.movo-app .stocks-market-header > h1 { grid-column: 2; grid-row: 1; min-width: 0; }
+.movo-app.movo-app .stocks-market-header .stock-refresh-button { grid-column: 3; grid-row: 1; }
+.movo-app.movo-app .stocks-market-header .stock-update-copy { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; color: color-mix(in srgb, var(--text) 74%, transparent); font-size: max(12px, calc(12px * var(--font-scale, 1))); line-height: 1.4; }
+.movo-app.movo-app .stocks-market-header .stock-update-copy time { color: inherit; font-size: max(12px, calc(12px * var(--font-scale, 1))); font-variant-numeric: tabular-nums; }
+.movo-app.movo-app.movo-app .crypto-market-header { row-gap: 2px; }
+.movo-app.movo-app .crypto-market-header .market-update-copy, .movo-app.movo-app .crypto-market-header .market-update-copy * { color: color-mix(in srgb, var(--text) 74%, transparent); }
+.movo-app.movo-app .crypto-market-header .market-update-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; text-align: start; }
+.movo-app.movo-app .crypto-market-header .market-update-copy time { font-size: max(12px, calc(12px * var(--font-scale, 1))); }
+
+/* One selection that slides. The buttons are equal columns, so nothing has to be measured. */
+.movo-app.movo-app main .mk-seg { --mk-dir: 1; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0; min-width: 0; padding: 3px; overflow: visible; box-sizing: border-box; border-radius: 14px; background: var(--field); isolation: isolate; }
+[dir="rtl"] .movo-app.movo-app main .mk-seg { --mk-dir: -1; }
+/* Over the scenery the track is solid too. */
+.movo-app.movo-app main .crypto-view-switch { background: color-mix(in srgb, var(--text) 7%, var(--card-solid)); }
+.movo-app.movo-app main .mk-seg::before { content: ""; position: absolute; z-index: -1; inset-block: 3px; inset-inline-start: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 11px; background: var(--card-solid); box-shadow: 0 1px 4px rgba(15, 20, 35, .13); transform: translateX(calc(var(--i) * 100% * var(--mk-dir))); transition: transform .36s cubic-bezier(.22, 1, .36, 1); }
+.movo-app.theme-dark.movo-app main .mk-seg::before { background: color-mix(in srgb, var(--text) 17%, var(--card-solid)); box-shadow: none; }
+.movo-app.movo-app main .mk-seg > button { min-width: 0; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 11px; box-shadow: none; color: var(--muted); background: transparent; font-size: 13px; font-weight: 650; line-height: 1.25; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+.movo-app.movo-app main .mk-seg > button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--text); font-weight: 750; }
+.movo-app.movo-app main .mk-seg > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Price movement: the sign carries the meaning, the colour supports it. */
+.movo-app.movo-app main .mk-move { flex: 0 0 auto; padding: 4px 8px; border-radius: 999px; font-size: max(12px, calc(12px * var(--font-scale, 1))); font-weight: 700; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.movo-app.movo-app main .mk-move.up { color: color-mix(in srgb, var(--green) 78%, var(--text)); background: var(--green-bg); }
+.movo-app.movo-app main .mk-move.down { color: color-mix(in srgb, var(--red) 86%, var(--text)); background: var(--red-bg); }
+.movo-app.movo-app main .mk-move.flat { color: var(--muted); background: var(--field); }
+
+/* Signs and dates keep their own order inside right-to-left text. */
+.movo-app.movo-app main :is(.mk-move, .crypto-price small, .stock-global-price small, .crypto-holding-value small) { unicode-bidi: plaintext; }
+.movo-app.movo-app main:is([data-view="ExchangeRates"], [data-view="CryptoMarket"], [data-view="StocksMarket"]) time { unicode-bidi: isolate; }
+
+/* Chart. The plot keeps one height while loading, empty and drawn, so nothing below it moves. */
+.movo-app.movo-app main .mk-chart { display: grid; gap: 8px; min-width: 0; color: var(--accent-ink, var(--accent)); }
+.movo-app.movo-app.accent-red main .mk-chart { color: var(--chart-red); }
+.movo-app.movo-app main .mk-readout { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; min-height: 30px; margin: 0; }
+.movo-app.movo-app main .mk-readout strong { min-width: 0; color: var(--text); font-size: 22px; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.movo-app.movo-app main :is(.mk-readout time, .mk-axis) { color: var(--muted); font-size: max(12px, calc(12px * var(--font-scale, 1))); font-variant-numeric: tabular-nums; }
+.movo-app.movo-app main .mk-plot { position: relative; height: 148px; }
+.movo-app.movo-app main .mk-drawing { position: absolute; inset: 0 6px; width: calc(100% - 12px); height: 100%; max-height: none; margin: 0; overflow: visible; }
+.movo-app.movo-app main .mk-drawing polyline { stroke-width: 2.25px; stroke-linecap: round; stroke-linejoin: round; }
+.movo-app.movo-app main .mk-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px var(--card-solid); pointer-events: none; }
+.movo-app.movo-app main .mk-crosshair { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--text) 26%, transparent); pointer-events: none; }
+.movo-app.movo-app main .mk-scrub { position: absolute; inset: 0; border-radius: 12px; outline: 0; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.movo-app.movo-app main .mk-scrub:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.movo-app.movo-app main .mk-axis { display: flex; justify-content: space-between; gap: 12px; }
+.movo-app.movo-app main .mk-chart.is-blank { position: relative; place-items: center; height: 212px; }
+.movo-app.movo-app main .mk-chart.is-blank svg { position: absolute; inset: 34px 0; width: 100%; height: calc(100% - 68px); opacity: .16; }
+.movo-app.movo-app main .mk-chart.is-blank path { fill: none; stroke: var(--muted); stroke-width: 2.25px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.movo-app.movo-app main .mk-chart.is-blank p { position: relative; max-width: 30ch; margin: 0; padding: 6px 12px; border-radius: 12px; color: var(--muted); background: var(--card-solid); font-size: 13px; line-height: 1.5; text-align: center; }
+
+.movo-app.movo-app main .mk-notice { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 16px; }
+.movo-app.movo-app main .mk-notice > svg { flex: 0 0 auto; }
+.movo-app.movo-app main .mk-notice-copy { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.movo-app.movo-app main .mk-notice h2 { margin: 0; font-size: 17px; line-height: 1.3; letter-spacing: -.02em; }
+.movo-app.movo-app main .mk-notice p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.movo-app.movo-app main .mk-notice .mk-text-button { margin-inline-start: -8px; }
+@media (max-width: 359px) {
+  .movo-app.movo-app main .mk-notice > svg { width: 64px !important; }
+  .movo-app.movo-app .market-header.market-header > h1 { font-size: 17.5px; }
+}
+
+.movo-app.movo-app main .mk-refresh { display: grid; place-items: center; }
+.movo-app.movo-app main :is(.fx-swap, .mk-quiet-button, .mk-text-button, .fx-pair-main, .mk-tap) { transition: transform .18s ease-out, opacity .18s ease-out; }
+.movo-app.movo-app main :is(.fx-pair-main, .mk-tap):active { transform: scale(.985); opacity: .8; }
+.movo-app.movo-app main :is(.fx-swap, .mk-quiet-button, .mk-text-button):active { transform: scale(.94); }
+
+@keyframes mk-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes mk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mk-draw { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px -10px -10px -10px); } }
+@keyframes mk-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app main [data-enter] { animation: mk-rise .46s cubic-bezier(.16, 1, .3, 1) both; }
+  .movo-app main [data-enter="1"] { animation-delay: 55ms; }
+  .movo-app main [data-enter="2"] { animation-delay: 110ms; }
+  .movo-app main [data-enter="3"] { animation-delay: 165ms; }
+  .movo-app main .mk-drawing { animation: mk-draw .75s cubic-bezier(.22, 1, .36, 1) both; }
+  .movo-app main .mk-dot { animation: mk-fade .24s ease-out .5s backwards; }
+  .movo-app main .mk-crosshair { animation: mk-fade .14s ease-out; }
+  .movo-app main .mk-refresh.is-turning { animation: mk-turn 1.1s linear infinite; }
+}
+.ios-reduce-motion .movo-app main :is([data-enter], .mk-drawing, .mk-dot, .mk-crosshair, .mk-refresh) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .movo-app.movo-app main .mk-seg::before { transition: none; } }
+.ios-reduce-motion .movo-app.movo-app main .mk-seg::before { transition: none; }

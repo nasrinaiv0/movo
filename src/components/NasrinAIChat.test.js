@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import NasrinAIChat from './NasrinAIChat';
 import { supabase } from '../lib/supabaseClient';
 import { CHAT_IDLE_MS } from '../lib/chatHistory';
+import { hasQuestionReader, readQuestion } from '../lib/questionReader';
+jest.mock('../lib/questionReader', () => ({ hasQuestionReader: jest.fn(() => false), readQuestion: jest.fn() }));
 import { accountAIConsent, readAIConsent, setAIConsent } from '../lib/aiConsent';
 jest.mock('../lib/aiConsent', () => ({
   ...jest.requireActual('../lib/aiConsent'),
@@ -209,6 +211,38 @@ describe('NasrinAI consent and legal links', () => {
       voiceMode: false
     });
     expect(container.textContent).toContain('Here is your summary.');
+  });
+
+  test('reduced motion scrolls instantly and a pending reply respects a reader who scrolled up', async () => {
+    const prompt = container.querySelector('#movo-ai-prompt');
+    const thread = container.querySelector('.movo-ai-thread');
+    const tail = thread.lastElementChild;
+    tail.scrollIntoView = jest.fn();
+    await act(async () => button('I understand').click());
+    let reply;
+    global.fetch.mockReturnValueOnce(new Promise(resolve => { reply = resolve; }));
+    setTextareaValue(prompt, 'Explain cash flow');
+    await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(tail.scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'end' });
+    tail.scrollIntoView.mockClear();
+    thread.style.overflowY = 'auto';
+    Object.defineProperties(thread, { scrollHeight: { value: 1000 }, clientHeight: { value: 300 } });
+    thread.scrollTop = 100;
+    thread.tabIndex = -1;
+    act(() => thread.focus());
+    act(() => thread.dispatchEvent(new Event('scroll')));
+    await act(async () => reply({ ok: true, json: async () => ({ reply: 'Cash flow is money in and out.' }) }));
+    expect(container.textContent).toContain('Cash flow is money in and out.');
+    expect(tail.scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(thread);
+  });
+
+  test('does not run a rotating placeholder timer when animation is disabled', async () => {
+    const interval = jest.spyOn(window, 'setInterval');
+    try {
+      await act(async () => root.render(<NasrinAIChat key="fresh" cloudMode={false} />));
+      expect(interval.mock.calls.filter(([, ms]) => ms > 1000 && ms < 10000)).toEqual([]);
+    } finally { interval.mockRestore(); }
   });
 
   test('composer placeholder starts with a helpful NasrinAI example', () => {
@@ -841,6 +875,64 @@ describe('chat inactivity and history', () => {
     container.remove();
     global.fetch = originalFetch;
     jest.useRealTimers();
+  });
+
+  describe('the model on the iPhone', () => {
+    const online = jest.spyOn(window.navigator, 'onLine', 'get');
+    const choice = { topic: 'spending', period: 'thisWeek', category: 'food' };
+    const onChoiceAnswer = jest.fn();
+    let settle;
+    beforeEach(() => {
+      online.mockReturnValue(true);
+      onChoiceAnswer.mockReset().mockReturnValue('**Spending: ₱2,545.00**');
+      hasQuestionReader.mockReturnValue(true);
+      readQuestion.mockReset().mockImplementation(() => ({ cancel: jest.fn(), answer: new Promise(resolve => { settle = resolve; }) }));
+    });
+    afterEach(() => hasQuestionReader.mockReturnValue(false));
+    afterAll(() => online.mockRestore());
+
+    test('sorts a question only while NasrinAI cannot be reached, and MOVO adds the figures', async () => {
+      await render({ onChoiceAnswer, onLocalAnswer: () => null });
+      await submit('Did I go overboard on meals lately?');
+      expect(readQuestion).toHaveBeenCalledWith('Did I go overboard on meals lately?', expect.any(String));
+      expect(container.querySelector('.movo-ai-thinking')).toBeTruthy();
+      await act(async () => settle(choice));
+      expect(onChoiceAnswer).toHaveBeenCalledWith(choice);
+      expect(container.querySelector('.movo-ai-thinking')).toBeNull();
+      expect(container.textContent).toContain('₱2,545.00');
+      expect(container.textContent).toContain('On this device');
+      expect(container.querySelector('#movo-ai-prompt').value).toBe('');
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    test('keeps the usual reply when nothing was understood', async () => {
+      await render({ onChoiceAnswer });
+      await submit('Tell me something nice');
+      await act(async () => settle(null));
+      expect(onChoiceAnswer).not.toHaveBeenCalled();
+      expect(container.textContent).toContain('Sign in to ask me questions about your money.');
+      expect(container.textContent.match(/Tell me something nice/g)).toHaveLength(1);
+    });
+
+    test('is not used when NasrinAI can answer, or when the word lists already did', async () => {
+      global.fetch.mockResolvedValue(reply({ messages: [], conversations: [], nextOffset: null }));
+      await render({ onChoiceAnswer, session: paidSession, cloudMode: true });
+      await submit('Did I go overboard on meals lately?');
+      await render({ onChoiceAnswer, onLocalAnswer: () => 'Known' });
+      await submit('How much did I spend?');
+      expect(container.textContent).toContain('Known');
+      expect(readQuestion).not.toHaveBeenCalled();
+    });
+
+    test('drops a late answer after the chat was closed', async () => {
+      await render({ onChoiceAnswer });
+      await submit('Did I go overboard on meals lately?');
+      const { cancel } = readQuestion.mock.results[0].value;
+      await act(async () => root.render(null));
+      expect(cancel).toHaveBeenCalled();
+      await act(async () => settle(choice));
+      expect(onChoiceAnswer).not.toHaveBeenCalled();
+    });
   });
 
   test('typing extends the deadline and a fresh chat preserves the draft and saved local transcript', async () => {

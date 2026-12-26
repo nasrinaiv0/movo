@@ -74,6 +74,8 @@ sql((root/'supabase/migrations/20261201003000_movo_referral_withdrawals.sql').re
 sql((root/'supabase/tests/referral_withdrawals.test.sql').read_text())
 sql((root/'supabase/migrations/20261201130000_movo_referral_redemption_erasure_guard.sql').read_text())
 sql((root/'supabase/tests/referral_erasure_guard.test.sql').read_text())
+sql((root/'supabase/migrations/20261222010000_movo_referral_one_award_per_device.sql').read_text())
+sql((root/'supabase/tests/referral_device_limit.test.sql').read_text())
 # Two genuinely separate PostgreSQL connections for each contested operation.
 # The barrier aligns submissions; the shared advisory lock decides the winner.
 users = ['00000000-0000-0000-0000-00000000071' + str(i) for i in range(1,4)]
@@ -122,6 +124,21 @@ sql(f"""do $code_race$ begin
  if public.movo_referral_points_balance('{code_user}')<>100 or
  (select count(*) from public.movo_reward_code_claims where user_id='{code_user}')<>1 then raise exception 'single code race invariant'; end if;
 end $code_race$;""")
+# Two new accounts, invited by different people, finish on one phone at the same moment: one signup earns points.
+pairs=[('00000000-0000-4000-8000-00000000d1%02d'%n,'00000000-0000-4000-8000-00000000d2%02d'%n,'%064x'%(0xd000+n)) for n in (1,2)]
+for sharer,joined,digest in pairs:
+    sql(f"""insert into auth.users(id,email_confirmed_at,created_at) values ('{sharer}',now(),now()),('{joined}',now(),now());
+    select set_config('request.jwt.claim.role','service_role',false); set role service_role;
+    select public.movo_claim_referral_code('{joined}',public.movo_referral_points_status('{sharer}')->>'referralCode');
+    select public.movo_issue_referral_challenge('{joined}','{digest}');""")
+results=contend([f"select public.movo_record_native_referral('{joined}',(select id from public.movo_referral_challenges where challenge_hash='{digest}'),'{digest}','ios',encode(sha256('{joined}'::bytea),'hex'),repeat('d3',32));"
+    for _,joined,digest in pairs])
+assert all(r.returncode==0 for r in results),[(r.returncode,r.stderr) for r in results]
+assert sorted('"awarded": true' in r.stdout for r in results)==[False,True],[r.stdout for r in results]
+sql(f"""do $device_race$ begin
+ if (select sum(public.movo_referral_points_balance(id)) from auth.users where id in ({','.join("'"+u+"'" for p in pairs for u in p[:2])}))<>25
+ then raise exception 'one device race invariant'; end if;
+end $device_race$;""")
 # The shared points lock must linearize erasure against a plan redemption.
 race_user='00000000-0000-4000-8000-000000009821'
 race_request='00000000-0000-4000-8000-000000009822'
@@ -146,5 +163,6 @@ if retry.returncode == 0 or 'account_erasure_pending' not in retry.stderr:
     raise RuntimeError('post-erasure redemption replay was not rejected')
 print('PASS: redemption/erasure concurrency and post-erasure replay')
 print('PASS: one-time referral code concurrency')
+print('PASS: one referral award per device, including two accounts at once')
 print('PASS: three real concurrent PostgreSQL withdrawal/plan/erasure contests')
 print('PASS: plan migrations, referral points, rewards codes, withdrawals and adversarial SQL checks in isolated PostgreSQL')

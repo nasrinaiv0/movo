@@ -11,14 +11,23 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 APP = 'com.nasrinai.movo'
 WATCH = APP + '.watchkitapp'
+WIDGET = APP + '.widgets'
+GROUP = 'group.' + APP
+COMBINED = 'iPhone + iPad + Duo + Apple Watch'
+PHONE_ONLY = 'iPhone + iPad + Duo'
 ATTEST = 'com.apple.developer.devicecheck.appattest-environment'
-PROFILE_KEYS = {APP: 'APPLE_APP_PROVISIONING_PROFILE_BASE64', WATCH: 'APPLE_WATCH_PROVISIONING_PROFILE_BASE64'}
+GROUPS = 'com.apple.security.application-groups'
+PUBLIC_ENTITLEMENTS = frozenset({'application-identifier', 'com.apple.developer.team-identifier',
+                                 'get-task-allow', 'beta-reports-active', 'keychain-access-groups', ATTEST, GROUPS})
+PROFILE_KEYS = {APP: 'APPLE_APP_PROVISIONING_PROFILE_BASE64', WATCH: 'APPLE_WATCH_PROVISIONING_PROFILE_BASE64',
+                WIDGET: 'APPLE_WIDGET_PROVISIONING_PROFILE_BASE64'}
 CERT = 'APPLE_DISTRIBUTION_CERTIFICATE_BASE64'
 PASSWORD = 'APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD'
-SECRET_NAMES = ['APPLE_TEAM_ID', CERT, PASSWORD, *PROFILE_KEYS.values()]
+SECRET_NAMES = ['APPLE_TEAM_ID', CERT, PASSWORD, PROFILE_KEYS[APP], PROFILE_KEYS[WATCH]]
 PROFILE_DIR = Path.home() / 'Library/Developer/Xcode/UserData/Provisioning Profiles'
 UUID = r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}'
 
@@ -32,24 +41,58 @@ def require(ok, message):
         raise Held(message)
 
 
+def widgets_selected(env):
+    """The owner's explicit choice for this build. A typo must never quietly leave the widgets out."""
+    value = env.get('MOVO_INCLUDE_WIDGETS')
+    require(value in (None, 'true', 'false'), 'Invalid Home Screen widgets option.')
+    return value == 'true'
+
+
+def ipa_bundles(target, widgets=False):
+    require(target in (COMBINED, PHONE_ONLY), 'Invalid IPA build target.')
+    require(isinstance(widgets, bool), 'Invalid Home Screen widgets option.')
+    return ((APP, WATCH) if target == COMBINED else (APP,)) + ((WIDGET,) if widgets else ())
+
+
+def target_name(bundle):
+    names = {APP: ' (iPhone app)', WATCH: ' (Watch companion)', WIDGET: ' (Home Screen widgets)'}
+    require(bundle in names, 'Unknown signing target.')
+    return bundle + names[bundle]
+
+
+def decode_dict(data, error):
+    try:
+        value = plistlib.loads(data)
+    except (ValueError, TypeError, OverflowError, ExpatError, IndexError):
+        raise Held(error) from None
+    require(isinstance(value, dict), error)
+    return value
+
+
 def run(*command, error, data=None):
     # Never stream tool output or propagate subprocess exceptions (arguments
     # may include passwords). Xcode receives no raw secret environment.
-    result = subprocess.run(command, input=data, capture_output=True)
+    try:
+        result = subprocess.run(command, input=data, capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        raise Held(error + ' Could not run the required tool.') from None
     if result.returncode:
         output = result.stdout + result.stderr
-        if b'MOVOWatch' in output and b'error:' in output:
+        if command[0] == 'xcodebuild' and b'MOVOWatch' in output and b'error:' in output:
             error += ' Check MOVOWatch build settings, watchOS and its profile.'
         raise Held(error)
     return result.stdout
 
 
-def take_secrets(env):
-    values = {k: env.pop(k, '') for k in SECRET_NAMES}
+def take_secrets(env, target=COMBINED, widgets=False):
+    bundles = ipa_bundles(target, widgets)
+    values = {k: env.pop(k, '') for k in [*SECRET_NAMES, PROFILE_KEYS[WIDGET]]}
+    for bundle in PROFILE_KEYS.keys() - set(bundles):
+        values.pop(PROFILE_KEYS[bundle])
     missing = [k for k, value in values.items() if not value.strip()]
     require(not missing, 'Missing GitHub secrets: ' + ', '.join(missing))
     require(re.fullmatch('[A-Z0-9]{10}', values['APPLE_TEAM_ID']), 'Invalid APPLE_TEAM_ID. Use the 10-character developer Team ID.')
-    for key in [CERT, *PROFILE_KEYS.values()]:
+    for key in [CERT, *(PROFILE_KEYS[b] for b in bundles)]:
         try:
             values[key] = base64.b64decode(''.join(values[key].split()), validate=True)
         except ValueError:
@@ -58,11 +101,9 @@ def take_secrets(env):
 
 
 def read_profile(path, bundle):
-    data = run('security', 'cms', '-D', '-i', path, error=bundle + ': invalid signed provisioning profile.')
-    try:
-        return plistlib.loads(data)
-    except ValueError:
-        raise Held(bundle + ': cannot decode provisioning profile.') from None
+    target = target_name(bundle)
+    data = run('security', 'cms', '-D', '-i', path, error=target + ': invalid signed provisioning profile.')
+    return decode_dict(data, target + ': cannot decode provisioning profile plist.')
 
 
 def allows(grant, value):
@@ -75,38 +116,63 @@ def allows(grant, value):
     return type(grant) is type(value) and grant == value
 
 
-def validate_profile(p, bundle, team, fingerprint):
-    label = bundle + ': '
-    require(re.fullmatch(UUID, p.get('UUID', '')), label + 'invalid profile UUID.')
+def validate_profile(p, bundle, team, fingerprint, grouped=False):
+    label = target_name(bundle) + ': '
+    require(isinstance(p, dict), label + 'invalid provisioning profile.')
+    require(isinstance(p.get('UUID'), str) and re.fullmatch(UUID, p['UUID']), label + 'invalid profile UUID.')
     require(p.get('TeamIdentifier') == [team], label + 'profile does not match APPLE_TEAM_ID.')
     expiry = p.get('ExpirationDate')
     require(isinstance(expiry, datetime.datetime) and expiry.replace(tzinfo=datetime.timezone.utc) >
             datetime.datetime.now(datetime.timezone.utc), label + 'expired profile. Recheck Apple provisioning.')
-    ent = p.get('Entitlements', {})
-    require('ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices') and
-            ent.get('get-task-allow') is False and ent.get('beta-reports-active') is True,
-            label + 'use an App Store Connect distribution profile.')
-    require(ent.get('com.apple.developer.team-identifier') == team and
-            ent.get('application-identifier') == team + '.' + bundle, label + 'wrong profile App ID or team.')
-    require(any(hashlib.sha1(der).hexdigest().upper() == fingerprint for der in p.get('DeveloperCertificates', [])),
-            label + 'regenerate profile with the imported distribution certificate.')
+    ent = p.get('Entitlements')
+    require(isinstance(ent, dict), label + 'missing or invalid profile entitlements.')
+    require('ProvisionedDevices' not in p, label + 'profile lists individual devices.')
+    require(not p.get('ProvisionsAllDevices'), label + 'profile allows all devices.')
+    require(ent.get('get-task-allow') is False, label + 'profile get-task-allow must be false.')
+    require(ent.get('beta-reports-active') is True, label + 'profile beta-reports-active must be true.')
+    require(ent.get('com.apple.developer.team-identifier') == team, label + 'profile team-identifier mismatch.')
+    require(ent.get('application-identifier') == team + '.' + bundle, label + 'profile application-identifier mismatch.')
+    certificates = p.get('DeveloperCertificates')
+    require(isinstance(certificates, list) and all(isinstance(der, bytes) and der for der in certificates),
+            label + 'invalid profile certificate list.')
+    require(any(hashlib.sha1(der).hexdigest().upper() == fingerprint for der in certificates),
+            label + 'profile does not include the signing certificate.')
     if bundle == APP:
-        require(allows(ent.get(ATTEST), 'production'), label + 'enable production App Attest and regenerate profile.')
+        require(allows(ent.get(ATTEST), 'production'), label + 'profile does not allow production App Attest.')
+    # Turning the group on in Apple Developer adds it to every later App profile, also for a build without widgets.
+    # That build ignores it. A build with widgets needs exactly this group, and the Watch never uses it.
+    if grouped and bundle != WATCH:
+        require(ent.get(GROUPS) == [GROUP], label + 'profile does not share ' + GROUP
+                + '. Select it under App Groups for this identifier.')
     return p['UUID']
 
 
-def validate_entitlements(signed, profile, bundle, team):
-    label = bundle + ': '
-    require(signed.get('application-identifier') == team + '.' + bundle and
-            signed.get('com.apple.developer.team-identifier') == team, label + 'signed identity mismatch.')
-    require(not signed.get('get-task-allow') and signed.get('beta-reports-active') is True,
-            label + 'invalid App Store entitlements.')
-    for key, value in signed.items():
-        require(allows(profile['Entitlements'].get(key), value), label + 'entitlement outside the selected profile.')
+def validate_entitlements(signed, profile, bundle, team, grouped=False):
+    label = target_name(bundle) + ': '
+    require(signed.get('application-identifier') == team + '.' + bundle, label + 'signed application-identifier mismatch.')
+    require(signed.get('com.apple.developer.team-identifier') == team, label + 'signed team-identifier mismatch.')
+    require(signed.get('get-task-allow', False) is False, label + 'signed get-task-allow must not enable debugging.')
+    # Xcode may leave this out of an extension. It must never turn it off.
+    require(signed.get('beta-reports-active', bundle == WIDGET) is True, label + 'signed beta-reports-active must be true.')
+    if grouped and bundle != WATCH:
+        require(signed.get(GROUPS) == [GROUP], label + 'signed App Group must be exactly ' + GROUP + '.')
+    else:
+        require(GROUPS not in signed, label + 'signed App Group without Home Screen widgets.')
     if bundle == APP:
-        expected = plistlib.loads(Path('ios/App/App/AppAttest.entitlements').read_bytes())
-        require(expected.get(ATTEST) == 'production' and all(signed.get(k) == v for k, v in expected.items()),
-                'Missing or changed production App Attest entitlements.')
+        try:
+            expected = decode_dict(Path('ios/App/App/AppAttest.entitlements').read_bytes(),
+                                   label + 'invalid App Attest source plist.')
+        except OSError:
+            raise Held(label + 'cannot read App Attest source plist.') from None
+        require(expected.get(ATTEST) == 'production', label + 'source must require production App Attest.')
+        require(signed.get(ATTEST) == 'production', label + 'missing or changed signed production App Attest.')
+        require(all(signed.get(k) == v for k, v in expected.items()), label + 'signed App Attest source mismatch.')
+    grants = profile['Entitlements']
+    for index, (key, value) in enumerate(signed.items(), start=1):
+        # Never forward an arbitrary entitlement name (or its value) into a workflow command.
+        name = key if key in PUBLIC_ENTITLEMENTS else '#' + str(index)
+        require(key in grants, label + 'signed entitlement ' + name + ' is not granted by the profile.')
+        require(allows(grants[key], value), label + 'signed entitlement ' + name + ' exceeds the profile grant.')
 
 
 def install_identity(work, values):
@@ -135,26 +201,37 @@ def install_identity(work, values):
     return fingerprint
 
 
-def install(work):
-    values = take_secrets(os.environ)
+def export_options(team, fingerprint, profiles, requested):
+    require(requested in ('true', 'false'), 'Unknown Apple distribution audience.')
+    # Xcode marks the build during export. The next job can only transport the
+    # verified bytes, so setting a tester group at upload time would be too late.
+    options = dict(method='app-store-connect', destination='export', signingStyle='manual',
+                   teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,
+                   manageAppVersionAndBuildNumber=False, uploadSymbols=False)
+    if requested == 'true':
+        options['testFlightInternalTestingOnly'] = True
+    return options
+
+
+def install(work, target=COMBINED, widgets=False):
+    values = take_secrets(os.environ, target, widgets)
     work.mkdir(mode=0o700)
     team = values['APPLE_TEAM_ID']
     fingerprint = install_identity(work, values)
     profiles = {}
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
-    for bundle, key in PROFILE_KEYS.items():
+    for bundle in ipa_bundles(target, widgets):
+        key = PROFILE_KEYS[bundle]
         source = work / (bundle + '.mobileprovision')
         source.write_bytes(values[key])
-        uuid = validate_profile(read_profile(source, bundle), bundle, team, fingerprint)
+        uuid = validate_profile(read_profile(source, bundle), bundle, team, fingerprint, widgets)
         destination = PROFILE_DIR / (uuid + '.mobileprovision')
         require(not destination.exists(), bundle + ': conflicting profile already installed.')
         (work / (uuid + '.installed')).touch()
-        with destination.open('xb') as target:
-            target.write(values[key])
+        with destination.open('xb') as installed:
+            installed.write(values[key])
         profiles[bundle] = uuid
-    options = dict(method='app-store-connect', destination='export', signingStyle='manual',
-                   teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,
-                   manageAppVersionAndBuildNumber=False, uploadSymbols=False)
+    options = export_options(team, fingerprint, profiles, os.environ.get('UPLOAD_REQUESTED', 'false'))
     (work / 'ExportOptions.plist').write_bytes(plistlib.dumps(options))
     return team, fingerprint, profiles
 

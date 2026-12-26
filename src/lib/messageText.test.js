@@ -135,8 +135,8 @@ describe('Apple Wallet payment notifications (online, in-app and tap)', () => {
     expect(wallet('My Travel Visa', '₱150.00 at Jollibee')).toMatchObject({ ok: true, amount: 150, merchant: 'Jollibee', accountHint: 'My Travel Visa' });
   });
 
-  test('without a readable store it is an Apple Pay purchase, never a bank payment', () => {
-    expect(wallet('BDO Visa', '₱320.00')).toMatchObject({ ok: true, type: 'expense', amount: 320, merchant: 'Apple Pay purchase', accountHint: 'BDO' });
+  test('without a readable store it is an Wallet purchase, never a bank payment', () => {
+    expect(wallet('BDO Visa', '₱320.00')).toMatchObject({ ok: true, type: 'expense', amount: 320, merchant: 'Wallet purchase', accountHint: 'BDO' });
   });
 
   test('a refund is income from the store', () => {

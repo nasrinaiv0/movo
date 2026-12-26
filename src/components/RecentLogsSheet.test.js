@@ -33,7 +33,7 @@ test('lists new logs by source, opens on what needs attention, and logs a failed
   expect(el.textContent).toContain('While you were away');
   expect(el.textContent).toContain('3 new · 1 not logged');
   const tabs = [...el.querySelectorAll('[role="tab"]')].map(b => b.textContent);
-  expect(tabs).toEqual(['All4', 'Auto2', 'Apple Pay1', 'Google Pay1', 'Manual1', 'Not logged1']); // empty groups are hidden
+  expect(tabs).toEqual(['All4', 'Auto2', 'Wallet payment1', 'Google Pay1', 'Manual1', 'Not logged1']); // empty groups are hidden
   expect(el.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe('Not logged1');
   expect(el.textContent).toContain('Starbucks');
   expect(el.textContent).toContain('Could not tell which account');
@@ -50,14 +50,14 @@ test('lists new logs by source, opens on what needs attention, and logs a failed
   await act(async () => { [...el.querySelectorAll('button')].find(b => b.textContent === 'Archive').click(); });
   expect(onDismiss).toHaveBeenCalledWith(failed[0]);
 
-  act(() => [...el.querySelectorAll('[role="tab"]')].find(b => b.textContent.startsWith('Apple Pay')).click());
+  act(() => [...el.querySelectorAll('[role="tab"]')].find(b => b.textContent.startsWith('Wallet payment')).click());
   expect(el.textContent).toContain('Jollibee');
   expect(el.textContent).not.toContain('Grab');
   expect(el.textContent).not.toContain('Starbucks');
   act(() => root.unmount());
 });
 
-test('Auto gathers Siri, Apple Pay and bank notification logs and tags each one; manual entries are untagged', () => {
+test('Auto gathers Voice shortcut, Wallet payment and bank notification logs and tags each one; manual entries are untagged', () => {
   expect(['siri_shortcut', 'applepay', 'apple_pay_export', 'bank', 'notification', 'googlepay', 'manual', 'csv_import'].map(isAuto))
     .toEqual([true, true, true, true, true, true, false, false]);
   const mixed = [
@@ -70,14 +70,14 @@ test('Auto gathers Siri, Apple Pay and bank notification logs and tags each one;
   const root = createRoot(el);
   act(() => root.render(<RecentLogsSheet logs={mixed} refDate={now} onOpen={() => {}} onClose={() => {}} />));
   const tabs = [...el.querySelectorAll('[role="tab"]')].map(b => b.textContent);
-  expect(tabs).toEqual(['All4', 'Auto3', 'Apple Pay1', 'Manual1']);
+  expect(tabs).toEqual(['All4', 'Auto3', 'Wallet payment1', 'Manual1']);
   const tagged = () => [...el.querySelectorAll('.tx-row')].filter(r => r.querySelector('.tx-auto-tag')).map(r => r.querySelector('strong').textContent);
   expect(tagged()).toEqual(['Starbucks', 'Jollibee', 'Puregold']);
   expect(el.querySelector('.tx-auto-tag').textContent).toBe('Auto');
   act(() => [...el.querySelectorAll('[role="tab"]')].find(b => b.textContent.startsWith('Auto')).click());
   const rows = [...el.querySelectorAll('.tx-row strong')].map(s => s.textContent);
   expect(rows).toEqual(['Starbucks', 'Jollibee', 'Puregold']);
-  expect(el.textContent).toContain('Siri');
+  expect(el.textContent).toContain('Voice shortcut');
   expect(el.textContent).toContain('Notification');
   act(() => root.unmount());
 });

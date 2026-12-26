@@ -19,6 +19,7 @@ async function fixture(t, overrides = {}) {
     [entries[0]]: 'body{}', [entries[1]]: 'window.testOnly = true;',
     'asset-manifest.json': JSON.stringify({ entrypoints: entries }),
     'index.html': `<script src="/splash.js"></script><script src="/${entries[1]}"></script><link rel="stylesheet" href="/${entries[0]}"><style>body{background:url('/${ART[0]}'),url('/${ART[1]}'),url('/${ART[2]}')}</style>`,
+    'support.html': await fs.readFile(path.resolve(__dirname, '../public/support.html')),
     'splash.js': 'window.splashFixture = true;', 'sw.js': '/* worker fixture */',
   };
   for (const [file, contents] of Object.entries(files)) {
@@ -41,11 +42,26 @@ test('built and hosted manifests match the approved SHA, assets and missing-file
   const { dir, url } = await fixture(t);
   const result = await writeEvidence(dir, COMMIT);
   const verified = await verifyEvidence(url, COMMIT);
-  assert.equal(verified.length, 9);
+  assert.equal(verified.length, 10);
   assert.deepEqual(verified, result.files.map(file => file.path));
   await assert.rejects(verifyEvidence(url, 'b'.repeat(40)), /approved commit/);
   await fs.writeFile(path.join(dir, 'splash.js'), 'changed');
   await assert.rejects(verifyEvidence(url, COMMIT), /splash\.js differs/);
+});
+
+test('support path and alias serve help, and a missing page or app shell fails verification', async t => {
+  const overrides = {};
+  const { dir, url } = await fixture(t, overrides);
+  await writeEvidence(dir, COMMIT);
+  for (const route of ['/support.html','/support']) {
+    const page = await fetch(url + route);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /mailto:support@nasrinai.com/);
+  }
+  overrides['/support.html'] = (_, res) => { res.writeHead(404); res.end(); };
+  await assert.rejects(verifyEvidence(url, COMMIT), /support.html returned HTTP 404/);
+  await fs.copyFile(path.join(dir, 'index.html'), path.join(dir, 'support.html'));
+  await assert.rejects(writeEvidence(dir, COMMIT), /support page and contact link/);
 });
 
 test('verification rejects a successful HTML rewrite for artwork or a missing asset', async t => {
@@ -78,7 +94,7 @@ test('Vercel routes missing files to a real 404 before the owner and CRA shell f
   for (const pathname of ['/owner', '/owner/app-experience']) {
     assert.equal(rewrite(pathname)?.destination, '/index.html', pathname);
   }
-  for (const pathname of ['/friend', '/privacy', '/security', '/terms']) {
+  for (const pathname of ['/friend', '/privacy', '/security', '/terms', '/support']) {
     assert.equal(rewrite(pathname)?.destination, `${pathname}.html`, pathname);
   }
 });
@@ -163,7 +179,7 @@ test('the exact hosted preview uses separate credentials for deployment metadata
     const verified = await verifyVercel(reference, COMMIT, env);
     assert.equal(verified.origin, origin);
     assert.equal(verified.deploymentId, 'dpl_candidate');
-    assert.equal(verified.paths.length, 9);
+    assert.equal(verified.paths.length, 10);
   }
 });
 
@@ -229,7 +245,7 @@ test('binds staged production to its own immutable files and a stable live rollb
   assert.equal(checked.deploymentId, 'dpl_staged');
   assert.equal(checked.rollbackId, 'dpl_previous');
   assert.equal(checked.rollbackSha, 'b'.repeat(40));
-  assert.equal(checked.paths.length, 9);
+  assert.equal(checked.paths.length, 10);
   assert.deepEqual(calls.filter(item => item === 'movo.nasrinai.com'), ['movo.nasrinai.com', 'movo.nasrinai.com']);
   for (const file of checked.paths) assert.ok(calls.includes(file));
   assert.ok(calls.includes('read public manifest'));

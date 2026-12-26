@@ -1,0 +1,24 @@
+/* The menu behind every plain <select> on the web and Android (SelectMenu.js). It grows out of the field it belongs to
+   and leaves faster than it came; no bounce. */
+.movo-app .select-menu-layer { position: fixed; inset: 0; z-index: 1350; touch-action: none; }
+.movo-app .select-menu {
+  position: absolute; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: 6px; border: 0; outline: 0; border-radius: 22px; color: var(--text);
+  background: var(--pop-bg, var(--card)); box-shadow: 0 12px 40px rgba(0, 0, 0, .16);
+  animation: select-menu-in .26s cubic-bezier(.16, 1, .3, 1) both;
+}
+.movo-app .select-menu.closing { animation: select-menu-out .15s ease-in both; pointer-events: none; }
+.movo-app .select-menu-item {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 44px; padding: 8px 12px 8px 8px;
+  border-radius: 16px; font-size: 16px; line-height: 1.3; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+.movo-app .select-menu-item[data-active] { background: rgba(120, 120, 128, .16); }
+.movo-app .select-menu-item[aria-selected="true"] { font-weight: 650; }
+.movo-app .select-menu-item[aria-disabled="true"] { opacity: .4; cursor: default; }
+.movo-app .select-menu-check { display: grid; place-items: center; color: var(--accent-ink, var(--accent)); }
+.movo-app .select-menu-heading { padding: 12px 12px 4px 36px; font-size: 12px; font-weight: 600; color: var(--muted); }
+@keyframes select-menu-in { from { opacity: 0; transform: scale(.72); } }
+@keyframes select-menu-out { to { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .select-menu, .movo-app .select-menu.closing { animation: none; }
+}

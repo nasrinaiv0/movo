@@ -1,3 +1,7 @@
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 const { _test } = require('../../api/log');
 
 describe('background automation API input helpers', () => {
@@ -152,6 +156,13 @@ describe('POST /api/log handler', () => {
   afterEach(() => { jest.restoreAllMocks(); jest.dontMock('@supabase/supabase-js'); });
 
   const register = () => call(load(), { action: 'register', deviceKey: KEY }, 'session');
+  test('a device whose linked session ended cannot post using a retained device key', async () => {
+    tokenRow.session_handle = 'a'.repeat(64);
+    rpcResult = {data:false,error:null};
+    const res = await call(load(), {amount: 100, merchant: 'Synthetic', source: 'applepay'});
+    expect(res.statusCode).toBe(401);
+    expect(calls.map(c=>c.name)).toEqual(['movo_automation_session_active']);
+  });
   test('first registration inserts an active device without replacing another owner', async () => {
     tokenRow = null;
     expect((await register()).statusCode).toBe(200);
@@ -162,7 +173,7 @@ describe('POST /api/log handler', () => {
   test('registration retries change metadata only for the same active device', async () => {
     expect((await register()).statusCode).toBe(200);
     expect(settingsQuery.filters).toEqual({ user_id: 'user-1', active: true, token_hash: expect.stringMatching(/^[a-f0-9]{64}$/) });
-    expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null });
+    expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null, session_handle: 'a'.repeat(64) });
   });
 
   test.each([['revoked', { user_id: 'user-1', active: false }], ['foreign', { user_id: 'user-2', active: true }], ['concurrently claimed', null]])(
@@ -170,7 +181,7 @@ describe('POST /api/log handler', () => {
       tokenRow = row;
       settingsQuery.conflict = true;
       expect((await register()).statusCode).toBe(409);
-      expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null });
+      expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null, session_handle: 'a'.repeat(64) });
       expect(settingsQuery.filters).toMatchObject({ user_id: 'user-1', active: true });
     });
 
@@ -244,12 +255,12 @@ describe('POST /api/log handler', () => {
     expect((await call(load(), { action: 'google_pay', deviceKey: KEY }, 'user-session')).statusCode).toBe(404);
   });
 
-  test('Apple Wallet alerts log online and in-app Apple Pay on the card account, labelled Apple Wallet', async () => {
+  test('Apple Wallet alerts log online and in-app Apple Pay on the card account, labelled Wallet', async () => {
     const handler = load();
     const res = await call(handler, { text: 'BPI Amore Cashback Card\n₱1,250.00 at SM Supermarket', app: 'Wallet', source: 'notification' });
     expect(res.statusCode).toBe(200);
     expect(calls[0].params).toMatchObject({ p_source: 'notification', p_transaction_type: 'expense', p_amount: 1250, p_merchant: 'SM Supermarket', p_account_id: 'acct-bpi' });
-    expect(calls[0].params.p_note).toMatch(/^Logged from Apple Wallet/);
+    expect(calls[0].params.p_note).toMatch(/^Logged from Wallet/);
     const notice = await call(handler, { text: 'BPI Amore Cashback Card\nYour card is ready to use with Apple Pay.', app: 'Wallet', source: 'notification' });
     expect(notice.body).toMatchObject({ ignored: true, reason: 'not_a_transaction' });
     expect(calls).toHaveLength(1);
@@ -269,6 +280,21 @@ describe('POST /api/log handler', () => {
     expect(unclear.body.success).toBe(false);
     expect(unclear.body.notice).toBe(unclear.body.message);
     expect(unclear.body.notice).not.toBe('');
+  });
+
+  test.each([
+    ['wallet_payment', 'applepay', { amount: 80, merchant: 'Cafe', card: 'BPI Visa' }],
+    ['voice_shortcut', 'siri_shortcut', { text: 'I spent 80 pesos on a tricycle using my cash' }],
+  ])('%s and existing shortcuts share the same channel and retry key', async (alias, source, data) => {
+    const handler = load();
+    for (const name of [alias, source]) {
+      const res = await call(handler, { ...data, source: name, reference: 'SAMPLE-123' });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.source).toBe(source);
+    }
+    expect(calls[0].params.p_request_id).toMatch(/^[a-f0-9]{64}$/);
+    expect(calls[1].params.p_request_id).toBe(calls[0].params.p_request_id);
+    expect(calls[0].params.p_note).not.toMatch(/apple|siri/i);
   });
 
   test('unknown sources are stored as generic notifications, never trusted as given', async () => {
@@ -430,7 +456,11 @@ describe('POST /api/log handler', () => {
     const handler = load();
     const res = await call(handler, { amount: '₱99.00', merchant: '', card: 'BPI Visa', source: 'applepay' });
     expect(res.statusCode).toBe(200);
-    expect(calls[0].params.p_merchant).toBe('Apple Pay purchase');
+    expect(calls[0].params.p_merchant).toBe('Wallet purchase');
+    expect(calls[0].params.p_request_id).toBe(_test.idempotencyKey({
+      source: 'applepay', amount: 99, merchant: 'Apple Pay purchase', card: 'BPI Visa',
+      occurredAt: calls[0].params.p_occurred_at,
+    }));
   });
 
   test('an unmatched card name falls back to the device default account', async () => {

@@ -13,7 +13,7 @@ const ITERATIONS = 210000;
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
-const write = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); return true; } catch { return false; } };
+const write = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); window.dispatchEvent(new Event('movo-privacy-change')); return true; } catch { return false; } };
 
 export const lockState = () => { const s = read(); return { enabled: !!s?.hash, biometric: !!s?.bioId, length: s?.len || 6, ownerId: s?.ownerId || null }; };
 export const validPasscode = (pin) => /^\d{4,6}$/.test(String(pin || ''));

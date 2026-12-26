@@ -96,7 +96,7 @@ function buildProviderBody(payload,env=process.env){
   if(payload.imageDataUrl)content.push({type:'image_url',image_url:{url:payload.imageDataUrl,detail:'high'}});
   return {model,messages:[{role:'system',content:INSTRUCTION},{role:'user',content}],
     temperature:0,max_tokens:3000,response_format:{type:'json_object'},
-    provider:{data_collection:'deny'}};
+    provider:{data_collection:'deny',max_price:{prompt:1,completion:3}}};
 }
 function readProviderResponse(result){
   const content=result?.choices?.[0]?.message?.content;

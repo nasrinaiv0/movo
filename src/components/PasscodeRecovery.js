@@ -1,6 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { lockState, setPasscode, validPasscode } from '../lib/appLock';
+import { t as tr } from '../lib/i18n';
+import { celebrateCode, readCodeBoxes } from '../lib/codeSuccess';
+import CodeField from './CodeField';
 
 /**
  * Device App Lock recovery, NOT a Supabase account-password reset.
@@ -19,6 +22,7 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
   const [busy, setBusy] = useState(false);
   const [lastSent, setLastSent] = useState(0);
   const verified = useRef(false);
+  const boxesRef = useRef(null);
 
   const eligible = Boolean(originalOwner.current);
   const validEmail = email.trim().toLowerCase();
@@ -26,11 +30,11 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
     event.preventDefault();
     if (busy || !eligible || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(validEmail)) return;
     if (accountEmail && accountEmail.toLowerCase() !== validEmail) {
-      setError('Use the email address linked to this MOVO account.');
+      setError(tr('Use the email address linked to this MOVO account.'));
       return;
     }
     if (lastSent && Date.now() - lastSent < 60000) {
-      setError('A code was recently requested. Please check your email before requesting another.');
+      setError(tr('A code was recently requested. Please check your email before requesting another.'));
       return;
     }
     setBusy(true); setError('');
@@ -43,7 +47,7 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
       setLastSent(Date.now());
       setStep('verify');
     } catch {
-      setError('Could not send a verification code. Check your connection and try again.');
+      setError(tr('Could not send a verification code. Check your connection and try again.'));
     } finally { setBusy(false); }
   };
 
@@ -51,6 +55,7 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
     event.preventDefault();
     if (busy || !/^\d{6,8}$/.test(code)) return;
     setBusy(true); setError('');
+    const boxes = readCodeBoxes(boxesRef.current);
     try {
       const { data, error: otpError } = await supabase.auth.verifyOtp({
         email: validEmail, token: code, type: 'email',
@@ -65,18 +70,19 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
       }
       verified.current = true;
       setCode(''); setStep('new');
+      celebrateCode(boxes);
     } catch {
       verified.current = false;
       setCode('');
-      setError('The code could not be verified for this MOVO account. Check the code and try again.');
+      setError(tr('The code could not be verified for this MOVO account. Check the code and try again.'));
     } finally { setBusy(false); }
   };
 
   const save = async event => {
     event.preventDefault();
     if (busy || !verified.current) return;
-    if (!validPasscode(pin)) { setError('Enter a 4–6 digit passcode.'); return; }
-    if (pin !== confirmPin) { setError('The new passcodes do not match.'); return; }
+    if (!validPasscode(pin)) { setError(tr('Enter a 4–6 digit passcode.')); return; }
+    if (pin !== confirmPin) { setError(tr('The new passcodes do not match.')); return; }
     setBusy(true); setError('');
     try {
       const success = await setPasscode(pin, originalOwner.current);
@@ -85,65 +91,64 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
       setPin(''); setConfirmPin('');
       onRecovered();
     } catch {
-      setError('The new passcode could not be saved on this device. Please try again.');
+      setError(tr('The new passcode could not be saved on this device. Please try again.'));
     } finally { setBusy(false); }
   };
 
   return (
-    <div className="lock-recovery" role="group" aria-label="Recover MOVO passcode">
-      <h2>Reset your passcode</h2>
+    <div className="lock-recovery" role="group" aria-label={tr('Recover MOVO passcode')}>
+      <h2>{tr('Reset your passcode')}</h2>
       <p className="lock-recovery-caption">
-        Verify the email on your MOVO account before choosing a new device passcode.
+        {tr('Verify the email on your MOVO account before choosing a new device passcode.')}
       </p>
       {!eligible ? (
         <p role="alert" className="lock-error">
-          Email verification is available for an account-linked lock. Sign in to the linked account or reset this device's local data.
+          {tr("Email verification is available for an account-linked lock. Sign in to the linked account or reset this device's local data.")}
         </p>
       ) : step === 'email' ? (
         <form onSubmit={send} className="lock-recovery-form">
-          <label htmlFor="movo-recovery-email">Account email</label>
+          <label htmlFor="movo-recovery-email">{tr('Account email')}</label>
           <input id="movo-recovery-email" type="email" required autoComplete="email"
             value={email} disabled={busy || !!accountEmail} onChange={e => setEmail(e.target.value)} />
           <button className="primary-button" type="submit" disabled={busy || !email.trim()}>
-            {busy ? 'Sending…' : 'Send verification code'}
+            {busy ? tr('Sending…') : tr('Send verification code')}
           </button>
-          <p className="lock-recovery-hint">A code will be sent to your registered email. Do not share it.</p>
+          <p className="lock-recovery-hint">{tr('A code will be sent to your registered email. Do not share it.')}</p>
         </form>
       ) : step === 'verify' ? (
         <form onSubmit={checkCode} className="lock-recovery-form">
-          <p className="lock-recovery-caption">Enter the one-time code sent to {validEmail}.</p>
-          <label htmlFor="movo-recovery-otp">Verification code</label>
-          <input id="movo-recovery-otp" type="text" required inputMode="numeric"
-            pattern="[0-9]{6,8}" maxLength={8} autoComplete="one-time-code"
-            value={code} disabled={busy} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} />
+          <p className="lock-recovery-caption">{tr('Enter the one-time code sent to {email}.', { email: validEmail })}</p>
+          <label htmlFor="movo-recovery-otp">{tr('Verification code')}</label>
+          <CodeField ref={boxesRef} id="movo-recovery-otp" required pattern="[0-9]{6,8}" maxLength={8}
+            value={code} disabled={busy} checking={busy} invalid={!!error} onChange={digits => { setCode(digits); setError(''); }} />
           <button className="primary-button" type="submit" disabled={busy || !/^\d{6,8}$/.test(code)}>
-            {busy ? 'Verifying…' : 'Verify code'}
+            {busy ? tr('Verifying…') : tr('Verify code')}
           </button>
           <button className="link-button" type="button" disabled={busy}
-            onClick={() => { setStep('email'); setCode(''); setError(''); }}>Request a new code</button>
+            onClick={() => { setStep('email'); setCode(''); setError(''); }}>{tr('Request a new code')}</button>
         </form>
       ) : (
         <form onSubmit={save} className="lock-recovery-form">
-          <p className="lock-recovery-caption">Email verified. Choose a new 4–6 digit passcode.</p>
-          <label htmlFor="movo-recovery-pin">New passcode</label>
+          <p className="lock-recovery-caption">{tr('Email verified. Choose a new 4–6 digit passcode.')}</p>
+          <label htmlFor="movo-recovery-pin">{tr('New passcode')}</label>
           <input id="movo-recovery-pin" type="password" inputMode="numeric" autoComplete="new-password"
             pattern="[0-9]{4,6}" maxLength={6} required value={pin}
             onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} />
-          <label htmlFor="movo-recovery-confirm">Confirm new passcode</label>
+          <label htmlFor="movo-recovery-confirm">{tr('Confirm new passcode')}</label>
           <input id="movo-recovery-confirm" type="password" inputMode="numeric" autoComplete="new-password"
             pattern="[0-9]{4,6}" maxLength={6} required value={confirmPin}
             onChange={e => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           <button className="primary-button" type="submit" disabled={busy || !pin || !confirmPin}>
-            {busy ? 'Saving…' : 'Set new passcode'}
+            {busy ? tr('Saving…') : tr('Set new passcode')}
           </button>
         </form>
       )}
       {error && <p className="lock-error" role="alert">{error}</p>}
       <button className="link-button" type="button" disabled={busy} onClick={() => { verified.current = false; onCancel(); }}>
-        Back to passcode
+        {tr('Back to passcode')}
       </button>
       {!eligible && <button className="link-button" type="button" onClick={onResetDevice}>
-        Reset this device instead (deletes local data)
+        {tr('Reset this device instead (deletes local data)')}
       </button>}
     </div>
   );

@@ -30,7 +30,12 @@ test('rejects spoofed, ambiguous or oversized native deep links', () => {
 });
 
 test('wearable links request a blank phone form and reject injected parameters', () => {
-  expect(readAppUrl('movo://wear-log')).toEqual({ kind: 'wear' });
+  expect(readAppUrl('movo://wear-log')).toEqual({ kind: 'wear', action: 'quickLog' });
+  for (const action of ['income', 'bills', 'ask']) {
+    expect(readAppUrl(`movo://wear-log/${action}`)).toEqual({ kind: 'wear', action });
+    for (const extra of ['/', '?amount=12', '#x', '/more', 's']) expect(readAppUrl(`movo://wear-log/${action}${extra}`)).toBeNull();
+    expect(readAppUrl(`movo-authcheck://wear-log/${action}`)).toBeNull();
+  }
   expect(readAppUrl('movo://wear-log?amount=12')).toBeNull();
   expect(readAppUrl('movo://wear-log#secret')).toBeNull();
   expect(readAppUrl('movo://wear-log/?x=1')).toBeNull();

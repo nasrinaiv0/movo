@@ -15,11 +15,11 @@
 .movo-app.has-scenery .home-header:not(.home-hero-ink,.has-galaxy) .home-greeting small {
   color: var(--text);
 }
-.movo-app.has-scenery .home-header:not(.home-hero-ink,.has-galaxy) .home-utility-pill button.home-header-action > .movo-icon {
-  color: color-mix(in srgb, var(--accent-ink) 38%, var(--text)) !important;
-}
 .movo-app .screen .balance-card.notched .balance-label .plain-icon {
   min-width: 44px;
   min-height: 44px;
   margin-block: -5px;
 }
+
+.home-activity.secondary-button { display:flex; align-items:center; flex-wrap:wrap; gap:9px; padding:10px 14px; justify-content:flex-start; min-height:46px; width:100%; font-size:.9rem; }
+.home-activity span { margin-inline-start:auto; font-variant-numeric:tabular-nums; }

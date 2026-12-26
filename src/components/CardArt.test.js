@@ -1,6 +1,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import CardArt from './CardArt';
+import CardArt, { StickerArt } from './CardArt';
+import { THEMES } from '../lib/stickers';
+import { CARD_ART_THEMES } from '../lib/cardArt';
+import { PlanProvider } from '../lib/PlanContext';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -64,4 +67,101 @@ test('without a plan, cards are landscape, but the Portrait format sample still 
   const sample = render(<CardArt a={a} show orientation="portrait" formatSample />);
   expect(sample.el.querySelector('.credit-card').className).toContain('orientation-portrait');
   act(() => sample.root.unmount());
+});
+
+describe('the iPhone build, where bank logos and packaged pictures are withheld', () => {
+  const saved = process.env.REACT_APP_ASSET_POLICY;
+  beforeEach(() => { process.env.REACT_APP_ASSET_POLICY = 'original-only'; });
+  afterEach(() => { if (saved === undefined) delete process.env.REACT_APP_ASSET_POLICY; else process.env.REACT_APP_ASSET_POLICY = saved; });
+  const bank = name => ({ id: name, name, institution_name: name, account_type: 'bank', balance: 1, currency: 'PHP' });
+
+  test('each known bank shows its Google icon, and keeps its own drawn card colours when that icon cannot load', () => {
+    const tints = ['BPI', 'Security Bank', 'GoTyme Bank'].map(name => {
+      const { el, root } = render(<CardArt a={bank(name)} show />);
+      const card = el.querySelector('.credit-card');
+      expect(card.className).not.toContain('ccx-movo');
+      expect(el.querySelector('.ccx-name').textContent).toBe(name);
+      const logo = el.querySelector('.ccx-logo img');
+      expect(logo.src).toMatch(/^https:\/\/www\.google\.com\/s2\/favicons\?/);
+      act(() => logo.dispatchEvent(new Event('error', { bubbles: true })));
+      expect(el.querySelector('img')).toBeNull();
+      expect(el.querySelector('.ccx-logo svg.movo-mark')).not.toBeNull();
+      expect(card.className).not.toContain('ccx-movo');
+      const tint = card.style.getPropertyValue('--card-tint');
+      act(() => root.unmount());
+      return tint;
+    });
+    expect(new Set(tints).size).toBe(3);
+  });
+
+  test('unknown names stay MOVO green and a merchant colour scheme is not copied', () => {
+    for (const name of ['Tiny Rural Bank', '7-Eleven']) {
+      const { el, root } = render(<CardArt a={bank(name)} show />);
+      expect(el.querySelector('.credit-card').className).toContain('movo-green');
+      act(() => root.unmount());
+    }
+  });
+
+  test("MOVO's drawn styles look as they do on the web; a packaged picture stays replaced", () => {
+    const drawn = render(<CardArt a={bank('BPI')} show styleId={THEMES[0].id} />);
+    expect(drawn.el.querySelector('svg.sticker-art')).not.toBeNull();
+    act(() => drawn.root.unmount());
+    const picture = render(<StickerArt theme={{ id: 'wp-x', wallpaper: true, ink: 'light', src: '/wallpapers/img/x.webp' }} />);
+    expect(picture.el.querySelector('.sticker-art').getAttribute('src')).toMatch(/^data:image\/svg/);
+    act(() => picture.root.unmount());
+  });
+
+  test("MOVO's own pictures are drawn as they are", () => {
+    const picture = CARD_ART_THEMES.find(theme => theme.genre === 'Scenery');
+    const { el, root } = render(<CardArt a={bank('BPI')} show styleId={picture.id} />);
+    expect(el.querySelector('img.sticker-art').getAttribute('src')).toBe(picture.src);
+    act(() => root.unmount());
+  });
+
+  test('a card shows its network by the icon Google serves, and by its short name when that is missing or unclear', () => {
+    const net = network => { const view = render(<CardArt a={bank('BPI')} show cardNetwork={network} />); return { ...view, mark: view.el.querySelector('.ccx-net') }; };
+    for (const [network, name, domain] of [['mastercard', 'Mastercard', 'mastercard.com'], ['jcb', 'JCB', 'jcb-global.com']]) {
+      const { mark, root } = net(network);
+      expect(mark.getAttribute('aria-label')).toBe(name);
+      expect(mark.className).toBe(`ccx-net ccx-net-icon icon-${network}`);
+      const address = new URL(mark.querySelector('img').src);
+      expect([address.origin + address.pathname, address.searchParams.get('domain')]).toEqual(['https://www.google.com/s2/favicons', domain]);
+      act(() => mark.querySelector('img').dispatchEvent(new Event('error', { bubbles: true })));
+      expect(mark.querySelector('img, svg, i')).toBeNull(); // no drawn copy of the mark
+      expect(mark.textContent).toBe(name);
+      expect(mark.className).toBe('ccx-net ccx-net-name');
+      act(() => root.unmount());
+    }
+    const visa = net('visa');
+    expect([visa.mark.querySelector('img'), visa.mark.textContent, visa.mark.getAttribute('aria-label'), visa.mark.className]).toEqual([null, 'VISA', 'Visa', 'ccx-net net-visa']);
+    act(() => visa.root.unmount());
+    for (const [network, name, word] of [['amex', 'American Express', 'Amex'], ['unionpay', 'UnionPay', 'UnionPay'], ['discover', 'Discover', 'Discover']]) {
+      const { mark, root } = net(network);
+      expect([mark.querySelector('img'), mark.textContent, mark.getAttribute('aria-label')]).toEqual([null, word, name]);
+      act(() => root.unmount());
+    }
+  });
+});
+
+describe('MOVO Premium pictures need Pro', () => {
+  const premium = CARD_ART_THEMES.find(theme => theme.premium);
+  const a = { id: 'b', name: 'BPI', institution_name: 'BPI', account_type: 'bank', balance: 1, currency: 'PHP' };
+  const art = (tier, props = {}) => {
+    const { el, root } = render(<PlanProvider entitlement={{ tier, active: true, expiresAt: '2099-01-01T00:00:00Z' }}><CardArt a={a} show styleId={premium.id} {...props} /></PlanProvider>);
+    const src = el.querySelector('img.sticker-art')?.getAttribute('src') || '';
+    act(() => root.unmount());
+    return src;
+  };
+  test('a card shows one only on Pro and above; a locked tile still previews it', () => {
+    expect(art('free')).toBe('');
+    expect(art('pro')).toBe(premium.src);
+    expect(art('pro_plus')).toBe(premium.src);
+    expect(art('free', { styleSample: true, compact: true })).toBe(premium.thumb);
+  });
+  test('on the free plan a full-size card shows the full picture, and Live stands still', () => {
+    const [picture, live] = ['Scenery', 'Live'].map(genre => CARD_ART_THEMES.find(theme => theme.genre === genre));
+    expect(art('free', { styleId: picture.id })).toBe(picture.src);
+    expect(art('free', { styleId: live.id })).toBe(live.src);
+    expect(art('free', { styleId: picture.id, compact: true })).toBe(picture.thumb);
+  });
 });

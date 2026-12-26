@@ -1,6 +1,6 @@
 import { t, setLanguage, loadLanguage, LANGUAGES, detectLanguage, langInfo } from './i18n';
 import { regionalLocale } from './regions';
-const { build, validateExtraLocale } = require('../../scripts/i18n-build');
+const { build, loadCatalog, validateExtraLocale } = require('../../scripts/i18n-build');
 const { extract } = require('../../scripts/i18n-extract');
 
 test('every interface string has all 11 translations with matching placeholders', () => {
@@ -8,6 +8,16 @@ test('every interface string has all 11 translations with matching placeholders'
   expect(problems).toEqual([]);
   const missing = extract().filter(k => !keys.has(k));
   expect(missing).toEqual([]);
+});
+
+test('screen text is not left in English in every language', () => {
+  // Brand names, store programmes, platforms and example commands people type in English.
+  const english = new Set(['•••• {last4}', 'Ayala Malls', 'Landers', 'Mercury Drug Suki', 'Robinsons Rewards', 'SM Advantage', 'Watsons Club',
+    'Salary 50000', 'Spent 250 on Grab', 'Grab 250', 'Mac', 'Windows', 'Android', 'App Store', 'Google Play', 'Instagram', 'Threads', 'X / Twitter']);
+  const shown = new Set(extract());
+  const left = loadCatalog().map(({ row }) => row)
+    .filter(row => shown.has(row[0]) && !english.has(row[0]) && row.slice(1).every(value => value === row[0]));
+  expect(left.map(row => row[0])).toEqual([]);
 });
 
 test('loads a language, translates with placeholders, falls back to English and sets direction', async () => {

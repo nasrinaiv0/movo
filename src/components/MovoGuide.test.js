@@ -310,3 +310,15 @@ test('an early chapter choice survives an empty media timeline and metadata load
   expect(video.currentTime).toBe(chapters[1].start);
   expect(find('.film-chapters select').value).toBe('1');
 });
+test.each(['iPhone Shortcuts', 'Google Pay on Android'])('opens %s at the right illustrated chapter, including offline', title => {
+  act(() => root.render(<MovoGuide key={title} onDone={onDone} initialChapter={title} />));
+  video = find('video');
+  const chapter = chapters.find(item => item.title === title);
+  expect(find('.film-chapters select').selectedIndex).toBe(chapters.indexOf(chapter));
+  event('loadedmetadata');
+  expect(video.currentTime).toBe(chapter.start);
+  event('error');
+  expect(find('.movo-film').dataset.mode).toBe('offline');
+  expect(find('#film-steps').textContent).toContain(chapter.steps[0].text);
+  expect(onDone).not.toHaveBeenCalled();
+});

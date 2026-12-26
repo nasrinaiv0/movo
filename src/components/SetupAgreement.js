@@ -4,9 +4,8 @@ import { MovoMark } from './MovoLogo';
 import { t as tr } from '../lib/i18n';
 
 /*
- * The last setup step (owner, 2026-11-11): after the MOVO guide, the walkthrough and signing in (or choosing this
- * device only), the person reads these points and accepts the Terms of Service and Privacy Policy. Until then the
- * dashboard and the bottom navigation stay closed; reading either document returns here.
+ * Once a guest or signed-in account is known, ask for this profile's agreement before
+ * plans and the dashboard. Reading either document returns here without accepting it.
  */
 export const AGREEMENT_POINTS = [
   { icon: 'bank', text: 'MOVO records the money you enter. It never connects to your bank, moves money or controls your cards.' },
@@ -45,7 +44,7 @@ export default function SetupAgreement({ onAccept, onOpenLegal, onDeleteAccount 
 
   return <div className="setup-agreement" role="presentation">
     <section ref={dialogRef} className="setup-agreement-card" role="dialog" aria-modal="true" aria-labelledby="setup-agreement-title" aria-describedby="setup-agreement-text">
-      <span className="setup-agreement-mark" aria-hidden="true"><MovoMark size={40} /></span>
+      <span className="setup-agreement-mark" aria-hidden="true"><MovoMark size={120} /></span>
       <h2 ref={titleRef} id="setup-agreement-title" tabIndex={-1}>{tr('Before you start')}</h2>
       <p id="setup-agreement-text">{tr('Please read and accept to open MOVO.')}</p>
       <ul className="setup-agreement-points">

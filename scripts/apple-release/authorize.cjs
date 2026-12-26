@@ -1,31 +1,29 @@
 'use strict';
 const fs = require('node:fs');
+const { combined, phoneOnly } = require('./targets.cjs');
 
-async function authorize(env, request=fetch) {
-  const name='apple-testflight';
-  const run=env.GITHUB_RUN_ID;
-  if (!/^[1-9][0-9]*$/.test(run) || !/^[1-9][0-9]*$/.test(env.OWNER_ID) ||
-      env.GITHUB_RUN_ATTEMPT !== '1' || env.GITHUB_REF !== 'refs/heads/main' ||
-      env.GITHUB_REPOSITORY !== 'nasrinaiv0/movo' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch') return false;
-  async function read(path) {
-    const r=await request('https://api.github.com/repos/nasrinaiv0/movo/'+path,{
-      headers:{Authorization:'Bearer '+env.MOVO_GITHUB_RELEASE_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)});
-    if (!r.ok) throw Error('Approval unavailable');
-    return r.json();
-  }
-  const policy=await read('environments/'+name);
-  const branches=await read('environments/'+name+'/deployment-branch-policies');
-  const approvals=await read('actions/runs/'+run+'/approvals');
-  return policy.can_admins_bypass===false && policy.deployment_branch_policy?.custom_branch_policies===true &&
-    policy.deployment_branch_policy.protected_branches===false && branches.total_count===1 &&
-    branches.branch_policies.length===1 && branches.branch_policies[0].name==='main' && branches.branch_policies[0].type==='branch' &&
-    policy.protection_rules.some(r=>r.type==='required_reviewers' &&
-      r.reviewers.some(u=>u.type==='User' && String(u.reviewer.id)===env.OWNER_ID)) &&
-    approvals.some(a=>a.state==='approved' && String(a.user.id)===env.OWNER_ID &&
-      a.environments.some(e=>e.name===name && e.id===policy.id));
+// GitHub supplies GITHUB_ACTOR_ID. An environment variable alone cannot request an upload.
+// The delivery step runs preflight --recheck for current main, CI and environment protections.
+function authorize(env) {
+  return env.UPLOAD_SELECTED === 'true' && env.ENABLED === 'true' &&
+    [combined, phoneOnly].includes(env.MOVO_BUILD_TARGET) && env.MOVO_REUSE_ONLY === 'false' &&
+    /^[1-9][0-9]*$/.test(env.GITHUB_RUN_ID) && env.GITHUB_RUN_ATTEMPT === '1' &&
+    env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_REPOSITORY === 'nasrinaiv0/movo' &&
+    env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
+    /^[1-9][0-9]*$/.test(env.OWNER_ID) && env.GITHUB_ACTOR_ID === env.OWNER_ID;
 }
-if (require.main===module) authorize(process.env).then(ok=>{
-  if (!ok) throw Error();
-  fs.appendFileSync(process.env.GITHUB_OUTPUT,'authorized='+process.env.GITHUB_RUN_ID+'\n');
-}).catch(()=>{console.error('TestFlight held. Confirm environment policy and owner approval for this run.');process.exitCode=1;});
-module.exports={authorize};
+
+function checkUpload(env) {
+  if (![combined, phoneOnly].includes(env.MOVO_BUILD_TARGET) || env.MOVO_REUSE_ONLY !== 'false')
+    throw Error('For internal TestFlight, choose an iPhone target and uncheck Reuse existing signing only.');
+  if (env.ENABLED !== 'true')
+    throw Error('Set MOVO_TESTFLIGHT_ENABLED to true in apple-app-store-release or uncheck Upload to App Store Connect.');
+  if (!authorize(env))
+    throw Error('Upload held. Check MOVO_TESTFLIGHT_OWNER_ID and start a new workflow on main as that owner with Upload to App Store Connect selected.');
+}
+
+if (require.main === module) {
+  checkUpload(process.env);
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, 'authorized=' + process.env.GITHUB_RUN_ID + '\n');
+}
+module.exports = { authorize, checkUpload };

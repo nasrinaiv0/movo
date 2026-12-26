@@ -165,7 +165,10 @@ export function glideDockPill(pill, to) {
   const from = Number.parseInt(pill.dataset.glideAt ?? pill.style.getPropertyValue('--idx'), 10);
   pill.dataset.glideAt = String(to);
   pill.style.setProperty('--idx', String(to));
-  if (pill.classList.contains('hidden')) return;
+  if (pill._movoLens) { pill._movoLens.select(to); return; } // the glass engine draws the selection (glass/dockLens.js)
+  // The release has already re-anchored the lens. Reading computed width
+  // now would force layout of the entire newly mounted page before paint.
+  if (from === to || pill.classList.contains('hidden') || !glideAllowed()) return;
   // The bar's highlight slides by whole widths (`translateX(calc(var(--idx) * ±100%))`).
   const rtl = typeof getComputedStyle === 'function' && getComputedStyle(pill).direction === 'rtl';
   // The used width, unrounded (the slide is a percentage of it), so the stretch pivots exactly on the tab's edge.
@@ -217,6 +220,12 @@ export function holdDockPill(pill, items, x) {
   pill._movoGlide = null;
   clearSettle(pill);
   stopCore(pill);
+  if (pill._movoLens) {
+    pill._movoHold = { at, centres, width };
+    pill.classList.remove('hidden');
+    pill._movoLens.hold(dockIndexAt(centres, x), x);
+    return true;
+  }
   if (!pill.classList.contains('is-gliding')) pill.style.setProperty('--glide-rest', style.backgroundColor || 'transparent');
   pill._movoHold = { at, centres, width, rtl: style.direction === 'rtl' };
   pill.style.transformOrigin = centreOrigin(at, width, pill._movoHold.rtl);
@@ -229,9 +238,13 @@ export function holdDockPill(pill, items, x) {
 /** Moves the held drop under the finger. Returns the index of the tab now under it, or -1 when nothing is held. */
 export function trackDockPill(pill, x) {
   const hold = pill?._movoHold;
-  if (!hold) return -1;
-  pill.classList.add('is-tracking');
-  pill.style.translate = `${holdOffset(hold.centres, hold.at, x)}px 0`;
+  if (!hold || !Number.isFinite(x)) return -1;
+  if (pill._movoLens) { pill._movoLens.move(x); return dockIndexAt(hold.centres, x); }
+  if (hold.lastX === undefined) pill.classList.add('is-tracking');
+  if (hold.lastX !== x) {
+    hold.lastX = x;
+    pill.style.translate = `${holdOffset(hold.centres, hold.at, x)}px 0`;
+  }
   return dockIndexAt(hold.centres, x);
 }
 
@@ -244,6 +257,12 @@ export function releaseDockPill(pill, to) {
   if (!hold) return;
   pill._movoHold = null;
   const target = Number.isInteger(to) && to >= 0 && to < hold.centres.length ? to : hold.at;
+  if (pill._movoLens) {
+    pill.dataset.glideAt = String(target);
+    pill.style.setProperty('--idx', String(target));
+    pill._movoLens.release(target);
+    return;
+  }
   const shown = hold.centres[hold.at] + (parseFloat(getComputedStyle(pill).translate) || 0);
   // Re-anchor on the destination without a visible jump: the slide (`--idx`), the pivot and the remaining offset
   // change together, with transitions off for that one frame.

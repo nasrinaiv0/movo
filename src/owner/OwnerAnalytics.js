@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PLAN_LABELS } from '../lib/planAccess';
+import { usePillGlide } from '../lib/pillGlide';
 
 /*
  * Owner analytics from the aggregate-only `movo_owner_kpis` function (counts, never amounts or customer rows).
@@ -59,6 +60,7 @@ function barPath(x, y, w, h, base) {
 
 export function ActivityChart({ daily }) {
   const [series, setSeries] = useState('transactions');
+  const seriesRow = usePillGlide(series);
   const [cursor, setCursor] = useState(0);
   const [hover, setHover] = useState(-1);
   const [table, setTable] = useState(false);
@@ -76,7 +78,7 @@ export function ActivityChart({ daily }) {
   return <section className="occ-card occ-activity" aria-label="Activity, last 30 days">
     <div className="occ-heading"><div><h3>Activity · last 30 days</h3><p>Daily {unit} (UTC days)</p></div>
       <button type="button" className="occ-small-button" onClick={() => setTable(t => !t)} aria-pressed={table}>{table ? 'Show chart' : 'Show table'}</button></div>
-    <div className="occ-segmented" role="group" aria-label="Measure">
+    <div className="occ-segmented" ref={seriesRow} role="group" aria-label="Measure">
       {SERIES.map(([id, label]) => <button type="button" key={id} aria-pressed={series === id} className={series === id ? 'selected' : ''} onClick={() => { setSeries(id); setHover(-1); }}>{label}</button>)}
     </div>
     <div className="occ-trend-summary"><strong>{total === null ? num(Math.max(...values)) : num(total)}</strong>
@@ -138,7 +140,7 @@ export function PlanMix({ plans, trials }) {
 
 const CHANNEL_LABEL = {
   manual: 'Typed in MOVO', csv_import: 'File import', notification: 'Bank & e-wallet alerts', bank: 'Bank alerts',
-  ewallet: 'E-wallet alerts', applepay: 'Apple Pay', googlepay: 'Google Pay', apple_pay_export: 'Apple Pay export',
+  ewallet: 'E-wallet alerts', applepay: 'Wallet payment', googlepay: 'Google Pay', apple_pay_export: 'Wallet payment export',
   bank_sync: 'Bank sync', other: 'Other',
 };
 export function CaptureChannels({ sources, activity }) {

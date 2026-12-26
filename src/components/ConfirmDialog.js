@@ -4,6 +4,7 @@ import Icon from './Icon';
 import { t as tr } from '../lib/i18n';
 import { pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
+import useNativePanelGlass from './useNativePanelGlass';
 
 /*
  * One confirmation system for MOVO (owner spec 2026-11-09): log out and every destructive action ask first, in the
@@ -85,7 +86,7 @@ export function useConfirmController() {
     current.resolve(result);
   }, []);
   const element = request ? <ConfirmDialog key={request.key} options={request.options} onFinish={finish} /> : null;
-  return { confirm, element };
+  return { confirm, cancel:finish, element };
 }
 
 export function ConfirmProvider({ value, children }) {
@@ -108,6 +109,8 @@ export function ConfirmDialog({ options, onFinish }) {
   const [typed, setTyped] = useState('');
   const [closing, setClosing] = useState(false);
   const dialogRef = useRef(null);
+  const backdropRef = useRef(null);
+  const capturing = useNativePanelGlass({ panelRef: dialogRef, backdropRef, closing });
   const cancelRef = useRef(null);
   // Refs, not state, so two taps in a row (or Cancel then Delete during the closing animation) can never both act.
   const runningRef = useRef(false);
@@ -177,10 +180,10 @@ export function ConfirmDialog({ options, onFinish }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [cancel]);
 
-  const body = <div className={`confirm-layer${closing ? ' closing' : ''}`}>
+  const body = <div className={`confirm-layer${closing ? ' closing' : ''}`} data-glass-capture={capturing ? '' : undefined}>
     {/* A tap outside only cancels; it can never confirm. Ignored while the action runs. */}
-    <div className="confirm-backdrop" aria-hidden="true" onClick={cancel} />
-    <section ref={dialogRef} className={`confirm-dialog${danger ? ' is-danger' : ''}`} role="alertdialog" aria-modal="true"
+    <div ref={backdropRef} className="confirm-backdrop" aria-hidden="true" data-lg-ignore="" onClick={cancel} />
+    <section ref={dialogRef} className={`confirm-dialog${danger ? ' is-danger' : ''}${closing ? ' closing' : ''}`} role="alertdialog" aria-modal="true"
       aria-labelledby={titleId} aria-describedby={bodyId} tabIndex={-1}>
       <span className="confirm-icon" aria-hidden="true"><Icon name={icon || (danger ? 'trash' : 'info')} size={20} /></span>
       <h2 id={titleId} className="confirm-title">{title}</h2>

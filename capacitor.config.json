@@ -5,7 +5,6 @@
   "loggingBehavior": "none",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#faf9f6",
     "limitsNavigationsToAppBoundDomains": false,
     "preferredContentMode": "mobile"
   },

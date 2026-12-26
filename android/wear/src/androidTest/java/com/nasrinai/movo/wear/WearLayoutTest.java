@@ -28,12 +28,16 @@ import static org.junit.Assert.*;
 /** Runs on real Wear emulator surfaces; no paired phone, credentials or financial fixtures. */
 @RunWith(AndroidJUnit4.class)
 public final class WearLayoutTest {
-    private Button button(View view) {
-        if (view instanceof Button && "Quick Log on phone".contentEquals(((Button) view).getText())) return (Button) view;
+    private static final String[] MORE = { "Add income", "Upcoming bills", "Ask NasrinAI" };
+
+    private Button button(View view) { return button(view, "Quick Log on phone"); }
+
+    private Button button(View view, String text) {
+        if (view instanceof Button && text.contentEquals(((Button) view).getText())) return (Button) view;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                Button found = button(group.getChildAt(i));
+                Button found = button(group.getChildAt(i), text);
                 if (found != null) return found;
             }
         }
@@ -43,13 +47,15 @@ public final class WearLayoutTest {
     // Espresso scrollTo aligns the descendant edge, which can land inside the
     // round display's clipped padding. Center the actual view in its ScrollView
     // viewport and keep the independent full-visibility and corner assertions.
-    private void centerAction(ActivityScenario<WearActivity> scenario) {
+    private void centerAction(ActivityScenario<WearActivity> scenario) { centerAction(scenario, "Quick Log on phone"); }
+
+    private void centerAction(ActivityScenario<WearActivity> scenario, String text) {
         scenario.onActivity(activity -> {
-            Button action = button(activity.getWindow().getDecorView());
+            Button action = button(activity.getWindow().getDecorView(), text);
             assertNotNull(action);
             android.view.ViewParent parent = action.getParent();
             while (parent != null && !(parent instanceof ScrollView)) parent = parent.getParent();
-            assertTrue("Quick Log must be inside its scrollable viewport", parent instanceof ScrollView);
+            assertTrue(text + " must be inside its scrollable viewport", parent instanceof ScrollView);
             ScrollView viewport = (ScrollView) parent;
             Rect target = new Rect(0, 0, action.getWidth(), action.getHeight());
             viewport.offsetDescendantRectToMyCoords(action, target);
@@ -163,6 +169,30 @@ public final class WearLayoutTest {
         catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
     }
 
+    private void assertReachable(WearActivity activity, Button action) {
+        Rect visible = new Rect();
+        assertTrue(action.getGlobalVisibleRect(visible));
+        assertEquals(action.getWidth(), visible.width());
+        assertEquals(action.getHeight(), visible.height());
+        float density = activity.getResources().getDisplayMetrics().density;
+        assertTrue("Touch target must be at least 48dp", visible.height() >= 48 * density);
+        assertTrue("Text must grow the button rather than clipping", action.getLayout().getHeight()
+                <= action.getHeight() - action.getCompoundPaddingTop() - action.getCompoundPaddingBottom());
+        if (activity.getResources().getConfiguration().isScreenRound()) {
+            float w = activity.getResources().getDisplayMetrics().widthPixels;
+            float h = activity.getResources().getDisplayMetrics().heightPixels;
+            float radius = Math.min(w, h) / 2;
+            int[] location = new int[2]; action.getLocationOnScreen(location);
+            for (int x : new int[] { location[0], location[0] + action.getWidth() }) {
+                for (int y : new int[] { location[1], location[1] + action.getHeight() }) {
+                    assertTrue(String.format(java.util.Locale.ROOT, "Action corner (%d,%d) is clipped by round display: distance %.1f > radius %.1f; action %dx%d at (%d,%d) on %.0fx%.0f",
+                            x, y, Math.hypot(x - w / 2, y - h / 2), radius, action.getWidth(), action.getHeight(), location[0], location[1], w, h),
+                            Math.hypot(x - w / 2, y - h / 2) <= radius + 1);
+                }
+            }
+        }
+    }
+
     @Test public void enlargedActionIsFullyVisibleAndFitsRoundDisplay() throws Exception {
         try (ActivityScenario<WearActivity> scenario = ActivityScenario.launch(WearActivity.class)) {
             scenario.onActivity(activity -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
@@ -173,30 +203,31 @@ public final class WearLayoutTest {
                 assertTrue("MOVO must have foreground window focus", activity.hasWindowFocus());
                 Button action = button(activity.getWindow().getDecorView());
                 assertNotNull(action);
-                Rect visible = new Rect();
-                assertTrue(action.getGlobalVisibleRect(visible));
-                assertEquals(action.getWidth(), visible.width());
-                assertEquals(action.getHeight(), visible.height());
-                float density = activity.getResources().getDisplayMetrics().density;
-                assertTrue("Touch target must be at least 48dp", visible.height() >= 48 * density);
-                assertTrue("Text must grow the button rather than clipping", action.getLayout().getHeight()
-                        <= action.getHeight() - action.getCompoundPaddingTop() - action.getCompoundPaddingBottom());
-                if (activity.getResources().getConfiguration().isScreenRound()) {
-                    float w = activity.getResources().getDisplayMetrics().widthPixels;
-                    float h = activity.getResources().getDisplayMetrics().heightPixels;
-                    float radius = Math.min(w, h) / 2;
-                    int[] location = new int[2]; action.getLocationOnScreen(location);
-                    for (int x : new int[] { location[0], location[0] + action.getWidth() }) {
-                        for (int y : new int[] { location[1], location[1] + action.getHeight() }) {
-                            assertTrue(String.format(java.util.Locale.ROOT, "Action corner (%d,%d) is clipped by round display: distance %.1f > radius %.1f; action %dx%d at (%d,%d) on %.0fx%.0f",
-                                    x, y, Math.hypot(x - w / 2, y - h / 2), radius, action.getWidth(), action.getHeight(), location[0], location[1], w, h),
-                                    Math.hypot(x - w / 2, y - h / 2) <= radius + 1);
-                        }
-                    }
-                }
+                assertReachable(activity, action);
             });
             capture(scenario, "wear-layout", true);
             } catch (Exception | AssertionError failure) {
+                captureFailure(scenario, "wear-layout-failure", failure);
+                throw failure;
+            }
+        }
+    }
+
+    @Test public void everyOtherHandoffCanBeReachedAndPressed() {
+        try (ActivityScenario<WearActivity> scenario = ActivityScenario.launch(WearActivity.class)) {
+            scenario.onActivity(activity -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+            try {
+                for (String text : MORE) {
+                    centerAction(scenario, text);
+                    onView(withText(text)).check(matches(isDisplayed()));
+                    scenario.onActivity(activity -> {
+                        Button action = button(activity.getWindow().getDecorView(), text);
+                        assertNotNull(action);
+                        assertTrue(text + " must be ready to press", action.isEnabled() && action.isClickable());
+                        assertReachable(activity, action);
+                    });
+                }
+            } catch (RuntimeException | AssertionError failure) {
                 captureFailure(scenario, "wear-layout-failure", failure);
                 throw failure;
             }

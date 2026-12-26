@@ -21,6 +21,7 @@ const P = {
   wallet: <><path d="M6.2 5.3 16 3.2a2 2 0 0 1 2.4 2v1.2" /><rect x="2.9" y="6.4" width="18.2" height="13.6" rx="3.4" /><circle cx="16.5" cy="13.2" r="1.1" /></>,
   list: <><rect x="4.4" y="2.9" width="15.2" height="18.2" rx="4.2" /><path d="M8.7 8.7h6.6M8.7 12.4h6.6M8.7 16.1h3.6" /></>,
   userPlus: <><circle cx="9" cy="7.7" r="3.7" /><path d="M2.8 19.5c0-2.8 2.8-4.7 6.2-4.7 1.5 0 2.9.4 4 1M18 8.5v7m-3.5-3.5h7" /></>,
+  key: <><path d="M10.1 10.4a5.7 5.7 0 1 1 3.5 3.5L11 16.5H8v3H4.5v-3.5Z" /><circle cx="16.9" cy="7.1" r="1" fill="currentColor" stroke="none" /></>,
   user: <><circle cx="12" cy="7.8" r="4.2" /><path d="M4.2 19.8c0-2.8 3.5-4.8 7.8-4.8s7.8 2 7.8 4.8" /></>,
   gearSolid: <path fill="currentColor" stroke="none" fillRule="evenodd" d="M9.2 1.6C9.2.7 9.9 0 10.8 0h2.4c.9 0 1.6.7 1.6 1.6v1.5c1.2.4 2.2 1 3.1 1.8l1.4-.5c.8-.3 1.7 0 2.1.8l1.2 2.1c.5.8.2 1.7-.6 2.2l-1.3.8c.2 1.2.2 2.4 0 3.6l1.3.8c.8.5 1.1 1.4.6 2.2l-1.2 2.1c-.4.8-1.3 1.1-2.1.8l-1.4-.5c-.9.8-1.9 1.4-3.1 1.8v1.5c0 .9-.7 1.6-1.6 1.6h-2.4c-.9 0-1.6-.7-1.6-1.6v-1.5c-1.2-.4-2.2-1-3.1-1.8l-1.4.5c-.8.3-1.7 0-2.1-.8l-1.2-2.1c-.5-.8-.2-1.7.6-2.2l1.3-.8a10 10 0 0 1 0-3.6l-1.3-.8c-.8-.5-1.1-1.4-.6-2.2l1.2-2.1c.4-.8 1.3-1.1 2.1-.8l1.4.5c.9-.8 1.9-1.4 3.1-1.8V1.6ZM12 16.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Z" />,
   // Owner, 2026-11-12: a bigger lens and a shorter handle.
@@ -66,7 +67,7 @@ const P = {
   face: <><path d="M4 8.5V7a3 3 0 0 1 3-3h1.5M15.5 4H17a3 3 0 0 1 3 3v1.5M20 15.5V17a3 3 0 0 1-3 3h-1.5M8.5 20H7a3 3 0 0 1-3-3v-1.5" /><path d="M9 10v1M15 10v1M12 10v3h-1M9.5 15.5c1.4 1 3.6 1 5 0" /></>,
   limits: <path d={LIMITS_GAUGE_PATH} fill="currentColor" fillRule="evenodd" stroke="none" />,
   // Solid filter mark (owner reference, 2026-11-11): three thick bars, each with a round knob set off by a small gap.
-  filterBars: <><g fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"><path d="M2.7 5h5.9M20.2 5h1.1M2.7 12h.3M14.6 12h6.7M2.7 19h5.9M20.2 19h1.1" /></g><g fill="currentColor" stroke="none"><circle cx="14.4" cy="5" r="3.3" /><circle cx="8.8" cy="12" r="3.3" /><circle cx="14.4" cy="19" r="3.3" /></g></>,
+  filterBars: <path d="M4.1 4h15.8c1.1 0 1.65 1.3.9 2.1l-6.35 6.8a1.8 1.8 0 0 0-.48 1.23v4.03a1 1 0 0 1-.53.88l-2.55 1.36a.6.6 0 0 1-.89-.53v-5.74c0-.46-.17-.9-.48-1.23L3.2 6.1C2.45 5.3 3 4 4.1 4Z" strokeWidth="2" />,
   sliders: <><path d="M3.5 5.2h17M3.5 12h17M3.5 18.8h17" /><circle cx="9" cy="5.2" r="2.4" /><circle cx="16" cy="12" r="2.4" /><circle cx="7" cy="18.8" r="2.4" /></>,
   transactionFilter: <><circle cx="12" cy="12" r="12" fill="#1e1e1e" stroke="none" /><g fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h11M18 4h3M3 12h7M14 12h7M3 20h13M20 20h1M14 1v6M10 9v6M16 17v6" /></g></>,
   // Page-specific reference-matched header glyphs. currentColor inherits the accent/theme ink.
@@ -89,6 +90,11 @@ const P = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></>,
   pin: <><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.6" /></>,
   star: <path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" />,
+  alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.4v5.2M12 16.2h.01" /></>,
+  checkCircle: <><circle cx="12" cy="12" r="9" /><path d="m8.2 12.3 2.6 2.6 5-5.4" /></>,
+  image: <><rect x="3.4" y="4.4" width="17.2" height="15.2" rx="4" /><circle cx="8.9" cy="9.6" r="1.6" /><path d="m4 16.6 4.2-3.7a1.6 1.6 0 0 1 2.1 0l4.6 4.2M13.4 15.6l1.9-1.7a1.6 1.6 0 0 1 2.1 0l3 2.6" /></>,
+  skip: <><path d="M5.6 6.3a1 1 0 0 1 1.6-.8l7.3 5.7a1 1 0 0 1 0 1.6l-7.3 5.7a1 1 0 0 1-1.6-.8Z" /><path d="M18.6 5.6v12.8" /></>,
+  undo: <><path d="M8.6 4.8 4.4 9l4.2 4.2" /><path d="M4.8 9h9.4a5.2 5.2 0 0 1 0 10.4H9" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.8h.01" /></>,
   download: <path d="M12 3.8v11.4m-5-5 5 5 5-5M5 20h14" />,
   logout: <><path d="m10 16.5 4.5-4.5L10 7.5M14.5 12H3.5" /><path d="M12.5 3.5h5a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5h-5" /></>,
@@ -130,6 +136,7 @@ const P = {
   grip: <><circle cx="9" cy="6" r="1.3" /><circle cx="15" cy="6" r="1.3" /><circle cx="9" cy="12" r="1.3" /><circle cx="15" cy="12" r="1.3" /><circle cx="9" cy="18" r="1.3" /><circle cx="15" cy="18" r="1.3" /></>,
   minus: <path d="M6 12h12" />,
   external: <path d="M14 4.5h5.5V10M19.5 4.5 11 13M18 14v3.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H10" />,
+  shuffle: <><path d="M3.5 7.5h2.7c1.7 0 3 .8 3.9 2.2l3 4.6c.9 1.4 2.2 2.2 3.9 2.2h3.3" /><path d="M3.5 16.5h2.7c1.7 0 3-.8 3.9-2.2M13.1 9.7c.9-1.4 2.2-2.2 3.9-2.2h3.3" /><path d="m17.8 4.9 2.6 2.6-2.6 2.6M17.8 13.9l2.6 2.6-2.6 2.6" /></>,
   // Category icons (docs/TRANSACTION_CATEGORIES.md): fork & spoon, car, plane, bag, pill, scissors, ticket, book.
   utensils: <path d="M7 3v7M5 3v4a2 2 0 0 0 4 0V3M7 10v11M17 3c-1.7 0-3 2-3 4.3S15.3 11 17 11s3-1.4 3-3.7S18.7 3 17 3ZM17 11v10" />,
   car: <path d="M3.5 13.5 5.2 8.6a2 2 0 0 1 1.9-1.3h9.8a2 2 0 0 1 1.9 1.3l1.7 4.9V17a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1ZM3.5 13.5h17M7 18v1.5M17 18v1.5M7 15.6h.01M17 15.6h.01" />,

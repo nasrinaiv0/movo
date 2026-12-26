@@ -28,3 +28,15 @@ test('premium finishes resolve from their style id', () => {
   expect(finishOf('finish:nope')).toBeNull();
   expect(finishOf('wp-w004')).toBeNull();
 });
+
+test('on iPhone a shop’s own stripes are replaced by waves, and nothing else changes', () => {
+  const web = ['7-Eleven', 'BPI', 'GCash', 'Atome'].map(name => cardFaceFor({ name }));
+  const saved = process.env.REACT_APP_ASSET_POLICY;
+  process.env.REACT_APP_ASSET_POLICY = 'original-only';
+  try {
+    const phone = ['7-Eleven', 'BPI', 'GCash', 'Atome'].map(name => cardFaceFor({ name }));
+    expect(phone[0]).toEqual({ ...web[0], motif: 'waves' });
+    expect(phone.slice(1)).toEqual(web.slice(1));
+    expect(cardFaceFor({ name: '7-Eleven' })).toBe(phone[0]);
+  } finally { if (saved === undefined) delete process.env.REACT_APP_ASSET_POLICY; else process.env.REACT_APP_ASSET_POLICY = saved; }
+});

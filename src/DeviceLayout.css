@@ -1,7 +1,8 @@
 /* Window geometry, not model names. This sheet loads after the shared phone/tablet styles. */
 .native-chrome .side-nav { display: none !important; }
 .native-chrome .movo-app:is(.layout-tablet, .layout-desktop) {
-  --side-w: var(--native-rail-width, 76px);
+  /* UIKit starts its rail after the safe area, so a landscape iPhone needs both. */
+  --side-w: calc(var(--native-rail-width, 76px) + var(--safe-start, 0px));
   --workspace-top: calc(var(--native-top-height, 70px) + env(safe-area-inset-top));
 }
 .native-chrome .movo-app:is(.layout-tablet, .layout-desktop) .screen {
@@ -52,28 +53,28 @@
 .movo-app.layout-pane :is(.scenery, .bottom-fade) { width: 100%; max-width: none; }
 .movo-app.layout-pane .side-nav { max-height: 100%; overflow-y: auto; }
 .movo-app.layout-pane .bottom-nav { width: calc(100% - 24px); max-width: 456px; }
-.movo-app.layout-pane.movo-app > :is(.sheet-backdrop, .confirm-layer, .search-overlay) {
+.movo-app:is(.layout-pane, .has-fold).movo-app > :is(.sheet-backdrop, .confirm-layer, .search-overlay) {
   --dialog-max-height: 100%;
   --dialog-outer-padding: 8px;
   inset: 0; width: 100%; height: 100%; padding: var(--dialog-outer-padding);
 }
-.movo-app.layout-pane.movo-app > .sheet-backdrop > .sheet.sheet {
+.movo-app:is(.layout-pane, .has-fold).movo-app > .sheet-backdrop > .sheet.sheet {
   min-width: 0; max-width: min(100%, var(--dialog-width, 430px)); max-height: var(--dialog-max-height);
   overflow: auto; overscroll-behavior: contain;
 }
 .movo-app.layout-pane .movo-ai-consent-backdrop { --dialog-max-height: 100%; grid-template-rows: minmax(0, 1fr); }
-.movo-app.layout-pane.movo-app :is(.confirm-dialog, .search-panel, .movo-ai-consent-dialog) { max-height: var(--dialog-max-height); }
+.movo-app:is(.layout-pane, .has-fold).movo-app :is(.confirm-dialog, .search-panel, .movo-ai-consent-dialog) { max-height: var(--dialog-max-height); }
 .movo-app.layout-pane.movo-app :is(.toast, .logged-burst) { left: 50%; max-width: calc(100% - 24px); }
 .movo-app.layout-pane.movo-app .movo-ai-chat .movo-ai-composer {
   left: 50%; width: calc(100% - 24px); max-width: 760px;
 }
-.movo-app.layout-pane.movo-app .sheet :is(.tx-form, .acct-form) {
+.movo-app:is(.layout-pane, .has-fold).movo-app .sheet :is(.tx-form, .acct-form) {
   grid-template-columns: minmax(0, 1fr);
 }
-.movo-app.layout-pane.movo-app .sheet .tx-form > * {
+.movo-app:is(.layout-pane, .has-fold).movo-app .sheet .tx-form > * {
   grid-column: 1 / -1; grid-row: auto;
 }
-.movo-app.layout-pane.movo-app .sheet :is(.tx-main, .tx-side, .acct-preview, .acct-panel, .tx-bottom) {
+.movo-app:is(.layout-pane, .has-fold).movo-app .sheet :is(.tx-main, .tx-side, .acct-preview, .acct-panel, .tx-bottom) {
   grid-column: 1 / -1; min-width: 0;
 }
 

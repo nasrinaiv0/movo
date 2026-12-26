@@ -4,6 +4,7 @@ export function createMarketFeed(api, provider, ttl) {
   const cache = new Map();
   const pending = new Map();
   const listeners = new Set();
+  let disabled = false;
   const disabledCode = provider + '_provider_not_configured';
 
   function clear() {
@@ -31,6 +32,7 @@ export function createMarketFeed(api, provider, ttl) {
           throw Object.assign(new Error(data?.message || code), { code });
         }
         if (pending.get(key) !== task) throw new Error('superseded');
+        disabled = false;
         const value = { ...data, cached: false };
         cache.set(key, { value, at: Date.now() });
         return value;
@@ -40,6 +42,7 @@ export function createMarketFeed(api, provider, ttl) {
           throw Object.assign(new Error(disabledCode), { code: disabledCode });
         }
         if (error.code === disabledCode) {
+          disabled = true;
           clear();
           for (const listener of listeners) listener();
           throw error;
@@ -54,5 +57,8 @@ export function createMarketFeed(api, provider, ttl) {
     return task;
   }
 
-  return { request, clear, onDisabled };
+  /** The last answer said the feed is switched off, so a screen can open in the right state. */
+  const isDisabled = () => disabled;
+
+  return { request, clear, onDisabled, isDisabled };
 }

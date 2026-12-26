@@ -1,5 +1,7 @@
 # MOVO wearable compatibility — initial companion PR (2026-11-12)
 
+**2026-12-22:** [three more fixed shortcuts](engineering/updates/2026-12-22-movo2-finish.md#watch-shortcuts) (income, bills, NasrinAI). The privacy rules below still hold: no financial data on a watch.
+
 ## Implementation progress and release boundaries
 
 - **Scope:** add a separate Wear OS module and a watchOS SwiftUI companion target to the existing Android/iPhone app, with one explicit **Quick Log on phone** handoff.

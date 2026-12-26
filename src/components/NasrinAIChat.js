@@ -1,5 +1,6 @@
 import useChatReading from './useChatReading';
 import { hasDeviceSpeech, startDeviceSpeech, setAudioSessionType } from '../lib/deviceSpeech';
+import { canAnimate } from '../lib/motion';
 import { usePlan } from '../lib/PlanContext';
 import Icon, { NasrinMark } from './Icon';
 import NasrinAIMessage from './NasrinAIMessage';
@@ -10,8 +11,10 @@ import { supabase } from '../lib/supabaseClient';
 import { readImageText } from '../lib/ocr';
 import { t as tr, rich, getLanguage } from '../lib/i18n';
 import { parseLogMessage } from '../lib/chatLog';
+import { hasQuestionReader, readQuestion } from '../lib/questionReader';
 import { money, shown, formatDate } from '../lib/format';
 import { Sheet, Tile } from './ui';
+import useNativePanelGlass from './useNativePanelGlass';
 import { MovoMark } from './MovoLogo';
 import { SubIcon } from '../screens/Subscriptions';
 import { catalogFor } from '../lib/subscriptions';
@@ -131,13 +134,30 @@ export function AIReportControl({ session, messageId }) {
   </details>;
 }
 
-function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onLocalChart, shortcuts = [], show = true }) {
+function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onChoiceAnswer, onLocalChart, shortcuts = [], show = true }) {
   const [draft, setDraft] = useState('');
+  const hasDraft = Boolean(draft);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setPlaceholderIndex((index) => (index + 1) % MOVO_PLACEHOLDER_EXAMPLES.length), 2600);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (hasDraft) return undefined;
+    let timer;
+    const media = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const sync = () => {
+      window.clearInterval(timer);
+      if (document.hidden || !canAnimate()) return;
+      timer = window.setInterval(() => {
+        if (canAnimate() && document.activeElement !== inputRef.current) setPlaceholderIndex(index => (index + 1) % MOVO_PLACEHOLDER_EXAMPLES.length);
+      }, 5200);
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    media?.addEventListener?.('change', sync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+      media?.removeEventListener?.('change', sync);
+    };
+  }, [hasDraft]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const pendingVoiceTextsRef = useRef([]);
@@ -208,6 +228,12 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     if (needsConsent && !readAck(userId)) setConsentOpen(true);
   }, [needsConsent, userId]);
 
+  const readerRef = useRef(null);
+  useEffect(() => () => readerRef.current?.cancel(), []);
+  // The records can change while the question is read, so the reply uses the newest ones.
+  const choiceAnswerRef = useRef(onChoiceAnswer);
+  useEffect(() => { choiceAnswerRef.current = onChoiceAnswer; });
+
   const send = async (event, spoken) => {
     event?.preventDefault?.();
     const message = String(spoken ?? draft).trim();
@@ -233,6 +259,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       try {
         const items = await onLog(entries);
         if (!isCurrentRequest()) return;
+        if (!items) { if (!keepDraft) setDraft(message); return; }
         const added = items.filter(i => !i.duplicateOf).length;
         const content = added ? tr('Logged {n} record(s).', { n: added }) : tr('That was already logged, so I did not add it twice.');
         appendDevice([localUser, { role: 'log', items, removed: [], content }]);
@@ -262,6 +289,28 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       appendDevice([localUser, { role: 'assistant', content: local }]);
       say(local);
       return;
+    }
+    // NasrinAI cannot be reached here (plan, sign-in or connection), so the iPhone's own model may sort the question.
+    // It returns fixed words only (lib/questionReader); the figures are counted from the records on this device.
+    const serverReady = can('fullAI') && session?.user && cloudMode && supabase && navigator.onLine !== false;
+    if (!serverReady && onChoiceAnswer && hasQuestionReader()) {
+      setError('');
+      busyRef.current = true;
+      setBusy(true);
+      const reader = readQuestion(message, getLanguage().locale);
+      readerRef.current = reader;
+      const choice = await reader.answer;
+      if (!isCurrentRequest()) return;
+      busyRef.current = false;
+      setBusy(false);
+      const content = choice && choiceAnswerRef.current?.(choice);
+      if (content) {
+        if (!keepDraft) setDraft('');
+        appendDevice([localUser, { role: 'assistant', content: `${content}\n\n*${tr('On this device')}*` }]);
+        say(content);
+        if (!voiceRef.current) restoreFocus();
+        return;
+      }
     }
     if (!can('fullAI')) {
       if (!keepDraft) setDraft('');
@@ -334,7 +383,9 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     if (recordAction || !requireFeature('fullAI')) return;
     setRecordAction(true);
     try {
-      const [added] = await onLog([row.entry], true);
+      const items = await onLog([row.entry], true);
+      if (!items) return;
+      const [added] = items;
       setMessages((current) => current.map((m, i) => (i === index ? { ...m, items: m.items.map(x => (x.id === row.id ? added : x)) } : m)));
     } catch { setError(tr('That could not be saved. Please try again.')); }
     finally { setRecordAction(false); }
@@ -871,9 +922,11 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     <header className="movo-ai-chat-header">
       <div className="movo-ai-avatar" aria-hidden="true"><NasrinMark size={24} state={busy ? phase : undefined} /></div>
       <div className="movo-ai-heading"><h1>{tr('NasrinAI')}</h1><p>{tr('Private financial copilot · MOVO')}</p></div>
-      <a className="movo-ai-open-site" href="https://nasrinai.com" target="_blank" rel="noopener noreferrer" aria-label={tr('Open NasrinAI.com in a new tab')} title={tr('NasrinAI.com')}><Icon name="external" size={17} strokeWidth={2} /></a>
-      <button type="button" className="movo-ai-reset" onClick={threads.openHistory} disabled={chatBlocked || loading} aria-label={tr('Chat history')} title={tr('Chat history')}><Icon name="clock" size={18} strokeWidth={2} /></button>
-      <button type="button" className="movo-ai-reset" onClick={() => { reading.follow(); threads.startNew(true); }} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
+      <div className="movo-ai-header-actions">
+        <a className="movo-ai-open-site" href="https://nasrinai.com" target="_blank" rel="noopener noreferrer" aria-label={tr('Open NasrinAI.com in a new tab')} title={tr('NasrinAI.com')}><Icon name="external" size={17} strokeWidth={2} /></a>
+        <button type="button" className="movo-ai-reset" onClick={threads.openHistory} disabled={chatBlocked || loading} aria-label={tr('Chat history')} title={tr('Chat history')}><Icon name="clock" size={18} strokeWidth={2} /></button>
+        <button type="button" className="movo-ai-reset" onClick={() => { reading.follow(); threads.startNew(true); }} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
+      </div>
     </header>
     <div className="movo-ai-thread" role="log" aria-live="polite" aria-label={tr('Conversation')}>
       {loading && <span className="movo-ai-history-status" role="status"><span className="spinner" />{tr('Loading…')}</span>}
@@ -883,7 +936,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         <p>{tr('Ask about spending, income, categories, accounts, or budgets. NasrinAI receives a limited, user-scoped snapshot—not access to your MOVO database.')}</p>
         <div className="movo-ai-suggestions">
           {MOVO_FINANCIAL_SUGGESTIONS.map(({ label, prompt }) =>
-            <button key={label} type="button" onClick={() => send(null, prompt)} disabled={busy || loading} aria-label={label}><span>{label}</span><Icon name="arrow" size={15} strokeWidth={2} /></button>
+            <button key={label} type="button" onClick={() => send(null, prompt)} disabled={busy || loading}><span>{tr(label)}</span><Icon name="arrow" size={15} strokeWidth={2} /></button>
           )}
         </div>
       </div>}
@@ -916,6 +969,8 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         <textarea id="movo-ai-prompt" ref={inputRef} rows="2" maxLength={MAX} value={draft} onChange={(e) => { touch(); setDraft(e.target.value); }} placeholder={attaching ? tr('Reading your photo…') : listening ? (voiceManual ? tr('Listening — tap the mic when you’re done') : tr('Listening — pause briefly to transcribe')) : tr(MOVO_PLACEHOLDER_EXAMPLES[placeholderIndex])} className="movo-ai-prompt-input" disabled={busy} enterKeyHint="enter" />
         <div className="movo-ai-composer-bar">
           <button type="button" className="movo-ai-circle movo-ai-attach" onClick={() => fileRef.current?.click()} disabled={busy || attaching} aria-label={tr('Attach a photo or file')} title={tr('Attach a photo or file')}>{attaching ? <span className="spinner" aria-hidden="true" /> : <Icon name="plus" size={16} strokeWidth={2.2} />}</button>
+          {onOpenVoice && <button type="button" className="movo-ai-circle" onClick={onOpenVoice} disabled={chatBlocked}
+            aria-label={tr('Voice companion')} title={tr('Voice companion')}><Icon name="spark" size={17}/></button>}
           <span className="movo-ai-composer-gap" />
         {reading.away && <button type="button" className="movo-ai-latest" aria-label={tr('Jump to latest')}
           onClick={() => { reading.jump(); inputRef.current?.focus({ preventScroll: true }); }}>
@@ -942,8 +997,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       {!threads.listStatus && !threads.deviceHistoryLoading && !threads.deviceHistoryError && !threads.rows.length && <p className="empty">{tr('No saved chats yet.')}</p>}
       {threads.listMore && <button type="button" className="link-button movo-ai-history-more" onClick={threads.loadMore}>{tr('More chats')}</button>}
     </Sheet>}
-    {consentOpen && <div className="movo-ai-consent-backdrop" role="presentation">
-      <div className="movo-ai-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="movo-ai-consent-title" aria-describedby="movo-ai-context-disclosure">
+    {consentOpen && <ConsentLayer>
         <span className="movo-ai-consent-mark" aria-hidden="true"><NasrinMark size={30} /></span>
         <h2 id="movo-ai-consent-title">{tr('Before you start')}</h2>
         <ul>
@@ -955,7 +1009,18 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         <p className="movo-ai-consent-reason" lang="en">{legalCore.aiConsentShort[0]}</p>
         {consentError && <p className="form-error" role="alert">{consentError}</p>}
         <div className="sheet-actions"><button type="button" className="secondary-button" disabled={consentSaving} onClick={() => { setConsentOpen(false); setConsentError(''); }}>{tr('Not now')}</button><button type="button" className="primary-button" disabled={consentSaving} onClick={accept} autoFocus>{tr('I understand')}</button></div>
-      </div>
-    </div>}
+    </ConsentLayer>}
   </section>;
+}
+
+/** The AI consent dialog; on iOS it opens over Apple's Liquid Glass like every sheet (components/useNativePanelGlass.js). */
+function ConsentLayer({ children }) {
+  const panelRef = useRef(null);
+  const backdropRef = useRef(null);
+  const capturing = useNativePanelGlass({ panelRef, backdropRef });
+  return <div ref={backdropRef} className="movo-ai-consent-backdrop" role="presentation" data-glass-capture={capturing ? '' : undefined}>
+    <div ref={panelRef} className="movo-ai-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="movo-ai-consent-title" aria-describedby="movo-ai-context-disclosure">
+      {children}
+    </div>
+  </div>;
 }

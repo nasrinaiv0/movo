@@ -72,6 +72,25 @@ async function mountSummary({ session, onClose, removed }) {
     close: () => { act(() => root.unmount()); container.remove(); } };
 }
 
+test('overview defers retrieving an existing outgoing summary until edit and drops a late response', async () => {
+  let finish;
+  friendsRequest.mockClear();
+  friendsRequest.mockImplementation(async (_, action, payload) => payload.overviewOnly
+    ? { sharedWithYou:null, yourShare:true }
+    : new Promise(resolve => { finish = resolve; }));
+  const { container, switchOwner, close } = await mountSummary({ session:{user:{id:'first'},access_token:'a'} });
+  expect(friendsRequest).toHaveBeenCalledTimes(1);
+  expect(friendsRequest.mock.calls[0][2]).toEqual({connectionId:'connection',overviewOnly:true});
+  await act(async () => container.querySelector('.friend-share-trigger').click());
+  expect(friendsRequest.mock.calls[1][2]).toEqual({connectionId:'connection'});
+  const signal = friendsRequest.mock.calls[1][3];
+  await switchOwner({user:{id:'second'},access_token:'b'});
+  expect(signal.aborted).toBe(true);
+  await act(async () => finish({yourShare:true,yourSummary:{note:'Private test'}}));
+  expect(document.querySelector('.friend-share-sheet')).toBeNull();
+  close();
+});
+
 test('a late block response cannot navigate or clear a different account after the summary unmounts', async () => {
   let finishBlock;
   friendsRequest.mockImplementation(async (_session, action) => action === 'block' ? new Promise(resolve => { finishBlock = resolve; }) : { sharedWithYou: null });

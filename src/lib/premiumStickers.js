@@ -1,4 +1,5 @@
-import { originalOnlyAssets, originalArtwork } from './assetRights';
+import { originalOnlyAssets } from './assetRights';
+import { standInArt } from './cardArt';
 import { supabase, supabaseConfigured } from './supabaseClient';
 import { readDisplayAsset, saveDisplayAsset } from './displayAssetCache';
 import { localStyleUrl } from './cardStyleCache';
@@ -39,7 +40,8 @@ export async function signedPremiumStickerUrl(path) {
 
 export async function resolvePremiumStickerUrl(path) {
   if (!path) return '';
-  if (originalOnlyAssets()) return originalArtwork(path);
+  // iPhone never asks for these pictures: MOVO's own Premium art stands in for one chosen on another device.
+  if (originalOnlyAssets()) return standInArt(path, 'Premium', { light: true }).src;
   const kept = localStyleUrl(STORAGE_PREFIX + path);
   if (kept) return kept;
   const cached = await readDisplayAsset(path).catch(() => '');

@@ -40,7 +40,15 @@ test('vulnerability disclosure has a publicly deployable security.txt', () => {
 
 test('phone-automation device keys cannot be mirrored into native preferences', () => {
   const source = fromRoot('src/App.js');
-  expect(source).toContain('savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefs), getCustomStickers())');
+  expect(source).toContain('savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers(),localStorage,prefsSync.current.confirmed)');
+  expect(source).toContain('savePreferenceScope(previousOwner, sanitizeNativePreferenceCache(previous.prefs)');
+  expect(source).toContain('saveAcknowledgedPreferenceScope(userId,sanitizeNativePreferenceCache(next),snapshot.oversize?getCustomStickers():images,');
+  expect(source).toContain('const clean=sanitizeNativePreferenceCache(merged)');
+  expect(source).toContain('saveAcknowledgedPreferenceScope(owner,clean,art,remote.base,remote.stamp,localStorage,remote.stickerIds)');
+  expect(source).toContain('savePreferenceScope(owner,clean,art,localStorage,checkpointFor(remote))');
+  const owner=fromRoot('src/lib/ownerPreferences.js');
+  expect(owner).toContain('prefs:sanitizeNativePreferenceCache(value.prefs)');
+  expect(owner).toContain('base:cloudSafePreferences(value.confirmed.base)');
   expect(source).toContain('saveNativeAutomationKey');
   const vault = fromRoot('src/lib/nativeAutomationKey.js');
   expect(vault).toContain('delete clone.autoLogKey');
@@ -72,4 +80,17 @@ test('financial list cache ciphertext is never restored into native Preferences 
   expect(swift).toContain('key == "movo-finance-cache-key-v1"');
   expect(fromRoot('src/lib/offlineReadCache.js')).toContain('encryptFinancialCache');
   expect(fromRoot('src/lib/financeCacheCrypto.js')).toContain("name: 'AES-GCM'");
+});
+test('slow Keychain and Face ID answers cannot hold up the native header and tab bar', () => {
+  // Capacitor runs every plugin call on one serial queue. A call that waits for another process there froze both bars.
+  const swift = fromRoot('ios/App/App/MovoNativePlugin.swift');
+  expect(swift).toContain('private let deviceQueue = DispatchQueue(label:');
+  const methods = swift.split(/\n(?= {4}(?:@objc )?(?:private )?func )/).slice(1);
+  const waits = methods.filter(m => /SecItem\w+\(|canEvaluatePolicy|storedReferralDevice\(\)/.test(m));
+  expect(waits.length).toBeGreaterThanOrEqual(6);
+  waits.forEach(m => expect(m).toMatch(/^ {4}private func /));
+  for (const [name, worker] of [['secureGet', 'readSecure'], ['secureSet', 'writeSecure'], ['secureRemove', 'deleteSecure'],
+    ['referralDevice', 'readReferralDevice'], ['biometricStatus', 'readBiometricStatus']]) {
+    expect(swift).toContain(`@objc func ${name}(_ call: CAPPluginCall) { deviceQueue.async { self.${worker}(call) } }`);
+  }
 });

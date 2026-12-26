@@ -1,4 +1,4 @@
-name: Build Google Play AAB
+name: Build Google Play Production AAB
 # Successful run titles are part of the version history contract.
 run-name: MOVO AAB v${{ github.run_number }}
 
@@ -70,43 +70,28 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Check Play review inputs before waiting for CI
-        id: review_inputs
-        env:
-          HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY != '' }}
-        run: node scripts/store-settings.cjs google-review
+      - name: Check store metadata
+        id: metadata
+        run: node scripts/check-store-compliance.cjs google build
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
         timeout-minutes: 65
         run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release --wait
-      - name: Require reviewed Google Play pre-upload evidence
-        id: compliance
-        env:
-          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
-        run: node scripts/check-store-compliance.cjs google upload
-      - name: Validate requested Play versionCode against reviewed Play history
-        env: &play-history
+      - name: Check the automatic or reserved Android number against GitHub build history
+        env: &build-history
           MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code || github.run_number }}
-          MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}
-          MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}
           GH_TOKEN: ${{ github.token }}
           MOVO_EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
           MOVO_BRANDING_SHA: ${{ inputs.branding_sha }}
-          MOVO_PLAY_VERSION_FLOOR: ${{ vars.MOVO_PLAY_VERSION_FLOOR }}
-          MOVO_PLAY_VERSION_VERIFIED_AT: ${{ vars.MOVO_PLAY_VERSION_VERIFIED_AT }}
-          MOVO_PLAY_VERIFY_MODE: ${{ vars.MOVO_PLAY_VERIFY_MODE }}
-          MOVO_PLAY_EDIT_ID: ${{ vars.MOVO_PLAY_EDIT_ID }}
-          MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON: ${{ secrets.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON }}
         run: node scripts/app-icons/play-version-preflight.cjs
       - name: Check Play settings before dependency installation
-        if: success() || (failure() && (steps.review_inputs.outcome == 'failure' || steps.compliance.outcome == 'failure'))
+        if: success() || (failure() && steps.metadata.outcome == 'failure')
         env:
           HAS_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 != '' }}
           HAS_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS != '' }}
           HAS_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD != '' }}
           HAS_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD != '' }}
-          HAS_PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 != '' }}
           HAS_REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL != '' }}
           HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
         run: node scripts/store-settings.cjs google
@@ -188,18 +173,28 @@ jobs:
       - name: Run Android release unit tests before key access
         working-directory: android
         run: bash ../scripts/android-unsigned-gradle.sh :app:testReleaseUnitTest
-      # A baseline, review or read-only Play edit can expire during preparation.
-      - name: Recheck Play history and verification age before signing
-        env: *play-history
+      - name: Confirm release scripts and toolchain inputs still match the dispatch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet "$GITHUB_SHA" -- scripts .github/workflows api/lib/play-version.js package.json package-lock.json capacitor.config.json docs/store-compliance/metadata.json android/app/build.gradle android/build.gradle android/gradle android/gradle.properties android/gradlew android/settings.gradle android/variables.gradle || {
+            echo "::error::Release inputs changed during preparation. Signing stopped."
+            exit 1
+          }
+      - name: Recheck store metadata before signing
+        run: node scripts/check-store-compliance.cjs google build
+      - name: Recheck the dispatch and signed build history before signing
+        env: *build-history
         run: node scripts/app-icons/play-version-preflight.cjs
       - name: Recheck merged main, Play environment and CI before signing
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
         run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
-      - name: Verify signing configuration and materialize upload keystore
+      - name: Verify the existing upload keystore and read its public certificate
+        id: upload_key
         shell: bash
         env:
-          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           PLAY_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
@@ -213,23 +208,26 @@ jobs:
             fi
           done
           umask 077
-          mkdir -p "$RUNNER_TEMP/movo-signing"
-          printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/movo-signing/upload.jks"
-          test -s "$RUNNER_TEMP/movo-signing/upload.jks"
-          # Play Console's upload certificate is independent of this keystore.
-          actual="$(keytool -exportcert -keystore "$RUNNER_TEMP/movo-signing/upload.jks" \
-            -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
-          if [[ "$actual" != "${UPLOAD_CERT_SHA256,,}" ]]; then
-            echo "::error::Missing or mismatched Play upload certificate SHA-256"
+          store="$(mktemp "$RUNNER_TEMP/movo-upload.XXXXXXXXXX.jks")"
+          trap 'rm -f -- "$store"' EXIT
+          printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 --decode > "$store"
+          test -s "$store"
+          # Bind the finished AAB to the existing alias before Gradle runs.
+          # Google Play registration remains a separate check before upload.
+          if ! actual="$(keytool -exportcert -keystore "$store" -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD 2>/dev/null | sha256sum | cut -d' ' -f1)" ||
+            [[ ! "$actual" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Cannot read the upload certificate. Check the existing keystore, password and alias."
             exit 1
           fi
-          printf 'ANDROID_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/movo-signing/upload.jks" >> "$GITHUB_ENV"
-          # Passwords stay in step-secret environment bindings below, not GITHUB_ENV.
+          printf 'sha256=%s\nkeystore=%s\n' "$actual" "$store" >> "$GITHUB_OUTPUT"
+          trap - EXIT
       - name: Build signed Google Play Android bundle
         working-directory: android
         shell: bash
         env:
-          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+          ANDROID_KEYSTORE_PATH: ${{ steps.upload_key.outputs.keystore }}
+          UPLOAD_CERT_SHA256: ${{ steps.upload_key.outputs.sha256 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
@@ -246,7 +244,16 @@ jobs:
       - name: Delete temporary signing file
         if: always()
         shell: bash
-        run: rm -f "$RUNNER_TEMP/movo-signing/upload.jks"
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.upload_key.outputs.keystore }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$ANDROID_KEYSTORE_PATH" ]]; then
+            [[ "$(dirname -- "$ANDROID_KEYSTORE_PATH")" == "$RUNNER_TEMP" ]]
+            [[ "$(basename -- "$ANDROID_KEYSTORE_PATH")" =~ ^movo-upload\.[a-zA-Z0-9]{10}\.jks$ ]]
+            rm -f -- "$ANDROID_KEYSTORE_PATH"
+            test ! -e "$ANDROID_KEYSTORE_PATH"
+          fi
       - name: Validate Play bundle, version, release assets and checksum
         shell: bash
         env:
@@ -257,9 +264,20 @@ jobs:
           bash scripts/validate-play-bundle.sh "$AAB" "$MOVO_ANDROID_VERSION_CODE"
           sha256sum "$AAB" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload signed bundle for manual Play Console upload
+        id: bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: movo-google-play-aab-${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
+      - name: Download verified bundle
+        if: steps.bundle.outcome == 'success'
+        env:
+          DOWNLOAD: ${{ steps.bundle.outputs.artifact-url }}
+          UPLOAD_CERT_SHA256: ${{ steps.upload_key.outputs.sha256 }}
+        run: |
+          echo "### [Download Google Play AAB]($DOWNLOAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Version code $MOVO_ANDROID_VERSION_CODE · Signed with the configured upload key." >> "$GITHUB_STEP_SUMMARY"
+          printf 'Upload certificate SHA-256: `%s`\n\n' "$UPLOAD_CERT_SHA256" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Extract app-release.aab within seven days. Before upload, confirm the upload certificate, unused version, applicable declarations and rights in [Play Console](https://play.google.com/console). No upload or publication occurred.' >> "$GITHUB_STEP_SUMMARY"

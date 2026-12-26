@@ -1,4 +1,5 @@
 import { AppAttest } from '@capgo/capacitor-app-attest';
+import { MovoNative } from './native';
 import { apiUrl, appOrigin, isNativeApp } from './platform';
 import { newRecordId } from './recordId';
 import { PLAN_LABELS } from './planAccess';
@@ -93,7 +94,13 @@ async function request(path, token, method = 'GET', body) {
   return data;
 }
 export const getReferralStatus = session => request('/api/referrals/status', session.access_token);
-export const claimReferralCode = (session, code) => request('/api/referrals/claim', session.access_token, 'POST', { code });
+export async function claimReferralCode(session, code) {
+  const result = await request('/api/referrals/claim', session.access_token, 'POST', { code });
+  // A check that began before the code was added may have found nothing to confirm: look again after it.
+  const token = session.access_token, active = nativeReferralChecks.get(token);
+  if (active) trackNativeReferral(token, active.catch(() => false).then(done => done || verifyNativeReferral(session))).catch(() => false);
+  return result;
+}
 export const getWithdrawalHistory = session => request('/api/referrals/withdrawal',session.access_token);
 export const requestWithdrawal = (session,body) => request('/api/referrals/withdrawal',session.access_token,'POST',body);
 export const claimRewardCode = (session, code) => request('/api/referrals/reward-code', session.access_token, 'POST', { code });
@@ -132,12 +139,40 @@ export async function redeemReferralPoints(session, tier) {
  */
 const nativeReferralChecks = new Map();
 
+// The server's answer will not change for this account, so the code is not sent again.
+const FINAL_REFUSALS = new Set(['invalid_referral_code', 'own_referral_code', 'already_referred', 'account_not_new', 'already_purchased']);
+
+/**
+ * Adds the code waiting on this device (scanned QR, or typed before sign-in) to the signed-in account, then asks
+ * Apple or Google to confirm the app so the server can award the points. 'none' | 'claimed' | 'refused', or what
+ * activateNativeReferral answers;
+ * throws on a temporary problem and keeps the code for the next launch.
+ */
+export async function submitPendingReferral(session) {
+  const code = pendingReferralSubmission();
+  if (!code || !session?.access_token) return 'none';
+  try {
+    await claimReferralCode(session, code);
+  } catch (error) {
+    if (!FINAL_REFUSALS.has(error.code)) throw error;
+    if (pendingReferralSubmission() === code) clearPendingReferralCode();
+    return 'refused';
+  }
+  if (pendingReferralSubmission() === code) clearPendingReferralCode();
+  return await activateNativeReferral(session).catch(() => false) || 'claimed';
+}
+
+/** false until the app is confirmed; then 'awarded' (points added), 'device_used' (this device
+ * already earned them) or 'review' (held by the server). */
 export function activateNativeReferral(session) {
   if (!isNativeApp() || !session?.access_token) return Promise.resolve(false);
   const token = session.access_token;
   const active = nativeReferralChecks.get(token);
-  if (active) return active;
-  const check = verifyNativeReferral(session).finally(() => nativeReferralChecks.delete(token));
+  return active || trackNativeReferral(token, verifyNativeReferral(session));
+}
+
+function trackNativeReferral(token, work) {
+  const check = work.finally(() => { if (nativeReferralChecks.get(token) === check) nativeReferralChecks.delete(token); });
   nativeReferralChecks.set(token, check);
   return check;
 }
@@ -147,17 +182,22 @@ async function verifyNativeReferral(session) {
   if (!status.pointsEnabled || !status.pendingNativeProof) return false;
   const capability = await AppAttest.isSupported();
   if (!capability?.isSupported) return false;
+  // Each device earns signup points once, so without its identifier there is nothing to prove.
+  const deviceId = (await MovoNative.referralDevice().catch(() => null))?.id;
+  if (!/^[0-9a-f]{64}$/.test(deviceId || '')) return false;
   const payload = await request('/api/referrals/challenge', session.access_token, 'POST', {});
   const cloudProjectNumber = payload.projectNumber || process.env.REACT_APP_GOOGLE_PLAY_CLOUD_PROJECT_NUMBER || undefined;
   const prepared = await AppAttest.prepare(cloudProjectNumber ? { cloudProjectNumber } : undefined);
   const proof = await AppAttest.createAttestation({
-    keyId: prepared.keyId, challenge: payload.challenge,
+    keyId: prepared.keyId, challenge: `${payload.challenge}.${deviceId}`,
     ...(cloudProjectNumber ? { cloudProjectNumber } : {})
   });
   if (!proof?.token) return false;
   const activated = await request('/api/referrals/activate', session.access_token, 'POST', {
     challengeId: payload.challengeId, challenge: payload.challenge,
-    platform: proof.platform, format: proof.format, token: proof.token, keyId: proof.keyId,
+    platform: proof.platform, format: proof.format, token: proof.token, keyId: proof.keyId, deviceId,
   });
-  return Boolean(activated.verified);
+  if (!activated.verified) return false;
+  if (activated.deviceUsed) return 'device_used';
+  return activated.awarded ? 'awarded' : 'review';
 }

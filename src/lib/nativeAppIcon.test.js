@@ -53,3 +53,17 @@ test('unrecognized native state is never reported as a known icon', async () => 
   mockGetAppIconState.mockResolvedValue({ supported: true, name: 'arbitrary' });
   await expect(getNativeAppIconState()).resolves.toEqual({ supported: true, name: null });
 });
+test('the other look of the same icon stays in place, and any other icon is replaced', async () => {
+  mockGetAppIconState.mockResolvedValue({ supported: true, name: 'AppIcon-Gold-Plain' });
+  await expect(setNativeAppIcon('AppIcon-Gold', 'AppIcon-Gold-Plain')).resolves.toBe(true);
+  expect(mockSetAppIcon).not.toHaveBeenCalled();
+  mockSetAppIcon.mockResolvedValue({ name: 'default' });
+  await expect(setNativeAppIcon('default', 'AppIcon-Plain')).resolves.toBe(true);
+  expect(mockSetAppIcon).toHaveBeenCalledWith({ name: 'default' });
+});
+test('every look of every icon is a known native state', async () => {
+  for (const name of ['default', 'AppIcon-Plain', 'AppIcon-Platinum', 'AppIcon-Platinum-Plain']) {
+    mockGetAppIconState.mockResolvedValue({ supported: true, name });
+    await expect(getNativeAppIconState()).resolves.toEqual({ supported: true, name });
+  }
+});

@@ -9,6 +9,7 @@ import { positiveMoney } from '../lib/moneyMath';
 import { baseCurrency } from '../lib/format';
 import { estimateSavingsGrowth } from '../lib/savingsProjection';
 import { t as tr, rich } from '../lib/i18n';
+import { usePillGlide } from '../lib/pillGlide';
 
 // A budget's category may be a compact id or an older label; both resolve to the compact category.
 const budgetValue = b => b.categoryId || b.category;
@@ -51,6 +52,7 @@ export function BudgetsCard({ progress, plans, show, onOpen, size = 'M' }) {
 
 export function BudgetsSheet({ categorySuggestions = [], progress, plans, show, cloudMode, onSaveBudget, onDeleteBudget, onSavePlan, onDeletePlan, onOpenLimits, onClose, initialTab = 'budgets' }) {
   const [tab, setTab] = useState(initialTab === 'plans' ? 'plans' : 'budgets');
+  const tabRow = usePillGlide(tab);
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState('');
   const used = new Set(progress.map(b => categoryId(budgetValue(b))).filter(Boolean));
@@ -77,7 +79,7 @@ export function BudgetsSheet({ categorySuggestions = [], progress, plans, show, 
     } catch (cause) { setErr(tr(cause.message || 'Could not save. Please try again.')); }
   };
   return <Sheet className="planning-limits-sheet" title={tr('Plans & limits')} subtitle={tab === 'budgets' ? (cloudMode ? tr('Monthly limits per category, synced to your account.') : tr('Monthly limits per category, saved on this device.')) : tr('Savings goals with a target and optional date, saved on this device.')} onClose={onClose} size="wide" label={tr('Budgets and plans')} center>
-    <div className="seg-control two" role="group" aria-label={tr('Section')}>{[['plans', 'Plans'], ['budgets', 'Limits']].map(([k, l]) => <button type="button" key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => { setTab(k); setDraft(null); setErr(''); }}>{tr(l)}</button>)}</div>
+    <div className="seg-control two" ref={tabRow} role="group" aria-label={tr('Section')}>{[['plans', 'Plans'], ['budgets', 'Limits']].map(([k, l]) => <button type="button" data-guide-budget={k} key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => { setTab(k); setDraft(null); setErr(''); }}>{tr(l)}</button>)}</div>
     {tab === 'budgets' && onOpenLimits && <button type="button" className="link-button" onClick={onOpenLimits}><Icon name="limits" size={16} /> {tr('Account & merchant limits')}</button>}
     {!draft && <div className="sheet-list">
       {tab === 'budgets' && progress.map(b => { const { icon, tone } = categoryOf(budgetValue(b)); return <button type="button" key={b.id} className={`sheet-card budget-item ${b.level}`} onClick={() => setDraft({ id: b.id, category: PRIMARY.some(p => p.id === categoryId(budgetValue(b))) ? categoryId(budgetValue(b)) : CUSTOM_CATEGORY,

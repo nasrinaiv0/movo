@@ -2,10 +2,13 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import StocksMarket, { formatStocksLastUpdate } from './StocksMarket';
 import { TOP_GLOBAL_STOCKS } from '../data/topGlobalStocks';
-import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
+import { isStockFeedDisabled, loadStockHistory, loadStockQuote, onStockFeedDisabled, searchStocks } from '../lib/stocks';
+import { isNativeApp } from '../lib/platform';
 import { createPrivateStockFeed, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 
+jest.mock('../lib/platform', () => ({ ...jest.requireActual('../lib/platform'), isNativeApp: jest.fn() }));
 jest.mock('../lib/stocks', () => ({
+  isStockFeedDisabled: jest.fn(),
   onStockFeedDisabled: jest.fn(),
   loadStockQuote: jest.fn(),
   loadStockHistory: jest.fn(),
@@ -26,6 +29,8 @@ const quote = (symbol, fetchedAt='2026-11-06T00:02:00.000Z') => ({
 
 let root, container;
 beforeEach(() => {
+  isNativeApp.mockReturnValue(false);
+  isStockFeedDisabled.mockReturnValue(false);
   supportsPrivateStockFeed.mockReturnValue(false);
   container = document.createElement('div');
   document.body.append(container);
@@ -212,4 +217,170 @@ test('a watchlist with only an unlisted company has no provider failure', async 
   await renderScreen({ prefs: { stockWatchlist: ['SPCX'] }, base:'USD', go:jest.fn(), setPref:jest.fn() });
   expect(loadStockQuote).not.toHaveBeenCalledWith('SPCX', expect.anything());
   expect(container.textContent).not.toContain('Stock quotes are temporarily unavailable');
+});
+
+describe('when the app has no approved price feed', () => {
+  const off = () => Promise.reject(Object.assign(new Error('off'), { code: 'stocks_provider_not_configured' }));
+  let switchOff;
+  beforeEach(() => {
+    isNativeApp.mockReturnValue(true);
+    onStockFeedDisabled.mockImplementation(listener => { switchOff = listener; return () => {}; });
+    loadStockQuote.mockImplementation(() => { switchOff?.(); return off(); });
+    loadStockHistory.mockImplementation(() => { switchOff?.(); return off(); });
+  });
+  afterEach(() => onStockFeedDisabled.mockReset());
+
+  test('says so once, keeps company names and shows no empty or red prices', async () => {
+    await renderScreen({ prefs: { stockWatchlist: ['MSFT', 'GOOG'] }, go: jest.fn(), setPref: jest.fn() });
+    expect(container.querySelectorAll('.mk-notice')).toHaveLength(1);
+    expect(container.querySelector('.stock-watch-row').textContent).toContain('Microsoft');
+    expect(container.textContent).not.toContain('—');
+    expect(container.querySelector('.down')).toBeNull();
+    expect(container.querySelectorAll('.stock-global-row')).toHaveLength(100);
+    expect(container.querySelector('.stock-global-price')).toBeNull();
+    // Only the website may show TradingView's prices for now.
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.textContent).not.toContain('TradingView');
+  });
+
+  test('a company stays open and asks for no price', async () => {
+    await renderScreen();
+    loadStockQuote.mockClear();
+    await act(async () => {
+      container.querySelector('button[aria-label="View Shopify SHOP stock details"]').click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(container.querySelector('.stock-detail').textContent).toContain('Shopify');
+    expect(loadStockQuote).not.toHaveBeenCalled();
+    expect(loadStockHistory).not.toHaveBeenCalled();
+  });
+
+  test('prices return after a successful refresh', async () => {
+    await renderScreen();
+    loadStockQuote.mockImplementation(symbol => Promise.resolve(quote(symbol)));
+    await act(async () => {
+      container.querySelector('.stock-refresh-button').click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(container.querySelector('.mk-notice')).toBeNull();
+    expect(container.querySelector('.stock-watch-row').textContent).toContain('$123.45');
+  });
+});
+
+describe('the website shows TradingView while MOVO has no price feed', () => {
+  const off = () => Promise.reject(Object.assign(new Error('off'), { code: 'stocks_provider_not_configured' }));
+  const settings = () => JSON.parse(decodeURIComponent(new URL(container.querySelector('iframe').src).hash.slice(1)));
+  const online = value => Object.defineProperty(navigator, 'onLine', { configurable: true, value });
+  beforeEach(() => {
+    isStockFeedDisabled.mockReturnValue(true);
+    onStockFeedDisabled.mockReturnValue(() => {});
+    loadStockQuote.mockImplementation(off);
+  });
+  afterEach(() => { delete navigator.onLine; onStockFeedDisabled.mockReset(); });
+  const watch = (...stockWatchlist) => ({ prefs: { stockWatchlist }, go: jest.fn(), setPref: jest.fn(), lang: { code: 'en', locale: 'en-US' } });
+  const chip = symbol => container.querySelector(`[data-open="watch-${symbol}"]`);
+
+  test('one sandboxed frame lists the watchlist with the credit beside it', async () => {
+    await renderScreen(watch('AAPL', 'BRK-B', '005930.KS'));
+    const frames = container.querySelectorAll('iframe');
+    expect(frames).toHaveLength(1);
+    expect(new URL(frames[0].src).origin).toBe('https://www.tradingview-widget.com');
+    expect(frames[0].getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    expect(frames[0].title).toBeTruthy();
+    expect(settings().tabs[0].symbols).toEqual([{ s: 'NASDAQ:AAPL', d: 'Apple' }, { s: 'NYSE:BRK.B', d: 'Berkshire Hathaway' }]);
+    expect(settings().colorTheme).toBe('light');
+    const credit = container.querySelector('.stock-frame-credit');
+    expect(credit.textContent).toContain('TradingView');
+    expect(credit.href).toBe('https://www.tradingview.com/markets/');
+    expect(container.querySelector('.mk-notice')).toBeNull();
+    expect(container.querySelector('.stock-refresh-button')).toBeNull();
+    expect(container.querySelectorAll('.stock-chip')).toHaveLength(3);
+    expect(document.querySelector('script[src*="tradingview"]')).toBeNull();
+  });
+
+  test('a company opens its own chart in a new frame, and Back returns to the button that opened it', async () => {
+    await renderScreen(watch('AAPL', 'MSFT'));
+    const list = container.querySelector('iframe');
+    act(() => chip('MSFT').click());
+    expect(container.querySelectorAll('iframe')).toHaveLength(1);
+    expect(container.querySelector('iframe')).not.toBe(list);
+    expect(settings().symbols).toEqual([['Microsoft', 'NASDAQ:MSFT|1M']]);
+    expect(container.querySelector('.stock-frame-credit').href).toBe('https://www.tradingview.com/symbols/NASDAQ-MSFT/');
+    expect(loadStockHistory).not.toHaveBeenCalled();
+    expect(container.querySelector('.stock-detail .stock-add').getAttribute('aria-label')).toBe('Remove Microsoft from watchlist');
+    act(() => container.querySelector('.stock-back').click());
+    expect(document.activeElement).toBe(chip('MSFT'));
+  });
+
+  test('a new theme gets a new frame instead of a new address in the old one', async () => {
+    const c = watch('AAPL');
+    await renderScreen(c);
+    const light = container.querySelector('iframe');
+    await act(async () => root.render(<StocksMarket c={c} dark />));
+    expect(container.querySelector('iframe')).not.toBe(light);
+    expect(settings().colorTheme).toBe('dark');
+  });
+
+  test('unlisted and uncovered companies say so and load no frame', async () => {
+    await renderScreen(watch('SPCX', '1398.HK'));
+    expect(container.querySelector('iframe')).toBeNull();
+    act(() => chip('SPCX').click());
+    expect(container.querySelector('.stock-detail').textContent).toContain('Not publicly listed');
+    act(() => container.querySelector('.stock-back').click());
+    act(() => chip('1398.HK').click());
+    expect(container.querySelector('.stock-detail').textContent).toContain('A current quote is not available for this listing.');
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(searchStocks).not.toHaveBeenCalled();
+  });
+
+  test('a company saved from search is found in the directory before the list loads', async () => {
+    searchStocks.mockResolvedValue([{ id: 'PLUGX', symbol: 'PLUGX', exchange: 'OTC' }, { id: 'PLUG', symbol: 'PLUG', exchange: 'Nasdaq' }]);
+    await renderScreen(watch('AAPL', 'PLUG'));
+    expect(searchStocks.mock.calls).toEqual([['PLUG']]);
+    expect(settings().tabs[0].symbols).toEqual([{ s: 'NASDAQ:AAPL', d: 'Apple' }, { s: 'NASDAQ:PLUG' }]);
+  });
+
+  test('offline it explains itself, then loads when the connection returns', async () => {
+    online(false);
+    await renderScreen(watch('AAPL'));
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.textContent).toContain('Connect to the internet to see stock prices.');
+    online(true);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    expect(container.querySelector('iframe')).not.toBeNull();
+    expect(container.querySelector('.stock-frame').classList.contains('is-loading')).toBe(true);
+    act(() => { container.querySelector('iframe').dispatchEvent(new Event('load')); });
+    expect(container.querySelector('.stock-frame-wait')).toBeNull();
+  });
+
+  test('a failed check keeps the frame, and MOVO prices return as soon as a feed answers', async () => {
+    jest.useFakeTimers();
+    try {
+      await act(async () => { root.render(<StocksMarket c={watch('AAPL')} />); });
+      loadStockQuote.mockRejectedValue(new Error('offline'));
+      await act(async () => { jest.advanceTimersByTime(3 * 60 * 1000); });
+      expect(container.querySelector('iframe')).not.toBeNull();
+      isStockFeedDisabled.mockReturnValue(false);
+      loadStockQuote.mockImplementation(symbol => Promise.resolve(quote(symbol)));
+      await act(async () => { jest.advanceTimersByTime(3 * 60 * 1000); });
+      expect(container.querySelector('iframe')).toBeNull();
+      expect(container.querySelector('.stock-watch-row').textContent).toContain('$123.45');
+    } finally { jest.useRealTimers(); }
+  });
+});
+
+test('a temporary failure is not described as prices being off', async () => {
+  loadStockQuote.mockRejectedValue(new Error('offline'));
+  await renderScreen();
+  expect(container.querySelector('.mk-notice')).toBeNull();
+  expect(container.textContent).toContain('Stock quotes are temporarily unavailable.');
+  expect(container.querySelector('.stock-watch-row .down')).toBeNull();
+});
+
+test('a company can be added to the watchlist from its own page', async () => {
+  const setPref = jest.fn();
+  await renderScreen({ prefs: { stockWatchlist: ['AAPL'] }, go: jest.fn(), setPref });
+  await act(async () => container.querySelector('button[aria-label="View Shopify SHOP stock details"]').click());
+  await act(async () => container.querySelector('.stock-track').click());
+  expect(setPref).toHaveBeenCalledWith('stockWatchlist', ['AAPL', 'SHOP']);
 });

@@ -25,7 +25,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
     await context.addInitScript(({ id, language, fontSize, legalAccepted, legalAcceptedRevision }) => {
       if (localStorage.getItem('movo.finance.vault.initialized.v1')) return;
-      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted, legalAcceptedRevision } }));
+      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: new Date().toISOString(), legalAccepted, legalAcceptedRevision } }));
       localStorage.setItem('movo.local.accounts.v1', JSON.stringify([{ id, name: 'Synthetic adaptive cash', account_type: 'cash', opening_balance: 100.25, currency: 'PHP' }]));
     }, { id: account, language, fontSize, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION });
     const page = await context.newPage();
@@ -33,11 +33,16 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     page.on('pageerror', error => errors.push(error.message));
     const record = async (step, capture = false) => {
       await page.waitForTimeout(180);
+      // A rotation can switch the sheet between centered and bottom layouts.
+      // Measure after WebKit/Chromium commit the new layout and entry transform.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog]')].every(dialog =>
+        !dialog.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)));
       const geometry = await page.evaluate(() => {
         const rect = element => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
         return { window: { width: innerWidth, height: innerHeight }, bodyWidth: document.documentElement.scrollWidth, view: document.querySelector('main')?.dataset.view,
           pane: document.querySelector('.layout-pane') ? rect(document.querySelector('.layout-pane')) : null,
-          dialogs: [...document.querySelectorAll('[role=dialog]')].map(element => ({ ...rect(element), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth })) };
+          dialogs: [...document.querySelectorAll('[role=dialog]')].map(element => ({ ...rect(element), animation: getComputedStyle(element).animationName, sheet: element.classList.contains('sheet'), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth })) };
       });
       const area = geometry.pane || { x: 0, y: 0, ...geometry.window };
       if (geometry.dialogs.some(d => d.scrollWidth > d.clientWidth + 1)) {
@@ -51,6 +56,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       }
       assert.ok(geometry.bodyWidth <= geometry.window.width + 1, `${step}: document overflow`);
       for (const dialog of geometry.dialogs) {
+        if (dialog.sheet) assert.equal(dialog.animation, 'none', step + ': reduced motion must suppress sheet entrances across breakpoints');
         assert.ok(dialog.x >= area.x - 1 && dialog.y >= area.y - 1 && dialog.x + dialog.width <= area.x + area.width + 1 && dialog.y + dialog.height <= area.y + area.height + 1, `${step}: dialog outside safe pane: ${JSON.stringify({ dialog, area })}`);
         assert.ok(dialog.scrollWidth <= dialog.clientWidth + 1, `${step}: dialog content overflow`);
       }
@@ -79,15 +85,19 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     }
     await page.setViewportSize({ width: 1060, height: 900 });
     await setSegments([{ left: 0, top: 0, width: 520, height: 900 }, { left: 540, top: 0, width: 520, height: 900 }]);
-    await page.locator('.layout-pane').waitFor();
+    await page.locator('.has-fold').waitFor();
     await record('vertical-hinge-draft', true);
     const controls = page.locator('nav.fold-nav');
-    assert.equal(await controls.count(), 1);
-    assert.equal(await controls.isVisible(), false, 'A dialog must block both panels');
-    assert.equal((await page.locator('.layout-pane').boundingBox()).x, language === 'ar' ? 540 : 0);
+    assert.equal(await controls.count(), 0, 'Equal halves keep the bottom bar');
+    const draft = await dialog.boundingBox(), half = language === 'ar' ? 0 : 540;
+    assert.ok(draft.x >= half && draft.x + draft.width <= half + 520, `The sheet crosses the hinge: ${JSON.stringify(draft)}`);
+    assert.ok(await page.evaluate(() => [[.2, .3], [.2, .95], [.8, .3]].every(([x, y]) => document.elementFromPoint(innerWidth * x, innerHeight * y).closest('.sheet-backdrop'))), 'A dialog must block both halves');
     await setSegments([{ left: 0, top: 0, width: 500, height: 900 }, { left: 520, top: 0, width: 540, height: 900 }]);
     await record('larger-right-pane-draft', true);
+    // Halves of different sizes are not a book, so one safe pane holds the page and the other the menu.
     assert.equal((await page.locator('.layout-pane').boundingBox()).x, 520);
+    assert.equal(await controls.count(), 1);
+    assert.equal(await controls.isVisible(), false, 'A dialog must block both panels');
     await page.setViewportSize({ width: 900, height: 720 });
     await setSegments([{ left: 0, top: 0, width: 900, height: 350 }, { left: 0, top: 370, width: 900, height: 350 }]);
     await record('tabletop-draft', true);
@@ -113,17 +123,32 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     assert.ok(thread.x + thread.width <= input.x + 1 || input.x + input.width <= thread.x + 1, 'Tabletop input overlaps the thread');
     assert.ok(input.y + input.height <= 350, 'Tabletop input crosses the fold');
     await setSegments([{ left: 0, top: 0, width: 440, height: 720 }, { left: 460, top: 0, width: 440, height: 720 }]);
-    await page.locator('.fold-book').waitFor();
-    await page.waitForFunction(x => document.querySelector('nav.fold-nav')?.getBoundingClientRect().x === x, language === 'ar' ? 0 : 460);
-    assert.equal((await controls.boundingBox()).width, 440);
-    await controls.locator('[data-nav-target="Wallet"]').click();
+    // Folded like a book: a list and its record take one half each, the bar stays under the first and nothing crosses.
+    await page.locator('.has-fold').waitFor();
+    assert.equal(await page.locator('nav.fold-nav').count(), 0, 'A second menu fills the other half');
+    const bookBar = page.locator('nav.bottom-nav');
+    await bookBar.locator('[data-nav-target="Wallet"]').click();
     await page.locator('main[data-view="Wallet"]').waitFor();
+    await page.locator('.detail-column > .account-hub-sheet').waitFor();
+    const halves = await page.evaluate(() => Object.fromEntries([['list', 'main'], ['detail', '.detail-column'], ['bar', 'nav.bottom-nav']].map(([name, selector]) => {
+      const { left, right } = document.querySelector(selector).getBoundingClientRect(); return [name, [left, right]];
+    })));
+    const first = language === 'ar' ? 460 : 0, second = language === 'ar' ? 0 : 460;
+    for (const [name, half] of [['list', first], ['bar', first], ['detail', second]]) {
+      const inside = await page.evaluate(([selector, half]) => [...document.querySelectorAll(selector)].filter(e => e.getClientRects().length).every(e => { const box = e.getBoundingClientRect(); return box.left >= half - 1 && box.right <= half + 441; }),
+        [{ list: 'main .card, main button, main h1', bar: 'nav.bottom-nav', detail: '.detail-column .card, .detail-column button, .detail-column h2' }[name], half]);
+      assert.ok(inside, `Folded like a book, the ${name} crosses the fold: ${JSON.stringify(halves)}`);
+    }
     await record('book-wallet', true);
     await setSegments([]);
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
     await page.setViewportSize({ width: 674, height: 898 });
-    await page.locator('[data-nav-target="NasrinAI"]').first().click();
+    await page.locator('nav.bottom-nav [data-nav-target="NasrinAI"][aria-haspopup="dialog"]').click();
+    await page.locator('.quick-add-option').filter({ hasText: 'NasrinAI' }).click();
+    await page.locator('main[data-view="NasrinAI"]').waitFor();
     await record('expanded-chat', true);
+    // Judge a settled bar: the glass of a browser that can draw it arrives shortly after the page.
+    await page.locator('.movo-app:not([data-glass-engine]), nav.bottom-nav[data-glass-drawn]').first().waitFor({ state: 'attached', timeout: 15000 });
     const dockFrost = await page.evaluate(() => {
       const nav = document.querySelector('nav.bottom-nav');
       const bar = nav.getBoundingClientRect();
@@ -135,11 +160,17 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
           r.left < bar.left || r.right > bar.right || (i && targets[i - 1].right > r.left + 1))) return false;
       const scrim = getComputedStyle(document.querySelector('.movo-ai-chat'), '::after');
       if (!scrim.backgroundImage.includes('rgba(') || scrim.backgroundImage.includes('rgb(')) return false;
+      if (nav.hasAttribute('data-glass-drawn')) {
+        // The bar's own glass frosts and bends the page, as in the iPhone app; a strip would only veil what it bends.
+        const glass = nav.querySelector(':scope > canvas[data-lg-canvas]').getBoundingClientRect();
+        return css.display === 'none' && glass.left <= bar.left && glass.right >= bar.right && glass.top <= bar.top && glass.bottom >= bar.bottom &&
+          getComputedStyle(nav).backgroundColor.startsWith('rgba(') && getComputedStyle(nav).filter === 'none';
+      }
       return box.width >= innerWidth - 1 && box.top <= bar.top && box.bottom >= innerHeight - 1 &&
         css.pointerEvents === 'none' && css.backdropFilter.includes('blur(') &&
         getComputedStyle(nav).backgroundColor.startsWith('rgba(') && getComputedStyle(nav).filter === 'none';
     });
-    assert.ok(dockFrost, 'Frost must cover the entire scrolling area behind and below navigation');
+    assert.ok(dockFrost, 'The navigation needs its own glass, or frost over the entire scrolling area behind and below it');
     assert.ok(await page.locator('.movo-ai-composer').evaluate(form => {
       const input = form.querySelector('textarea').getBoundingClientRect();
       const targets = Array.from(form.querySelectorAll('.movo-ai-circle'), el => el.getBoundingClientRect())
@@ -192,7 +223,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
         window.visualViewport.dispatchEvent(new Event('resize'));
       }, visible);
       await page.locator('.keyboard-compact').waitFor();
-      await record('keyboard-chat-' + width);
+      await record('keyboard-chat-' + width, true);
       const compose = await page.locator('.movo-ai-composer').boundingBox();
       const prompt = await page.locator('.movo-ai-signin').boundingBox();
       assert.ok(compose.y >= 0 && compose.y + compose.height <= visible, 'Keyboard covers chat controls');
@@ -212,7 +243,8 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.locator('main[data-view="Home"]').waitFor();
     assert.ok(await page.locator('.home-header .header-action-buttons').isHidden(), 'UIKit must replace Home actions');
     await page.setViewportSize({ width: 636, height: 860 });
-    await page.locator('.layout-expanded').waitFor();
+    // Two halves of 318px are too narrow for the largest text, which gets the phone's single column.
+    await page.locator(fontSize === 'largest' ? '.movo-app:not(.layout-expanded)' : '.layout-expanded').waitFor();
     const ranges = page.locator('.flow-ranges button');
     await ranges.first().waitFor();
     assert.ok(await ranges.evaluateAll(items => items.every(item => {
@@ -241,13 +273,71 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       await page.setViewportSize(viewport);
       for (const name of ['Home', 'Wallet', 'Transactions', 'Menu']) {
         await page.getByTitle(label(name), { exact: true }).first().click();
-        await page.locator(`main[data-view="${name}"]`).waitFor();
+        // With room for two panes Menu is the list, and the page beside it is one of its own.
+        if (name === 'Menu' && viewport.width >= 768) {
+          await page.locator('.list-column h1').filter({ hasText: label('Menu') }).waitFor();
+          await page.locator('main[data-view="Profile"][data-preview]').waitFor();
+        } else await page.locator(`main[data-view="${name}"]`).waitFor();
         await record(name.toLowerCase() + '-' + viewport.width);
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    // Until UIKit's own bar and Quick Add are ready, the web dock has their exact place and size.
+    const phoneDock = page.locator('nav.bottom-nav');
+    const center = phoneDock.locator('[data-nav-target="NasrinAI"]');
+    await phoneDock.waitFor();
+    assert.equal((await phoneDock.boundingBox()).height, 56, 'Keep web and Android bar sizing');
+    await page.evaluate(() => {
+      document.documentElement.classList.add('ios-interface');
+      document.documentElement.style.setProperty('--ios-home-inset', '34px');
+    });
+    await center.click();
+    const close = page.locator('.quick-add-toggle');
+    await close.waitFor();
+    await record('ios-quick-add', true);
+    const bar = await phoneDock.boundingBox();
+    const active = await phoneDock.locator('.nav-pill').boundingBox();
+    const anchor = await center.boundingBox();
+    const toggle = await close.boundingBox();
+    assert.equal(bar.height, 54);
+    assert.equal(bar.y + bar.height, 844 - 16, 'The glass must clear the Home indicator without the old double padding');
+    assert.equal(bar.x, 16);
+    assert.equal(390 - bar.x - bar.width, 16);
+    assert.equal(active.height, 44);
+    assert.equal(anchor.height, 46);
+    assert.ok(Math.abs(toggle.y + toggle.height / 2 - anchor.y - anchor.height / 2) <= 1);
+    for (const [inset, expectedGap, side] of [[21,16,16], [0,6,12], [54,36,16], [34,16,16]]) {
+      await page.evaluate(value => {
+        document.documentElement.style.setProperty('--ios-home-inset', value+'px');
+        window.dispatchEvent(new Event('resize'));
+      }, inset);
+      const nav = await phoneDock.boundingBox();
+      assert.equal(nav.y + nav.height, 844 - expectedGap);
+      assert.equal(nav.x, side);
+      const plus = await close.boundingBox();
+      assert.ok(Math.abs(plus.y + plus.height / 2 - nav.y - nav.height / 2) <= 1);
+    }
+    await page.evaluate(() => document.documentElement.classList.add('native-chrome'));
+    assert.equal(await phoneDock.isVisible(), false, 'Two docks overlap once the native bar is up');
+    await close.click();
+    await close.waitFor({ state: 'detached' });
+    await page.evaluate(() => document.documentElement.style.removeProperty('--ios-home-inset'));
+    await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'native-chrome'));
+    // Native chrome mirrors the title and Back button, but cannot mirror a search input.
+    await page.getByRole('button', { name: label('Settings'), exact: true }).first().click();
+    const search = page.getByRole('searchbox', { name: label('Search settings') });
+    await search.waitFor();
+    await page.evaluate(() => document.documentElement.classList.add('ios-interface', 'native-chrome'));
+    assert.ok(await search.isVisible(), 'Native Settings must retain search');
+    assert.equal(await page.locator('.settings-toolbar .back-button').isVisible(), false);
+    await search.fill(label('Theme'));
+    await record('native-settings-search', true);
+    await page.locator('.settings-group button.menu-row').filter({ hasText: label('Theme') }).first().click();
+    await page.locator('main[data-view="Appearance"]').waitFor();
+    await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'native-chrome'));
     await page.reload({ waitUntil: 'networkidle' });
-    await dismissLogs();
+    // The expense saved above is new since the last visit, so the summary opens once the launch screen has gone.
+    await page.locator('.rl-done').click();
     await page.getByTitle(label('Wallet'), { exact: true }).first().click();
     await page.waitForFunction(value => document.querySelector('main')?.textContent.includes(value), expectedBalance);
     assert.deepEqual(errors, []);

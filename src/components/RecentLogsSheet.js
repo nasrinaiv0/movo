@@ -4,15 +4,16 @@ import AccountPicker from './AccountPicker';
 import { Sheet, TransactionRow } from './ui';
 import { money } from '../lib/format';
 import { t as tr } from '../lib/i18n';
+import { usePillGlide } from '../lib/pillGlide';
 
 /*
- * "While you were away": what was logged since MOVO was last open (Apple Pay, Google Pay, other automations, manual
+ * "While you were away": what was logged since MOVO was last open (Wallet payment, Google Pay, other automations, manual
  * entries) and phone automations that could not be logged. A failed one is logged here as an expense, income or transfer
  * to the account(s) the person chooses, or dismissed. Nothing here is bank-verified; it lists the person's own records.
  */
 export const SOURCE_LABEL = {
-  applepay: 'Apple Pay', apple_pay_export: 'Apple Pay', googlepay: 'Google Pay', bank: 'Bank alert', bank_sync: 'Bank alert',
-  notification: 'Notification', siri_shortcut: 'Siri', android_assistant: 'Android assistant', csv_import: 'Imported', manual: 'Manual', other: 'Manual',
+  applepay: 'Wallet payment', apple_pay_export: 'Wallet payment', googlepay: 'Google Pay', bank: 'Bank alert', bank_sync: 'Bank alert',
+  notification: 'Notification', siri_shortcut: 'Voice shortcut', android_assistant: 'Android assistant', csv_import: 'Imported', manual: 'Manual', other: 'Manual',
 };
 const REASON = {
   account_match_required: 'Could not tell which account', account_required: 'No account to log it to', account_invalid: 'That account is archived',
@@ -21,11 +22,11 @@ const REASON = {
 export const kindOf = (source) => (source === 'applepay' || source === 'apple_pay_export' ? 'applepay'
   : source === 'googlepay' ? 'googlepay'
     : ['bank', 'bank_sync', 'notification', 'siri_shortcut', 'android_assistant'].includes(source) ? 'auto' : 'manual');
-/** Logged by a phone automation (Apple Pay, Google Pay, Siri, bank notifications), not typed in by the person. */
+/** Logged by a phone automation (Wallet payment, Google Pay, voice shortcuts, bank notifications), not typed in by the person. */
 export const isAuto = (source) => kindOf(source) !== 'manual';
-// "Auto" (owner, 2026-11-17) gathers every automatic log: Siri, Apple Pay, bank notifications and the other automations.
+// "Auto" (owner, 2026-11-17) gathers every automatic log: voice shortcuts, Wallet payment, bank notifications and the other automations.
 const TYPES = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']];
-const FILTERS = [['all', 'All'], ['auto', 'Auto'], ['applepay', 'Apple Pay'], ['googlepay', 'Google Pay'], ['manual', 'Manual'], ['failed', 'Not logged']];
+const FILTERS = [['all', 'All'], ['auto', 'Auto'], ['applepay', 'Wallet payment'], ['googlepay', 'Google Pay'], ['manual', 'Manual'], ['failed', 'Not logged']];
 
 function FailedRow({ item, accounts, show, onLog, onDismiss }) {
   const [open, setOpen] = useState(false);
@@ -36,6 +37,7 @@ function FailedRow({ item, accounts, show, onLog, onDismiss }) {
   // What the payment was (owner, 2026-12-14): the alert may have been money in or a move between the person's own
   // accounts, so they choose before logging. A transfer needs a second, different account.
   const [type, setType] = useState(TYPES.some(([k]) => k === item.transaction_type) ? item.transaction_type : 'expense');
+  const typeRow = usePillGlide(type);
   const [to, setTo] = useState('');
   const transfer = type === 'transfer';
   const value = Number(String(amount).replace(/,/g, ''));
@@ -55,7 +57,7 @@ function FailedRow({ item, accounts, show, onLog, onDismiss }) {
       </span>
     </div>
     {open && <form className="rl-fix" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) run(() => onLog(item, { account_id: account, amount: Math.round(value * 100) / 100, merchant: merchant.trim().slice(0, 160), transaction_type: type, ...(transfer ? { transfer_to_account_id: to } : {}) })); }}>
-      <div className="seg-control three rl-fix-type" role="group" aria-label={tr('Type')}>
+      <div className="seg-control three rl-fix-type" ref={typeRow} role="group" aria-label={tr('Type')}>
         {TYPES.map(([k, label]) => <button type="button" key={k} className={type === k ? 'selected' : ''} aria-pressed={type === k} onClick={() => setType(k)}>{tr(label)}</button>)}
       </div>
       <AccountPicker id={`rl-account-${item.id}`} label={tr(transfer ? 'From account' : 'Log to')} ariaLabel={tr('Account for {name}', { name: title })} accounts={accounts} value={account} onChange={setAccount} showBalance={show} required />
@@ -79,12 +81,13 @@ export default function RecentLogsSheet({ logs = [], failed = [], accounts = [],
     return c;
   }, [logs, failed]);
   const [filter, setFilter] = useState(failed.length ? 'failed' : 'all');
+  const filterRow = usePillGlide(filter);
   const shownLogs = filter === 'all' ? logs : filter === 'failed' ? [] : filter === 'auto' ? logs.filter(t => isAuto(t.source)) : logs.filter(t => kindOf(t.source) === filter);
   const shownFailed = filter === 'all' || filter === 'failed' ? failed : [];
   const summary = [logs.length ? tr('{n} new', { n: logs.length }) : '', failed.length ? tr('{n} not logged', { n: failed.length }) : ''].filter(Boolean).join(' · ');
 
   return <Sheet title={tr('While you were away')} subtitle={summary || tr('Nothing new while you were away.')} onClose={onClose} label={tr('While you were away')} className="recent-logs-sheet">
-    <div className="rl-filters" role="tablist" aria-label={tr('Filter recent logs')}>
+    <div className="rl-filters" ref={filterRow} role="tablist" aria-label={tr('Filter recent logs')}>
       {FILTERS.filter(([id]) => id === 'all' || counts[id] > 0).map(([id, label]) => <button type="button" role="tab" key={id} aria-selected={filter === id} className={filter === id ? 'selected' : ''} onClick={() => setFilter(id)}>
         {tr(label)}<span className={`rl-count${id === 'failed' ? ' warn' : ''}`}>{counts[id]}</span>
       </button>)}

@@ -1,6 +1,627 @@
+## 2026-12-26 — Store review packet of 18 December kept as a dated snapshot (#493)
+
+Claude · branch `docs/mobile-review-packet-20261218`. Main was merged into the branch. Both evidence registers stay exactly as they are on main, with the owner decisions of 20 December. The packet and its notes say that they describe commit 26d01f9 of 18 December. #525 was merged as 537b0c74 on 25 December and is live on movo.nasrinai.com.
+
+## 2026-12-25 — Web and Android: the iPhone app's glass, with its refraction in full
+
+Claude · branch `feat/ios-look-web-android-20261225`, on top of `ui/device-layouts-20261225` · [What changed, limits, checks and rollback](engineering/updates/2026-12-25-web-android-uikit-glass.md). The glass now shows the bent page sharp at its edge and adds no colour. Web tab taps no longer wait for the glass to be prepared, and switch knobs slide again. Home's header icons keep their exact place in every layout. The Cloud Run image receives the script its install step needs (#525). Header buttons share one glass capsule, the veil under the bottom bar is gone, and the page behind a sheet is dimmed instead of blurred. Not tried on a real Android phone yet. Not merged.
+
+## 2026-12-25 — Release audit: split amounts, contrast, translations and the iPhone privacy file
+
+Claude · branch `ui/device-layouts-20261225` · [Faults, checks and open points](engineering/updates/2026-12-25-release-audit.md). Amounts and names no longer break in the middle at small sizes, header icons are readable over the light scenery, NasrinAI's suggestions follow the language, and the iPhone privacy file lists everything MOVO stores. Reporting of AI answers and messages is still switched off and needs the owner.
+
+## 2026-12-25 — Four layouts: desktop, tablet, fold phone and iPhone Duo
+
+Claude · branch `ui/device-layouts-20261225`, on top of the galaxy mascots · [Layouts, faults fixed, checks and rollback](engineering/updates/2026-12-25-device-layouts.md). Desktop gets a full sidebar and a permanent details pane, tablets an icon rail with list and details, open fold phones two halves over the bottom bar, and the iPhone Duo's second half a real record. Phones are unchanged. Not merged, and not tried on real foldables.
+
+## 2026-12-25 — Galaxy mascots chase a paper plane
+
+Claude · branch `ui/galaxy-chase-20261225` · [What changed, rules, checks and rollback](engineering/updates/2026-12-25-galaxy-chase.md). The twelve existing galaxy drawings run after a paper plane, moved by a small C++ engine. Home shows the Aries pop-up instead of the pencil and pause buttons, the characters blink, and the unused 3D ram is gone. #523 is merged and live; build 1.0.31 was accepted for internal TestFlight.
+
+## 2026-12-24 — Gliding choices and squashing switches
+
+Claude · branch `feat/pill-glide-toggle-squash-20261224` · [Where, how, checks and rollback](engineering/updates/2026-12-24-pill-glide-toggle-squash.md). The owner asked for a pill that glides to the tapped choice in every fitting button group, and for switches that squash as they move. One shared hook moves the pill in 22 screens, sheets and panels; it exists only while it travels, so the resting look is unchanged. MOVO's own switch squashes once per real change. The iPhone app keeps iOS's own switch. Nothing moves with reduced motion. It is merged together with the stock prices in [#523](https://github.com/nasrinaiv0/movo/pull/523), so main needs one Mac test run instead of two.
+
+## 2026-12-24 — Stock prices on the website from TradingView
+
+Claude · branch `feat/stock-charts-20261224` · [How it works, licence, privacy, checks and rollback](engineering/updates/2026-12-24-stock-charts-tradingview.md). The owner asked for live stock prices from public data, for showing only. The website now draws TradingView's own price list and chart in a closed-off frame, with its credit always visible. The iPhone and Android apps are unchanged until TradingView gives written permission. The Privacy Policy names TradingView, so everyone is asked to accept it again (new date: 25 December). The market layout check covers this screen with 18 more measurements.
+
+## 2026-12-25 — iPhone tests: the page record now records
+
+Claude · branch `fix/ios-header-title-20261224` · [What was wrong, what it writes now, checks and rollback](engineering/updates/2026-12-25-ios-page-record.md). The record added on 24 December for a white first page came back empty in all 11 simulator runs. Debug simulator builds now note each page's own state in a file, the way the layout record already works. Release builds are unchanged.
+
+## 2026-12-24 — iPhone: page titles stay readable while scrolling
+
+Claude · branch `fix/ios-header-title-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-ios-title-while-scrolling.md). A row scrolled under a page title could be read through it. The page's own colour now fills in behind the title and fades out below it, without a line. The iPhone simulator test passed on 25 December. After its picture, the colour behind the title became slightly stronger, because a faint trace of the row was left. That part waits for a new picture.
+
+## 2026-12-24 — Crypto prices from a free public list
+
+Claude · branch `feat/crypto-public-prices-20261224` · [Source, limits, checks and rollback](engineering/updates/2026-12-24-crypto-daily-prices.md). The Crypto market now shows one price a day for 60 coins, their daily change, charts up to a year, the portfolio and price alerts, with no key and no fee. The list has no market totals or rank, so those parts are left out. Prices turn off by themselves when the list stops for more than three days. CoinBeacon and Binance stay off until their display rights are confirmed. Not merged or released.
+
+## 2026-12-24 — Referral points on for iPhone, and the test that stopped the deploy
+
+Claude · branch `fix/referral-test-settings-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-referral-test-settings.md). The owner supplied the Apple Team ID and points were switched on. The production build then failed because one referral test read the live settings; it now states its own. Tests only. Android still needs two Google values and a new Google Play build.
+
+## 2026-12-24 — iPhone: a page that never opened is opened again
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What is known, what is not, checks and rollback](engineering/updates/2026-12-24-iphone-white-first-page.md). If iOS ends the page's process before MOVO's first page opens, the app stayed white until it was closed. It now asks for that page again, up to three times. Two simulator runs stayed white, but their records do not show whether this was why. Every simulator run now records how far each page got.
+
+## 2026-12-24 — Apple's on-device model reads questions on iPhone
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, privacy, checks and rollback](engineering/updates/2026-12-24-apple-on-device-questions.md). When MOVO's own word lists do not know a question, the iPhone's model picks its subject, time and category from fixed lists, and MOVO adds up the records. The voice companion always tries this; chat does so only when NasrinAI cannot be reached. The model never sees a record or writes a figure. The app and its widgets compiled on a Mac on 2026-12-24; the screen tests still have to pass, after a fix to the test file itself. Draft [#519](https://github.com/nasrinaiv0/movo/pull/519).
+
+## 2026-12-23 — MOVO widgets listed one by one on iPhone, and Week by category
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widget-list.md). iOS's Add Widget screen gets eight MOVO widgets with their own names and previews instead of one. Week by category is new, with MOVO's own graph: seven daily bars stacked by category. A tap on a bar shows that day, a tap on a category opens an empty expense. Hiding amounts now refreshes every widget. A Mac still has to compile the Swift drawing, and the Add Widget screen has not been seen yet. Not merged or released.
+
+## 2026-12-23 — iPhone on/off settings use the system's own switch
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, checks and rollback](engineering/updates/2026-12-23-ios-system-switches.md). On iOS 17.4 and later the iPhone draws and animates every MOVO switch. The web, Android and older iPhones keep MOVO's drawing. Four on/off settings that were checkboxes are now switches. Scrolling from a switch cannot change it. The iPhone simulator still has to show the result. Not merged or released.
+
+## 2026-12-23 — iPhone widgets with real layouts, a mixed widget and more Siri pages
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widgets-siri.md). Money flow, recent transactions, planning, the spending donut and renewals get their own layouts, and a mixed widget combines them with a shuffle button. Names of shops stay off until the person turns them on. Siri opens eight more pages and can hide balances, never reads amounts. A Mac still has to compile the Swift drawing. Not merged or released.
+
+## 2026-12-24 — Widget-enabled IPA release test
+
+Codex · [`fix/ipa-widget-delivery-fixture`](https://github.com/nasrinaiv0/movo/tree/fix/ipa-widget-delivery-fixture) · [Reproduction, checks and rollback](engineering/updates/2026-12-24-ipa-widget-test.md). [Run #31](https://github.com/nasrinaiv0/movo/actions/runs/51470851387/job/159059340125) stopped before archiving. A test for license notices inherited the workflow’s widget setting while verifying a sample with no extension. The test now rejects that mismatch, then checks the notices with the sample’s own settings. All eight target, widget and delivery combinations passed the portable release tests. Signing and delivery checks are unchanged. After review, merge and passing checks on the new `main`, a fresh protected run must confirm the signed IPA and internal delivery. The [paused mascot draft](https://github.com/nasrinaiv0/movo/pull/516) and [store evidence draft](https://github.com/nasrinaiv0/movo/pull/493) remain separate.
+
+## 2026-12-23 — React 19 and liquid glass on the web and Android (local sample)
+
+Claude · branch `feat/liquid-glass-web-android-20261223` · [Brief, checks and rollback](engineering/updates/2026-12-23-react-19-and-liquid-glass.md). MOVO runs on React 19, and the bottom bar, sheets, close buttons and primary actions can be drawn by `@moerat/liquid-glass`, without rims, colour fringes or bounce. Sheets can be pulled down by their content, dropdowns open as a glass menu, and the bottom bar's selection lifts into a magnifying lens while held. The iPhone app is untouched. Waits for the owner's choice of look and for a check on real phones.
+
+Alerts are glass too, a switch or slider thumb turns clear while held, and the bar at rest is the page's own so a slow phone can't show the wrong tab. The slider is not filmed yet.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
+
+Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default, which two release tests now check. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. The widgets compile on a hosted Mac, and their first pictures led to five layout fixes. No signed build with widgets exists yet, and no real phone has shown one.
+
+## 2026-12-24 — One shortcut that finds the bank by itself
+
+Claude · branch `feat/shortcut-auto-bank-20261224` · [What changed, faults found, checks and rollback](engineering/updates/2026-12-24-automatic-bank.md). One shortcut now covers every bank app: the alert says which app sent it, and MOVO finds the account. A bank named as payee, sender or store is no longer taken for the person's own. Shortcuts made for one bank read as before. No database change. Not tried on a real iPhone. Not merged or released.
+
+## 2026-12-24 — Shortcuts prompts that can be built
+
+Claude · branch `fix/shortcut-prompts-20261224` · [Cause, checks and rollback](engineering/updates/2026-12-24-shortcut-prompts.md). The prompts copied from Automatic logging asked for conditions and values a shortcut cannot use. All 12 now name exact words, use the person's own bank and open with their purpose. A key pasted beside a typed "Bearer" is accepted. The wording does not explain the quiet days before it shipped; the document says what is known. Not tried on a real iPhone. Not merged or released.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) compact Financial planning and four iPhone fixes
+
+Claude · [Causes, sizes, checks and rollback](engineering/updates/2026-12-23-planning-and-iphone-fixes.md). The loading screen has no pale strip and a readable clock, the mascot stays in the Home header while scrolling, and Add transaction keeps one height for every type. Financial planning puts its tabs first, folds closed records and rare fields, and shows an example in every field. Collecting money can carry a receipt. The iPhone parts need the simulator run and a new app build to be seen.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) updates open in the middle of the screen
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md#updates-in-the-middle-of-the-screen). The owner's message and the new icon offer no longer sit under the Home header. Each opens once in a centred sheet, stays in Notifications, and goes out as a device alert when the person allows those. Not merged or released.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) ships the plush mascots, 3D moves to [#516](https://github.com/nasrinaiv0/movo/pull/516)
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards. The app icon is bigger and the same size on every platform, with thin one-colour fireworks behind the wallet that the owner can turn off in the owner console. Platinum has a cleaner white and ice blue blend. The Apple and Google sign-in logos match in height.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
+
+Claude · [Findings, evidence and rollback](engineering/updates/2026-12-23-screen-audit.md). Every screen was checked in light, dark, Arabic and the largest text, for iPhone and web. Eight faults are fixed, including Apple sign-in showing as not connected and the scan button pushed off the Add transaction sheet. The field being typed in has one very thin line all round instead of a thick line below. The emailed code has a gliding highlight and a tick when it is accepted. Not merged or released.
+
+## 2026-12-22 — device choices in Build Apple Production IPA
+
+Claude · branch `feat/apple-device-dropdown-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-device-dropdown.md). The list now names iPhone, iPad, Duo and Apple Watch. The two signed builds keep their contents under clearer names, because MOVO is one app for iPhone, iPad and Duo. New test-only choices check one device or all of them in the simulator. Not merged. The called tests ask for no extra permission, and both workflow files pass a linter. Neither the new list nor its tests have run on GitHub yet.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) visual checks and build tool advisories
+
+Claude · [Package details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md) · [Companions](engineering/updates/2026-12-22-companion-look.md#checks). The visual checks bundle MOVO with their own tool, which did not know the new light files, so the first one failed. It now does. The same patched build packages as in #515 clear new advisories. The app is unchanged. Not merged, deployed or released.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) new look for the 3D companions
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-companion-look.md). The twelve optional 3D companions are matte, slimmer and friendlier, with smoother shoulders, hips and changes of expression. Blender works out their soft light and three.js draws them live. Phones that cannot keep up settle on a full-quality still. Widget pictures are sharper. The AI budget migration is recorded as applied. Real phones still have to confirm speed and battery. Not merged, deployed or released.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed Duo buttons, watch shortcuts and the open list
+
+Claude · [Evidence, merge conditions and rollback](engineering/updates/2026-12-22-movo2-finish.md) · [Plan status](MOVO_2_PLAN.md#delivery-tracker). The simulator showed the closed Duo's page buttons out of place; they are now removed from the strip instead of hidden in it. Watches gain Add income, Upcoming bills and Ask NasrinAI, which only open the phone's own pages. Sign-out no longer stops in a widget build without its App Group. The budget migration and the OpenRouter key limit must come before any merge. A slow picture export no longer fails an iPhone run whose tests all passed. Still a draft.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed iPhone Duo
+
+Claude · [Measurements, evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md#the-closed-phone). The first simulator run measured the closed phone. The tabs now stay below the camera, Back and the page's buttons sit above them, and bottom sheets keep their buttons in the same strip. The unsigned widget job moves to the Mac image that has Xcode 27.2, like the other iPhone jobs. The native part still needs a hosted run. Not merged or released.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Duo layout added
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) · [Plan](superpowers/plans/2026-12-22-iphone-duo.md). On an open iPhone Duo, Transactions, Wallet, Menu and Settings show the list beside its detail, divided at the fold, and the bars sit where UIKit places them. Only an iPhone Duo host switches this on. A home screen widget still opens while a record sits beside its list. Page buttons inside the side bar are still to do, and closed and half-folded positions cannot be tested on the hosted simulator.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) MOVO 2.0 brought up to date with main
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-duo.md). `main` with #508 and #512 is merged into this draft. The released tab bar, sign-in and save rules are kept, with the MOVO 2.0 features on top. Four faults the merge would have hidden are fixed, including a profile-switching route that did not require an active login session. Not merged, deployed or released.
+
+## 2026-12-23 — [#515](https://github.com/nasrinaiv0/movo/pull/515) frozen iPhone header and tab bar
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md#frozen-native-bars-2026-12-23). The failed iPhone check found a real fault: for 27 seconds iOS took no update from MOVO, so the native header and tab bar showed the old page and tab taps were ignored. Tabs now open even while iOS is catching up. The likely cause is a slow Keychain read, so Keychain and Face ID calls no longer hold up the bars. The failed run did not record which call stalled. Needs a passing iPhone run. Not merged or released.
+
+## 2026-12-23 — every card style on iPhone
+
+Claude · branch `feat/iphone-card-styles-20261222`, for [#504](https://github.com/nasrinaiv0/movo/pull/504) · [Evidence and rollback](engineering/updates/2026-12-22-iphone-card-styles.md). Card Style on iPhone now offers all eight categories, Live and Premium included, with 54 pictures and loops MOVO draws itself. Pictures chosen on the web keep their saved id and show a MOVO picture of the same category. Mastercard and JCB icons, the whole word Visa, and loyalty card colours appear on iPhone. Full-size cards on the free plan are no longer drawn from the small tile picture, on any platform. No licensed or franchise art was added. Not merged or released.
+
+## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md). New advisories for two build-only packages turned the CI check red on every branch. `domutils`, `css-select` and `postcss-selector-parser` move to patched versions. The built website is the same. Users were not exposed. Not merged or released.
+
+## 2026-12-22 — iPhone fixes from the owner's screenshots
+
+Claude · branch `fix/ios-loading-icon-and-glass-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md). The loading icon is one whole logo at a time (green, black, platinum). The month filter sheet follows the light theme. Home's header no longer blurs twice or doubles the month pill. Bottom bar icons are 28pt. NasrinAI's suggestions, shortcuts and send button use UIKit glass and follow the message box as it grows; attach and microphone are bare native icons. Second round: Google-fetched icons on iPhone, mascot and greeting on the native buttons' line, no red dot on the Home tab, a slimmer 54pt bottom bar, a Plus coloured by UIKit, and a plain Home header that scrolls away. The scaled bar keeps UIKit's own layout size, after hosted run 51107351692 found its frame too tall. Known banks keep their own card colours on iPhone. Real logos and picture styles stay withheld until the owner decides about rights. The Swift parts still need a hosted iPhone run. On `38b447a7` the iPad run passed; the iPhone run stopped at a new Home check that did not know the night greeting ("Hello", 22:00 to 05:00). The check now accepts every greeting and a new run is needed.
+
+## 2026-12-22 — TestFlight upload confirmation on Xcode 27.2
+
+Claude · branch `fix/apple-upload-confirmation-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-upload-confirmation.md). Build 1.0.26 passed Apple's validation, then its upload was reported as failed or unconfirmed. The likely cause is a harmless line that the Xcode 27.2 upload tool logs as an error. That one line no longer fails a confirmed upload, and other failures now name the check that stopped them. Whether Apple has 1.0.26 must be checked in App Store Connect. Not merged, and no upload was made.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) dropdown arrows, main merged and the production check
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#dropdown-arrows-and-the-production-check). The owner merged #508, so main (691daa14) is merged here; this branch already had its code. Every visible dropdown shows one MOVO arrow in line with the calendar icon. A bell never prints a count. The support and policy pages ask Cloudflare not to rewrite them, which has failed the production check since #513. A simulator that stops answering gets five minutes to restart.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) schedule reminder days and referral migration
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#schedule-reminder-days). In the schedule form each reminder tick box fell onto the line below its label. It now uses the same day grid as Reminder settings. The "Due to log" number is readable in dark mode. The owner approved migration `20261222010000`, which is [applied and checked](engineering/updates/2026-12-21-pr512-feedback.md#referral-migration-applied-to-production).
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) surfaces, shading and depth
+
+Cards, sheets, keys, fields and selectors now follow one light source and four depth levels in `src/Elevation.css`, in light and dark. A review then restored the typing, chosen and keyboard-focus states the new layer had hidden, made the bill payment sheet readable in dark mode, and shades accent cards away from their text so none loses contrast. The owner then asked for a flatter look: Settings → Appearance → Depth and shadows adjusts it, starting at 30%. Active dropdowns now tint like other fields, and the iPhone Wallet balance card is evenly spaced again. Details and checks are in [the feedback update](engineering/updates/2026-12-21-pr512-feedback.md#surfaces-shading-and-depth).
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) blank header captures
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#blank-header-captures). Three of the twelve simulator header pictures were blank because the script did not wait for the page. It now waits for the page to report that it is drawn. No app change.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Exchange rates, Stocks and Crypto redesign
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#exchange-rates-stocks-and-crypto-redesign). The three market screens share one calmer design with a new chart and one-time motion. Crypto and Stocks have no prices because the server withholds them until the owner confirms the right to show each provider's data; the screens now say so once instead of showing dashes. No server setting changed.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) icons and remaining text
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icons-and-remaining-text). 25 places that showed a fallback spark now show the right icon, about 150 more strings are translatable, and tracked exchange rates no longer break across lines. A new test checks every icon name.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) missing translations
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#missing-translations). 337 catalogue rows that were still English in every language now have all 11 translations. Exchange rates, Crypto, Stocks and the cashback status list are translatable for the first time (160 new rows). AI-drafted; no native speaker has reviewed them.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) referral points once per device
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#referral-points-once-per-device). A phone can trigger referral signup points once, ever: reinstalling, a second account or deleting the account does not reset it. Migration `20261222010000` was applied to the hosted database on 2026-12-22 with the owner's approval and checked. Three missing server settings and new app releases are still needed before anyone can receive points.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) QR code points without typing
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#qr-code-points-without-typing). On Android, the code from a friend's QR is added after the new member signs in and accepts the terms. Points still need the server's app check. The Privacy Policy says so and is dated December 22, so everyone is asked to accept once more.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) smaller first download
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#smaller-first-download). QR code drawing loads only when a code is shown, so the main script is 39 kB (6%) smaller. An earlier note that landscape iPhone content sat under the native rail was wrong and is corrected.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) larger wallet on Before you start
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#larger-wallet-on-before-you-start). The wallet icon on the agreement screen is three times bigger, as the owner asked.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) line under the iPhone header
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#line-under-the-iphone-header). Simulator screenshots still showed a sharp line below the native header. MOVO now asks UIKit for the soft scroll edge. Pending confirmation in the next simulator screenshots. Tablet and German layouts checked clean.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) simulator cleanup and header capture limits
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#simulator-cleanup-and-header-capture-limits). The iPhone job passed all 6 XCTest cases at `ab230f21`, then failed when shutting down the simulator took over 90 seconds. The final shutdown now has 5 minutes and still fails on a timeout. The header capture recovers from a stalled simulator, as on #508. No app change.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone and Android app UI audit
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frontend audit: sheets, touch areas, composited motion
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frontend-audit-sheets-touch-areas-and-composited-motion). A frontend audit covered 25 screens, plus 10 sheets and dialogs in light, dark, Arabic and 130% text, and found and fixed:
+- **Page scrolling behind open sheets:** now a counted scroll lock on `<html>` only, taken by sheets, Search and the lock screen; the sticky headers stay put.
+- **Sheets snapping back after a short drag:** they now glide back over 300ms; a re-grab picks the sheet up mid-glide, and Escape exits from where it is.
+- **Quick flicks not dismissing sheets:** they now dismiss sheets as in UIKit.
+- **A `navigator.vibrate` call:** removed.
+
+Card-deck dots now reach 44px tall to the touch, and NasrinAI shortcut chips are 36px. The scanner line and the System theme swatch animate `transform` instead of `top` and `background-position`. New tests cover the lock and the keyframes, and check that no app code calls `navigator.vibrate`.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Patched plist for the iOS tooling
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#plist-advisory-in-the-ios-tooling). A new advisory in `plist` (GHSA-rwwr-mcmf-whxp), pulled in by the Capacitor CLI, failed the dependency audit on every branch. An override pins the patched plist 5.2.2; the CLI's plist calls still work and the audit is clean. Development tooling only; no app change.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone audit second pass: Home, chat, Arabic balance card
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-screen-audit-second-pass-home-chat-arabic-balance-card-touch-area). The first pass had measured Home under an open sheet and missed the NasrinAI chat; both are now covered in light, dark, Arabic and 130% text. In Arabic the balance engraving now mirrors so its line no longer runs under the trend chip, and the "View all" link in Add transaction gets a taller touch area. The 58 untranslated `tr()` strings are the same on `main`.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone screen audit: tab bar clearance, Friends header
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-screen-audit-tab-bar-clearance-and-friends-header). Audited 27 screens and sheets at iPhone size with the native bars emulated, in light, dark, Arabic and 130% text. Pages now end 12pt above the native tab bar instead of against it, and Friends no longer leaves an empty band where the hidden native header was. No overflow or clipped text found. Untranslated strings (420 English-only rows, 58 missing rows) are reported for a separate localisation change. Passed TypeScript, the strict build and 2,739 tests in 359 suites.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frosted header capture fits its time budget
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frosted-header-capture-time-budget). On `668ab533` every check passed, including both iOS simulator jobs, except the Mobile Safari header capture. It reached its 45-minute limit after 10 of 12 screenshots because each simulator command took 3–4 minutes on the Xcode 27 runner; an earlier run failed on a POSIX 60 timeout. Each simulator call now retries once, and the job may run 75 minutes. No app change.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Calmer bill-due sheet, logos without tiles, UIKit tab inset
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#bill-due-sheet-logos-without-tiles-and-the-uikit-tab-inset). The due-reminder sheet shows the amount once with a due chip, a flat "Pay from" list, a quiet "Split with another account" link that pre-fills the rest, an advisory low-balance hint and quiet secondary actions; one primary button. Bank, wallet, merchant, subscription, coin and card-face logos lose their filled tiles. The iPhone XCTest now accepts UIKit 27.2's measured 10pt tab inset. Passed TypeScript, the strict build and 2,736 tests in 358 suites. Hosted iOS runs pending.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Progressive header blur, like UIKit
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#progressive-header-blur-like-uikit). Content passing under a scrolled web header now blurs progressively, as in UIKit's soft scroll edge: five backdrop layers (1–16px), each fading earlier than the last, under a fading tint. The single fading frost, which still showed an edge, is gone. The native iOS bar is unchanged. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Scrolled headers fade like the iOS scroll edge
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#scrolled-headers-fade-like-the-ios-scroll-edge). The web screen header's frost ended in a visible band: a uniform blur with only a 14px fade, and scrolled labels showed through behind the title. Like UIKit's soft scroll edge, it is now dense behind the title and fades out over 44px reaching 24px below the header. The native iOS bar keeps UIKit's own edge. This applies to the web, Android and iPad split views. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Live-session migrations applied to production
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#production-live-session-migrations-applied). With the owner's approval, `20261220220000_live_sessions_and_sync` and `20261221041000_owner_preference_revision` were applied to the hosted MOVO project. A rolled-back dry run came first, then one migration per call with checks after each. **Production is now ahead of `main`**; the [rollback script](engineering/runbooks/2026-12-21-live-sessions-rollback.sql) is in the repository. Signed-in device checks remain. The PR stays in draft and is not merged.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Switches keep their knob inside the track
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#switches-keep-their-knob-inside-the-track). The iPad simulator captures showed the Liquid Glass, Seasonal scenery and Glass effect switches with the white knob outside a green pill. Old switch rules in `App.css` still moved the new switch's whole track. They are removed, and the knob now eases out without overshoot. This applies to every platform. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone header actions in one accent glass capsule
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-header-actions-in-one-accent-glass-capsule). In the native iOS header, search, notifications and settings now share one capsule (Liquid Glass on iOS 26, system blur on earlier iOS) with accent icons, instead of three circles with black icons. The web and Android headers are unchanged. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone header icons in accent, without circles
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-header-icons-in-accent-without-circles). On the iPhone, the native header showed each icon in its own rimmed glass circle, in black. The back chevron and action icons are now plain accent glyphs with 44pt targets. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Native iOS glass behind confirmations and the AI consent dialog
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#native-ios-glass-behind-confirmations-and-the-ai-consent-dialog). Every standard sheet already opens over Apple's Liquid Glass in the iOS app. Confirmations and the NasrinAI consent dialog now use the same native glass. The web and Android keep their current surfaces. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Refresh the handover again
+
+Claude · [Remaining work](engineering/handovers/2026-12-21-pr512.md#progress-since-this-handover-claude-2026-12-21). Marks the plan gate, guide controls, selector glass, CSV sync stall, service icons and card style as done, and narrows what is still open. Documentation only. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Finishes are easy to find in Card style
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#finishes-are-easy-to-find-in-card-style). Card style has a Finishes collection. Search now filters finishes too, and stickers sit under a heading with their count. Upload stays first. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Service icons for ChatGPT Business and other spellings
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#service-icons-for-chatgpt-business-and-other-spellings). The subscription catalog lists ChatGPT Business. Service names now match regardless of case, spaces or symbols, so "icloud" shows the iCloud+ icon instead of grey initials. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) CSV import no longer stalls the next sync
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#csv-import-no-longer-stalls-the-next-sync). A CSV import under Cloud Sync wrote the device copy a second time after the durable journal had already saved the rows. A sync that started in between saw the copy change and waited 5 s before retrying. The import now keeps the journal's copy. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Icon-only guide controls and accent glass selectors
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icon-only-guide-controls-and-accent-glass-selectors). The MOVO guide's sound and size controls are plain accent icons with no circle. The selected option in the transaction type, Plans/Limits and Terms/Privacy selectors is an accent-tinted glass capsule. This is web material on every platform, not UIKit glass. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Platinum badge without fill on the plan gate
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#plan-gate-badge-without-fill). The Scheduled gate shows the bare Platinum mark beside the word, with no capsule or tile. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Centred plan gate and empty states with Aries
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#locked-features-empty-states-and-reminder-settings). Scheduled's Platinum gate gains a header with Back, Aries and the Platinum badge, centred with one action; Transactions, Notifications, Wallet and Membership empty states share the same design; reminder time fields are 16px so iOS no longer zooms. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Refresh the handover
+
+Claude · [Remaining work](engineering/handovers/2026-12-21-pr512.md#progress-since-this-handover-claude-2026-12-21). Lists today's completed increments and the open device, visual and release checks. Documentation only. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Stop the iPhone bars blinking with transaction details
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#native-bars-no-longer-blink-with-transaction-details). Ordinary sheets fade the native header and dock instead of hiding them instantly, and the bars return as the sheet closes; full dialogs and launch keep the instant hide, and taps leave the bars at once. Simulator and device confirmation pending. Draft only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Aries and a calm loop in the recovery notice
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#device-preferences-recovery-notice). The Device preferences recovery notice shows Aries thinking above the title, with soft accent shapes drifting slowly behind the text (off with reduced motion). Draft only. No merge or production release.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Show the balance before and after in transaction details
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#balance-before-and-after-in-transaction-details). Transaction details show each affected account's balance before and after (credit left for credit cards), derived from the existing running-balance pass and hidden with amounts. Edit and Delete share one shape. Notifications has Back again; the iPhone NasrinAI composer loses its hairline outline. 2,708 local tests passed. Draft only. No merge or production release.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Hand over Build 1.0.25 feedback
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#draft-handover). [Remaining work and verification](engineering/handovers/2026-12-21-pr512.md). Draft only. No merge or production release.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Preserve concurrent settings during CSV sync and recover stalled iPhone runners
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#account-and-artwork-checks). Retained encrypted artwork recovery and immediate owner isolation during integration. Verified CSV concurrency and bounded pre-test recovery. Hosted and visual review continue.
+
+## 2026-12-21 — Keep owner settings and artwork consistent across devices and verify native startup
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Preserve device-only credentials and pending edits while reconciling settings. Correct the system tab bar inset and Keychain access on the first simulator launch.
+
+## 2026-12-21 — Reconcile main with verified owner startup and restore native iOS tab targets
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Preserves the merged #513 tour and #512 first launch, closes an account-switch race and uses system scroll edges. All 2,675 local tests and both guide layouts passed. Live Supabase metadata and aggregate errors reviewed read-only.
+
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Integrate launch and Apple UI changes
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#integration-checkpoint). Consolidated the requested #508 changes into the session-safe draft. Local type, unsigned build validation and Apple contract tests passed. Integration and visual checks continue. No release requested or run.
+
+## 2026-12-21 — PR #512: isolate asynchronous saves, provider logins and acknowledged preferences
+
+Codex · [#512](https://github.com/nasrinaiv0/movo/pull/512) · [Remediation and independent review](engineering/updates/2026-12-21-pr512-merge-safety.md). Corrects three reproduced data-integrity findings and nearby stale financial callbacks without changing release gates. Draft remains blocked for exact-head hosted verification, owner approval, preview and migration/device evidence.
+
+## 2026-12-21 — Restore cloud records across device sign-ins and prevent duplicate local saves
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Separates owner reads from paid writes, holds unapproved uploads, and verifies cross-device balances and settings in PostgreSQL.
+
+## 2026-12-21 — Use the three MOVO logo colors at startup and present status messages with UIKit glass
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Updates the iOS launch image, private app switcher cover, first paint, session restoration and accessible save notifications.
+
+## 2026-12-21 — Require the iOS 27 SDK and verify authentication recovery before showing navigation
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). After TestFlight 1.0.25 the allocator starts at 1.0.26. The device and simulator builds must use stable SDK 27.x. Corrected the startup and localization regressions on 4d42f732.
+
+## 2026-12-20 — Gate startup on account hydration and reconnect the device sign-out controls
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). The app checks the live session and version before accepting cloud data. Device controls verify targeted sign-out with the provider.
+
+## 2026-12-20 — Enforce live Supabase sessions and track account changes for Build 1.0.25
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). Use explicit device sign-out, require an active user session at protected API routes and verify deletions and changes per owner.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture survives a stalled simulator
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-stalled-simulator-calls). One simulator command hung for most of 38 minutes and used up the job. Commands now stop after 7 minutes and the capture is retried once on a restarted simulator. QA script only; no app change.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) patched plist for the iOS tooling
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#plist-advisory-in-the-ios-tooling). A new `plist` advisory (GHSA-rwwr-mcmf-whxp) from the Capacitor CLI fails the dependency audit on every branch. Same override as #512: plist 5.2.2. Development tooling only; no app change.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture fits its time budget
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-time-budget). On `d2ce4bd9` everything passed, including both iOS simulator jobs, except the Mobile Safari header capture, which exceeded 45 minutes (3–4 minutes per simulator command). Ported #512's fix: each simulator call retries once and the job may run 75 minutes. No app change.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) give the iPhone tab items their full height
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#main-merge-native-tab-lookup-and-switch-motion). [Run 50852077619](https://github.com/nasrinaiv0/movo/actions/runs/50852077619) on `6585a93` found the native Menu tab, then measured 25pt items: the 54pt UITabBar ended above the Home indicator and UIKit 27.2 squeezed them. The bar now spans to the screen bottom with a 55pt visible band, as on #512, and the test accepts UIKit's measured 10pt item inset while keeping the 44pt and bottom-gap checks. Hosted iPhone run pending.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) merge main, find the native tabs by label and calm the switches
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#main-merge-native-tab-lookup-and-switch-motion). Merged main `f66656f7` (#513) without force pushing. The iPhone XCTest on `71501f0` failed because UIKit 27.2 omits UITabBarItem identifiers; the test now finds the compact bar's buttons by label inside the native tab bar, as on #512. Switches move with an ease-out curve instead of an overshoot. Passed TypeScript, the strict build and 2,604 tests in 342 suites locally. Hosted iOS runs pending.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) system tab tracking and clean launch transitions
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#system-tab-tracking-and-the-recap). Use UIKit tab items for the compact iPhone bar. Check a held slide from Menu to Wallet and keep the side rail. Keep the activity check pending until the splash leaves and prevent native glass from storing the loading screen. Passed the production build, 2,574 app tests, ten synthetic browser launches and 143 Python tests locally. Hosted navigation, screenshots and gesture checks pending.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) pin the iOS builder and verify the first guide frame
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#xcode-272-and-first-launch-readiness). Selected stable Xcode 27.2 for PRs, both signed iPhone targets, TestFlight, the companion and seasonal builds. Kept the protected environment, signing and artifact handoff. After [the iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/50708638760) passed with loading placeholders in the first image, XCTest now waits for visible Get started text. Passed 92 Node tests, 142 Python tests and the wearable contract locally. Three macOS tests and the new simulator images need hosted verification.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) finish the card turn and cover the dock edge
+
+Codex · [Files, tests, risks and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#the-bottom-edge-and-the-last-card-turn). [2ab1739](https://github.com/nasrinaiv0/movo/actions/runs/50705323818) passed ten workflows and 2,566 local tests. The iPhone 17 showed all five icons in their original positions and a 48 pt selection. Moved the fade under the lower 3 pt of the bar after finding a thin strip of text below Menu. On early WebKit video resets the original MOVO prints now complete their turn. Passed 136 focused UI cases and eight live turns over three automatic restarts. Check the new simulator captures and results before merge. Draft #504 shares dock code. Preserve separate approval for merge, deployment and Apple delivery.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) keep the five dock icons visible
+
+Codex · [Evidence, affected files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#keeping-the-dock-icons-visible). [6f09f0c](https://github.com/nasrinaiv0/movo/actions/runs/50702447169) passed ten workflows but its iPhone captures showed the new selection without icons. Separated the highlight from the compact button layer and kept web navigation available on a failed icon render. The new screenshot test checks the actual glyphs on Menu and Wallet. Passed 128 focused UI tests, 129 Node checks, 72 simulator harness tests and six browser runs on the synced package. Recheck both native renders on this commit. Main remains 13ec4c0. Drafts #493, #504 and #512 remain separate.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) native guide sheet and larger dock selection
+
+Codex · [Files, validation, risks and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md). Added iOS material behind live guide controls and a larger native selection within the existing compact bar. The [previous revision](https://github.com/nasrinaiv0/movo/actions/runs/50675813618) passed all ten workflows. This follow-up passed 124 focused UI tests, 127 Node checks, 71 simulator harness tests, App Store web packaging and 81 layout measurements. The new iPhone and iPad renders and hosted results belong to the next revision. No signing, release workflow or production changes. Main remains `13ec4c0`. Drafts #493, #504 and #512 remain separate.
+
+## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) accent headers and selective iOS glass
+
+Codex · [Files, tests, risks and rollback](engineering/updates/2026-12-20-first-open-and-ios.md#accent-icons-and-selective-ios-button-glass). Integrated main 13ec4c0, kept bare accent icons and plain links, and confined native button glass to five account actions and the Wallet filter row. Removed the generic overlays implicated by [the contrast failure](https://github.com/nasrinaiv0/movo/actions/runs/50638318774). Passed 118 focused tests, 105 release checks, 70 smoke harness tests, 12 Watch checks and App Store web packaging. Reviewed the two browser renderings. Require fresh simulator and branch checks. Drafts #493 and #504 remain separate.
+
+On main, [run 50674368336](https://github.com/nasrinaiv0/movo/actions/runs/50674368336) built the iPhone + Apple Watch IPA and Apple accepted internal TestFlight upload 1.0.25 in the separate delivery job. Processing and availability remain unverified. This upload predates the new UI.
+
+## 2026-12-21 — Finish the seven requested MOVO interface updates
+
+Codex · [feat/finish-movo-ui-guide](engineering/updates/2026-12-21-movo-ui-guide.md) · [Base 13ec4c04](https://github.com/nasrinaiv0/movo/commit/13ec4c0451f14254b151173aeb6d534269b14c19). Reconciled the December 16 audit with main. Added the live tour alongside the compact video, Friends animation, glass, responsive Home, wider switches, store QR codes and localized copy. Local production build, typecheck, 2,550 Jest tests, 68 smoke harness tests, 74 layout checks, four live walkthroughs and 136 QR decodes passed. The linked update includes screenshots, security, paths and rollback. Reviewed #493, #504, #508 and #512. Coordinate first use and switches with #508. Remote checks and physical devices remain separate gates.
+
+## 2026-12-20 — Attach sent and received receipts to Owed to you
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Bind private receipts to new or existing advances and collections. Keep file retry separate from posting money.
+
+## 2026-12-20 — Keep the reviewed Siri metadata and cold launch checks in MOVO 2.0
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Integrated [#510](https://github.com/nasrinaiv0/movo/pull/510) and [#511](https://github.com/nasrinaiv0/movo/pull/511) into the [#504](https://github.com/nasrinaiv0/movo/pull/504) draft. The prior Android print fix passed all 16 workflows. Both intent count and reviewed copy are tested. Release controls remain intact.
+
+## 2026-12-20 — Close Android print documents explicitly and honor selected page ranges
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reproduced the Android print adapter compile failure. Switched to public page bounds and explicit document cleanup. Passed javac against public API 35. The simulator companion build passed on 14b2032.
+
+## 2026-12-20 — Retain the merged Apple build-number safeguards in the companion draft
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Synchronized [#509](https://github.com/nasrinaiv0/movo/pull/509), merged on 2026-12-20 as [bd78421](https://github.com/nasrinaiv0/movo/commit/bd784213c38703e2c6c8f9cda407e3c173736c4d). 104 Node, 33 Python and 12 wearable checks passed. No live release was started.
+
+## 2026-12-20 — Grow the financial garden and add rescue, goal timelines and private monthly reports
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added four Money lab tools with encrypted on-device preferences, audio and print controls. All 2,775 local tests passed. Inspected four languages on a tablet and narrow screens. Native print dialogs require devices.
+
+## 2026-12-20 — Bring the shared Apple environment and internal release checks into the companion draft
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reconciled #506 and #507 with #504. The previous companion head passed all 16 workflows. Current main’s release behavior remains intact. Owner and dispatch tests passed locally. Build-number work stays in #509, separate from #493 and #508.
+
+## 2026-12-20 — Connect Money lab simulations to read-only bills and account-scoped projections
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added local Money weather, Purchase impact, Time machine and Digital twin with guarded opt-in and confirmed photo prices. All 2,764 local tests passed.
+
+## 2026-12-20 — Explain protected TestFlight holds without disclosing reviewer data
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Diagnosed the owner variable missing from run 19 and verified the remaining candidate checks offline. The upload was skipped.
+
+## 2026-12-20 — Connect six temporary budget sessions to the gallery and iOS Live Activities
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added explicit spending and savings session controls, an encrypted baseline, a Home reminder and separate privacy-aware Live Activity delivery.
+
+## 2026-12-20 — Respond to Android tab releases immediately and shorten the iOS dock
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Fixed a dropped tap after sliding. Removed the Android animation frame and timer wait and reduced the native iPhone dock from 62 to 52 pt with 44 pt hit targets.
+
+## 2026-12-19 — Stage WidgetKit, Live Activities and Control Center in an unsigned companion project
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added a separate Apple extension build, strict display packet validation, simulator CI and targeted plan dismissal confirmation in guest acceptance. Standard signed targets are unchanged.
+
+## 2026-12-19 — Build an account-scoped widget gallery and private Android provider
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added 24 card models, opt-in delivery, a configurable Android widget, 72 static poses and a mixed-currency planning correction. See the [widget contract](../../docs/COMPANION_WIDGETS.md).
+
+## 2026-12-19 — Enforce a shared service-only budget for OpenRouter requests
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds a proposed US$10 UTC monthly maximum for three existing routes, an additive migration and isolated regression coverage. #493 remains independent.
+
+## 2026-12-19 — Extend authenticated Siri reviews and add private companion conversations
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds on-device answers, microphone controls, review-only dictation and confirmation for chat saves. 300 focused tests passed.
+
+## 2026-12-19 — Synchronize draft with PR 503
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include 364ebe8 from main, preserving both progress histories and all existing release protections.
+
+## 2026-12-19 — Synchronize draft with PR 505
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include bf2b7e4 from main, preserving both progress histories and all existing release protections.
+
+## 2026-12-19 — Connect protected profile slots to native authentication and billing
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 implementation, configuration instructions and tests accompany the preceding review note.
+
+## 2026-12-19 — Authorize Platinum account switching and isolate native sign-in state
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 separates the proposed Platinum 2.0 edition from existing paid subscriptions. Native sign-ins, automation keys and the account transition are owner-scoped.
+
+## 2026-12-19 — Animate the Aries and Zodiac rigs with opt-in companion controls
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phases 2 and 3 add 12 original skinned characters, animation controls and exportable assets. Existing photo, illustrated and paid selections remain available.
+
+## 2026-12-19 — Isolate planning responses and add companion power and precision controls
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
+## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
+
+Codex · [codex/itms-90626-siri-descriptions](engineering/updates/2026-12-20-generic-automation.md). Fixed the rejected wallet description and updated automation labels, recipes, translations and guide media. Kept installed channels and duplicate checks. Added source and generated metadata checks and a 1.0.25 minimum. Local checks passed with 2,520 Jest, 125 Node and 140 Python tests plus 64 browser combinations. Three tests require macOS. Hosted builds, review and TestFlight processing remain pending. No signing or release. Open work in #493, #504 and #508 remains separate.
+
+## 2026-12-20 — Wait for controls on cold iPhone startup
+
+Codex · [fix/ios-guest-readiness-20261220](engineering/updates/2026-12-20-ios-guest-readiness.md). [Main run 50653258718](https://github.com/nasrinaiv0/movo/actions/runs/50653258718) timed out on a blank WebView before Welcome appeared. Bound initial startup separately and preserve subsequent waits, consent and entitlement checks. Passed 93 local Python checks. Hosted iPhone and iPad verification pending. #493, #504 and #508 remain separate.
+
+## 2026-12-20 — Validate the internal IPA once after the final Apple build number check
+
+Codex · [fix/apple-recheck-build-20261220](engineering/updates/2026-12-20-apple-recheck-build.md). [Run 22](https://github.com/nasrinaiv0/movo/actions/runs/50642267421) signed 1.0.21 and then stopped at the last history check. Keep all duplicate checks, verify the archive twice and defer the internal Apple binary validation to delivery. 103 Node and 33 Python tests passed. Three macOS checks and hosted validation remain. #493, #504 and #508 are separate. No release started.
+
+## 2026-12-20 — Preserve the signing Mac's license notices
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Reproduction, checks and rollback](engineering/updates/2026-12-20-testflight-notices.md). Fixed a cross-platform notice mismatch before protected delivery. Added unsigned device product checks on both iPhone targets. Passed 103 Node, 33 local Python and 12 wearable checks. Three Python checks need macOS. No changes to the environment, credentials, build targets or approval scope.
+
+## 2026-12-20 — Record the seven iOS owner decisions
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Decision, tests, scope and rollback](engineering/updates/2026-12-20-apple-owner-decision.md). The MOVO project owner confirmed all seven topics for [1.0.20](https://github.com/nasrinaiv0/movo/actions/runs/50598874352). The two registers identify the source and owner-only scope. Checked dated references and hashes, 103 Node and 32 Linux Python tests. Three tests require macOS. Apple processing and public release evidence remain separate. Related drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain independent.
+
+## 2026-12-20 — Internal TestFlight for either iPhone target
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Scope, checks, limits and rollback](engineering/updates/2026-12-20-internal-testflight.md). [Run 21](https://github.com/nasrinaiv0/movo/actions/runs/50598874352) saved 1.0.20 and stopped before upload. A new internal-only export feeds the protected delivery job. Retain public evidence checks separately. Local validation passed 102 Node tests, 32 Python tests and 12 Watch checks. Three macOS tests and hosted checks pending. #493 and #504 remain drafts. No signing, upload, public approval or production change.
+
+## 2026-12-20 — Keep search available under iOS Settings
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [iPhone failure and follow-up](engineering/updates/2026-12-20-apple-upload-readiness.md#settings-on-iphone). The iPhone simulator opened Connected Accounts when targeting Theme. Restored search during the UIKit handoff and guarded the initial tap. Local build, 52 focused tests, 68 simulator tooling checks and six browser scenarios passed. Hosted recheck pending. Drafts #493 and #504 remain separate. No production changes.
+
+## 2026-12-20 — Record the store compliance playbook and its limits
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Local installation, audit and review checklist](engineering/updates/2026-12-20-store-playbook.md). The owner requested the playbook in working memory. Checked both app platforms and the repository listing drafts. Four expired rule entries interrupted the playbook's combined audit. The separate checks and their limitations are recorded. No store approval or production change. #493 and #504 remain independent.
+
+## 2026-12-20 — Separate a ready IPA from a held TestFlight upload
+
+Codex · `fix/apple-upload-readiness-20261220` · [Failure, change, verification and rollback](engineering/updates/2026-12-20-apple-upload-readiness.md). [#506](https://github.com/nasrinaiv0/movo/pull/506) merged as cf7a082. [Run 20](https://github.com/nasrinaiv0/movo/actions/runs/50581332114) saved 1.0.19 and stopped before upload. Check both review lists early and keep delivery gated. 100 Node and 29 Python tests passed locally, two macOS checks skipped. Hosted checks pending. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain separate. No production changes.
+
+## 2026-12-20 — [#506](https://github.com/nasrinaiv0/movo/pull/506) solo App Store Connect option
+
+Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.
+
+## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) first launch, welcome cards and mobile controls
+
+Codex · [iPhone evidence and corrective checks](engineering/updates/2026-12-20-first-open-and-ios.md#keep-native-glass-off-live-labels). The simulator exposed blurred web labels under the original glass mask and confirmed that Banks is a switch in XCTest. Replaced the image mask with an unfilled stroke and added actual screenshot contrast checks. 53 focused tests, 14 release checks, 69 harness tests and 12 Watch checks passed. Verify the new rendering and the Wallet selection on both simulators.
+
+Codex · [Wallet test follow-up](engineering/updates/2026-12-20-first-open-and-ios.md#wallet-accessibility-on-the-simulator). [iPad XCTest on ad6b67f](https://github.com/nasrinaiv0/movo/actions/runs/50634848403/job/156241643073) could not find the Banks filter through the ordinary button query. Check the real row by name, position and effect. All 69 harness tests and six browser filter cases passed. The ad6b67f production build passed all 2,541 tests. Recheck both simulators on this follow-up.
+
+Codex · `feat/first-open-guide-20261219` · [Changes, checks, boundaries and rollback](engineering/updates/2026-12-20-first-open-and-ios.md). Muted first-run guide, monochrome Sign up and Sign in, profile-specific agreement, silent montage and three original MOVO card designs. Shared mobile switches, a lower iPhone dock and UIKit glass for iOS. App Store asset packaging, 28 local Node checks, 68 simulator harness tests, 15 card tests and browser setup checks passed. Hosted simulator checks, independent review and owner authorization remain separate. [#507](https://github.com/nasrinaiv0/movo/pull/507) passed all five workflows for internal TestFlight delivery. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) stay separate.
+
+## 2026-12-20 — Use apple-app-store-release for signing and delivery
+
+Codex · `fix/shared-apple-release` · [Scope, approvals, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md). 59 Node and 29 Python tests passed locally, two macOS tests skipped. CI and live delivery unverified. [#503](https://github.com/nasrinaiv0/movo/pull/503) merged as 364ebe8. [#504](https://github.com/nasrinaiv0/movo/pull/504) and [#493](https://github.com/nasrinaiv0/movo/pull/493) remain separate. No deployment.
+
+## 2026-12-20 — Reconcile [#503](https://github.com/nasrinaiv0/movo/pull/503) after the Apple validation fix
+
+Codex · [#505](https://github.com/nasrinaiv0/movo/pull/505) merged as [bf2b7e4](https://github.com/nasrinaiv0/movo/commit/bf2b7e474ecabf823a06459a86ac9fce9a3df641) after all four workflows passed, including [iPhone and iPad](https://github.com/nasrinaiv0/movo/actions/runs/50539931527). Preserved both entries and verified the register against both parents. [Resolution](engineering/updates/2026-12-20-movo-2-plan.md#merge-main-after-505). Fresh checks pending. #504 and #493 remain drafts. No signed release run.
+
+## 2026-12-20 — MOVO 2.0 shared implementation plan
+
+Codex · `docs/movo-2-shared-plan` · [Plan](MOVO_2_PLAN.md) and [scope, checks and rollback](engineering/updates/2026-12-20-movo-2-plan.md). Both agents share end-to-end responsibility. Documentation checks cover links, ownership, phase and inventory counts and whitespace. Review and CI pending. [#502](https://github.com/nasrinaiv0/movo/pull/502) merged as b613c03. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains separate and open.
+
+## 2026-12-19 — Read Apple's structured IPA validation result
+
+Codex · `fix/apple-validation-result-20261219` · [Run 50537085035](https://github.com/nasrinaiv0/movo/actions/runs/50537085035) obscured the validation outcome on merged #502. [Fix, verification and rollback](engineering/updates/2026-12-19-apple-validation-result.md). 86 Node and 29 Python tests passed locally, two require macOS. PR checks and authorized Apple verification pending. #503 and #493 remain separate.
+
+## 2026-12-19 — Reconcile [#502](https://github.com/nasrinaiv0/movo/pull/502) with merged Apple verification
+
+Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) merged as [39aa553](https://github.com/nasrinaiv0/movo/commit/39aa553e1604a86a137f70386691569e9cf5aefb) after all four workflows passed on 2b614b0, including [both Mac jobs](https://github.com/nasrinaiv0/movo/actions/runs/50530651742). Retain #501 reporting, XML verification and the selector. [Resolution and tests](engineering/updates/2026-12-19-apple-build-targets.md#merge-main-after-500). Fresh branch checks pending. Draft #493 remains separate. No production run or delivery.
+
+## 2026-12-19 — Choose the iPhone and Apple Watch build target
+
+Codex · `feat/apple-build-targets-20261219` · [Changes, verification and rollback](engineering/updates/2026-12-19-apple-build-targets.md). [#500](https://github.com/nasrinaiv0/movo/pull/500) passed [Mac CI](https://github.com/nasrinaiv0/movo/actions/runs/50526614806) and remains open. Reuse its exact 48f8ebd commit. Keep the combined IPA as default and both signing options. Limit iPhone-only provisioning and the verified payload to the iOS app. Test the dependent Watch companion separately without signing or delivery. Both local release suites, 2,515 application tests, the App Store web build, sync and both staged asset checks passed. Hosted compilation and review remain. No Apple settings, credentials or app uploads. [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#501](https://github.com/nasrinaiv0/movo/pull/501) stay separate.
+
+## 2026-12-19 — Reconcile Apple signing verification with the release report
+
+Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) · [Resolution and checks](engineering/updates/2026-12-19-apple-xml-entitlements.md#reconcile-main-after-pr-501). [#501](https://github.com/nasrinaiv0/movo/pull/501) merged as 3d47df7. Retained both progress entries and all earlier history. The XML fix and the reviewed reporting code are unchanged. Local combined checks passed. The owner authorized merging #500 and [#502](https://github.com/nasrinaiv0/movo/pull/502) in order once each updated PR passes. No production signing or upload. [Draft #493](https://github.com/nasrinaiv0/movo/pull/493) remains separate.
+
+## 2026-12-19 — Extract machine-readable signed Apple entitlements
+
+Codex · `fix/apple-xml-entitlements-20261219` · [Investigation, tests and rollback](engineering/updates/2026-12-19-apple-xml-entitlements.md). [#499](https://github.com/nasrinaiv0/movo/pull/499) merged at 59bc473 after both Mac jobs reproduced the certificate extraction defect. All five merged-main checks passed. [Production run 14](https://github.com/nasrinaiv0/movo/actions/runs/50525218858/job/155899231403) passed Watch signature, leaf and profile verification and stopped on an invalid signed entitlements plist. Request XML explicitly for both targets and keep all grant checks. Local release and packaging checks passed. Hosted tests and a fresh reuse-only production build remain. No TestFlight or Apple account changes. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft.
+
+## 2026-12-19 — Consolidate Apple release reminders
+
+Codex · `cleanup/ios-review-duplication` · [Scope, tests and remaining controls](engineering/updates/2026-12-19-apple-review-report.md). Based on #499 at 59bc473. Draft #493 remains independent. Apple reports skip optional build notes and group related upload records. Both evidence checks remain in force. Local reporting and release tests passed. Hosted checks pending.
+
+## 2026-12-19 — Identify the failed Apple distribution check before saving an IPA
+
+Codex · `fix/apple-distribution-verification-20261219` · [Investigation, verification and rollback](engineering/updates/2026-12-19-apple-distribution-verification.md). [#498](https://github.com/nasrinaiv0/movo/pull/498) merged at ee04a96. [Production job 155877087301](https://github.com/nasrinaiv0/movo/actions/runs/50518101103/job/155877087301) passed provisioning and failed during iPhone verification. The old message hid the precise check. Separate signing failures by target, use an explicit certificate extraction prefix and support a build with existing credentials and profiles only. Local release tests, application tests, App Store build and iOS asset checks passed. Hosted macOS results and the protected build remain pending. No delivery or credential changes authorized. [Draft #493](https://github.com/nasrinaiv0/movo/pull/493) stays separate.
+
+## 2026-12-19 — Resolve the exact iPhone and Watch identifiers before signing
+
+Codex · `fix/apple-bundle-lookup-20261219` · [Investigation and tests](engineering/updates/2026-12-19-apple-bundle-lookup.md). [#497](https://github.com/nasrinaiv0/movo/pull/497) merged at a412f7e and all five main checks passed. [AAB #226](https://github.com/nasrinaiv0/movo/actions/runs/50472830041) succeeded. Apple production runs [#8](https://github.com/nasrinaiv0/movo/actions/runs/50472849196) and [#9](https://github.com/nasrinaiv0/movo/actions/runs/50501787744) stopped at identifier lookup. Reproduced a false rejection with both registrations in a synthetic result. Require exactly one matching registration per target, distinct resources and the configured prefix. Local release tests, application tests, App Store asset build and iOS sync passed. Hosted checks and a separately approved production run remain. [Draft #493](https://github.com/nasrinaiv0/movo/pull/493) remains separate.
+
+## 2026-12-19 — Run Apple identity checks without a terminal
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Error codes, correction and verification](engineering/updates/2026-12-19-production-build-records.md#non-interactive-apple-signing-on-macos). Both simulators on 71b8c02 reported an OpenSSL terminal probe failure. Disabled interactive input for conversions and verified encrypted file cleanup, wrong-password rejection and mismatched keys. Local Apple, release and packaging suites passed. The owner authorized merge after successful verification. Record final checks and disposition in the PR. Production signing and upload remain separate. [#493](https://github.com/nasrinaiv0/movo/pull/493) stays independent.
+
+## 2026-12-19 — Isolate Apple certificate conversion failures
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Reproduction, tests and rollback](engineering/updates/2026-12-19-production-build-records.md#apple-certificate-conversion-on-hosted-macos). Both Mac jobs still failed with OpenSSL 3 on 45ac7dc. Moved generated request and export passwords to standard input, limited diagnostics to fixed categories and public error codes, and tested rejection of incorrect credentials. Local Apple, Python and release tests passed. Verify both hosted simulator families. No protected credentials used. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a draft.
+
+## 2026-12-19 — Restore the November 30 production settings and automate numbering
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Changes, security, tests and rollback](engineering/updates/2026-12-19-production-build-records.md#november-30-setup-with-automatic-numbering). The owner removed the extra Play fingerprint, history settings and document prerequisites from downloads. The existing Android workflow selects the code, checks GitHub build history and verifies the signed payload against the protected key. The new macOS checks caught certificate conversion failures on 0f5dbc3. Selected the runner's installed OpenSSL 3 for both Apple fixtures and production. Local release tests, disposable signing, negative checks and the read-only history replay passed. Verify the pushed head on both platforms before review. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft. No signing secrets, privileges, uploads or publications changed.
+
+## 2026-12-19 — Test both download checks on their native CI runners
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Reproduction, verification and rollback](engineering/updates/2026-12-19-production-build-records.md#runner-portability-and-ci-coverage). Fixed three false negatives under a linked test directory while retaining all real path checks. Both existing native CI paths now exercise the matching production download command. The 127 Node tests passed with both temporary directory layouts, along with 14 Apple packaging tests and six workflow lints. [5152e8b](https://github.com/nasrinaiv0/movo/commit/5152e8b1c8f3347a12dd0f4118fc00e4d2fec12d) passed the Android native and disposable AAB checks. Current revision checks pending. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains separate. No production action.
+
+## 2026-12-19 — Simplify both production downloads
+
+Codex · `fix/store-records-without-owner-signatures-20261219` · [Investigation, scope, tests and rollback](engineering/updates/2026-12-19-production-build-records.md). Built on [#496](https://github.com/nasrinaiv0/movo/pull/496) at 3c26b0e. The owner clarified that custom records should never block a download. Both builders now accept the existing pending records without review keys. Keep store duties and delivery checks separate. Protected Play history, upload identity, exact CI and Apple distribution safeguards remain mandatory. Local locked install, audit, typecheck, 126 Node tests, 14 Apple packaging tests, disposable signing checks, Apple web build and five workflow lints passed. PR checks pending. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft. No merge, credential changes, production signing or upload.
+
+## 2026-12-19 — Verify the classic Aries hat in the installed web app
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [test correction](engineering/updates/2026-12-19-store-records-and-navigation.md#installed-web-app-check). GitHub caught a stale expectation in the offline app test on 1edcfd2. Updated the test to require exactly one classic Aries hat and no scenery effects in the Home header. The full local lifecycle check passed, including offline access and draft protection. No runtime change. Hosted checks pending.
+
+## 2026-12-19 — Classic Aries, holiday photo option and compact Friends
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, checks, privacy and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#classic-aries-profile-holidays-and-friends). The owner requested classic Aries hats only, optional holiday photo decorations, compact adaptive chat, neutral input focus and faster summaries. Verified the production web build, 2,515 app tests, 86 targeted checks after spacing changes, 210 Home layouts and real components with synthetic data in Chromium and WebKit. The earlier iPhone runner stalled, then both devices passed on d086757. New commit checks pending. No live toggle, merge, mobile signing or submission.
+
+## 2026-12-19 — More visible loading skeleton
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, screenshots checked and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#visible-loading-placeholders-on-496). The owner requested stronger placeholders. Updated both launch stages and added immediate light and dark visibility assertions. All 18 loading tests and Chromium and WebKit phone and tablet checks passed locally. Await CI for this revision and owner authorization to merge.
+
+## 2026-12-19 — Store records, production checks and scenery
+
+Codex · [feat/store-requirements-20261219](https://github.com/nasrinaiv0/movo/tree/feat/store-requirements-20261219) · [scope, evidence, risks and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md). From #495, separate two pending build records from signed delivery review, verify live main, handle development server startup resets, follow dock drags directly and keep landscapes clear of overlays and launch. Web build, 2,511 app tests, 154 release tests, development server, Python, wearable, signature, lint and Chromium checks passed locally. Hosted PR checks pending. Verified #495 on the live site. No store signing or approval.
+
+## 2026-12-19 — Run and download production builds on #495
+
+Codex · [#495](https://github.com/nasrinaiv0/movo/pull/495) · [scope, verification and rollback](engineering/updates/2026-12-19-owner-review.md#signed-production-downloads--19-december-2026). The owner requested signed IPA and AAB downloads after merge. Removed Apple number entry, checked Apple history and retained IPAs, simplified the download links and removed the separate checklist file. 153 Node tests, 19 Python tests, 12 wearable checks and six workflow lint checks passed locally. Hosted checks pending. Signing, delivery and store review remain separately controlled. Draft #493 remains separate.
+
+## 2026-12-19 — Allow signed solo-owner store reviews
+
+Codex · [feat/solo-owner-review-20261219](https://github.com/nasrinaiv0/movo/tree/feat/solo-owner-review-20261219) · [decision, tests, risks and rollback](engineering/updates/2026-12-19-owner-review.md). Based on #494 merged at 16ef651. #493 remains a separate draft. Owner authorized a solo compliance signature for Apple and Play. Added a distinct protected owner public key, signed schema, pending worksheet, readiness guidance and offline role confirmation. Kept independent verification available. All 151 Node and 19 Python checks, disposable Android signing, workflow lint and mobile Chromium checks passed locally. Await hosted checks and separate merge approval. No release, evidence approval, deployment or key change.
+
 ## 2026-12-18 — Prepare Apple and Google production review records
 
-Codex · [Review packet](store-compliance/REVIEW_PACKET.md) · [checks and remaining blockers](engineering/updates/2026-12-18-production-review-packet.md). #492 merged at 26d01f9. The two production runs stopped before signing. Prepared public-safe technical notes and pending records on docs/mobile-review-packet-20261218. Local release, moderation, consent, deletion, purchase and wearable tests passed. Independent review and store configuration remain outstanding. No direct signing, release or deployment.
+Codex · [Review packet](store-compliance/REVIEW_PACKET.md) · [checks and remaining blockers](engineering/updates/2026-12-18-production-review-packet.md). #492 merged at 26d01f9. The two production runs stopped before signing. Prepared public-safe technical notes and pending records on docs/mobile-review-packet-20261218. Local release, moderation, consent, deletion, purchase and wearable tests passed. Independent review and store configuration remain outstanding. No direct signing, release or deployment. Merged later as a dated snapshot: the owner decisions of 20 December in the two registers are unchanged.
+
+## 2026-12-18 — Solo developer release readiness
+
+Codex · [Audit, safeguards, verification and rollback](engineering/updates/2026-12-18-solo-release.md) · [iPhone instructions](store-compliance/OWNER_RELEASE.md). Based on [#492](https://github.com/nasrinaiv0/movo/pull/492) merged at 26d01f9. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains an unsigned draft. Added protected diagnostics, four action labels and support URL checks. Web build, 2,511 regressions, 142 Node release and server checks, 19 Python checks, signing fixtures and six workflow lint checks passed locally. On [#494](https://github.com/nasrinaiv0/movo/pull/494) Phase 1 caught the new YAML test running before installation. Codex moved it to the installed group. All 27 early and 47 installed tests passed locally. Updated hosted checks pending. Separate owner decisions remain for governance, merge, deployment and store actions.
 
 ## 2026-12-18 — Integrate the Home header and mobile build guide
 
@@ -1720,7 +2341,6 @@ Native UIKit navigation now follows system text/appearance/accessibility setting
 
 Full local regression: 256 suites / 1,682 tests; focused interface/bridge/font tests: 23. Exact-head native and hosted acceptance remain required. [Review and screenshots](audits/2026-11-20-ios-interface-review.md) · [Engineering record](engineering/updates/2026-11-20-ios-system-interface.md). Vercel's API now confirms the team has an overdue balance; unpause alone did not restore service.
 
-
 ## 2026-11-20 — PR #329 follow-up: device cleanup, navigation and financial submission
 
 Re-audited the #329 source, whose complete changes shipped through #327/main `73e293bf`; keep #329 closed as superseded. Extended #330 with selective owner-bound device cleanup, visible cleanup failure/retry, translated accessible tab names with stable highlight matching, and submission of the amount actually displayed on the keypad. Preserve guest/foreign caches, files, profile photos, chat state and unassigned recovery. No schema, record/API format, navigation or visual redesign.
@@ -1792,18 +2412,15 @@ The owner requests merging all draft source. Added default-disabled server-only 
 
 Owner request: while swiping back on iPhone, the previous page now shows underneath, blurred, dimmed and parallaxed, clearing as the swipe completes; it is a static copy taken when the page was left. The returned page opens without an entrance animation at its previous scroll position, with no flash (per-frame browser check). Validation: Jest 203 suites / 1,237 tests, tsc, strict build (see `docs/engineering/updates/2026-11-12-swipe-back-preview.md`). Not run: a real iPhone.
 
-
 ## 2026-11-12 — CI-only PR #279: isolate synthetic stage data from existing regression tests
 
 Disposable PostgreSQL CI **fully applied** all baseline migrations, PR274's three security/erasure/retention migrations, post-upgrade legacy-denial tests, and successfully restored a pre-upgrade snapshot into a separate database. The next pre-existing SQL suite failed because it assumed user_preferences contained exactly one row; our earlier synthetic stage fixture deliberately persisted a second unrelated user's row. Fix the **test harness**, not production SQL: take a clean schema snapshot before seeding staging users; after the staging and rollback assertions, recreate ONLY the randomly named disposable test database from its pristine snapshot, apply the same three PR migrations, then run the original seven SQL regressions against uncontaminated data. Keep the separate snapshot rollback database and owner-safe test coverage. Test contracts ensure the reset is bound to a generated database and an explicit GitHub Actions service container. No customer schema/data or real Supabase account changes.
 
 The prior disposable commit b40b18e8 lacks a per-commit dated engineering note, despite the latest commit having one. To pass the **existing** per-commit documentation gate without weakening it, replace only the disposable CI-only branch's history with one two-parent integration merge commit containing the final verified source tree and dated engineering notes. **Never** force-update `main` or canonical PR #274. Fresh exact-commit CI must pass before any release approval.
 
-
 ## 2026-11-12 — CI-only PR279: payment-aware synthetic migration data
 
 The second exact integration CI finance run advanced through all baseline migrations but rejected the unprivileged synthetic account seeds with `sign_in_required` from `enforce_movo_cloud_plan()`. This is expected real authorization behavior, **not** a defect to bypass in production. Seed two synthetic owners as a service-role data fixture with Pro+ manual grant rows, then explicitly switch to the `authenticated` test role and owner JWT for the legacy direct-write compatibility test. Add an isolated test contract checking both grants precede protected rows. The last integration commit also failed documentation gates because it did not include a new dated engineering update; the new dated note and PR progress are included before this commit. No production, main, PR274, cloud entitlement, schema or store configuration changed.
-
 
 ## 2026-11-12 — CI-only PR279: fix stale finance-service-ID assertion
 
@@ -1821,7 +2438,6 @@ First exact integration CI run (commit fa05f490) ran finance safety contract tes
 
 **Safety:** no paid Supabase staging branch, no production migrations, no customer records, no main commits, and no merge of PR #274. Migration-history drift, old signed app ledger write behavior, and real Auth/Storage plus rollback remain blockers for production release.
 
-
 ## 2026-11-12 — Disposable PR #274 + #276 integration review (precommit)
 
 **Source:** `main` at 43efeee64fa058c214edd5b1cc7f6e208d26fbf6; PR #274 at 8422adea30aaa64788e1abc2504ae36673141be6; merge base `166dbd1271fc21bde29025be93f321c205c7566b`. Branch: `ci-only/integrate-pr274-with-pr276-20261112`. This is **NOT** a production release or merge of PR #274.
@@ -1832,14 +2448,11 @@ First exact integration CI run (commit fa05f490) ran finance safety contract tes
 
 **Release holds:** Android/iOS release versions not validated; Supabase production migration history does not match repository (40 local vs 35 remote, only 19 timestamp matches); PR274 ledger write revocation can reject old installed clients; user declined paid staging; keep main, PR274, production database and store territories unchanged. Branch CI and conflict checks must pass, and human signed-device/production-shaped validation remains necessary before merging the canonical PR.
 
-
-
 ## 2026-11-12 — Fail-closed disposable PostgreSQL execution gate
 
 A second-stage CI safety audit found that the synthetic migration harness creates PostgreSQL cluster-global mock auth roles. Merely restricting `PGHOST` to loopback could still modify a developer's persistent local PostgreSQL cluster when copied outside CI. Restrict its entrypoint to **GitHub Actions with the disposable Postgres service container ID**, in addition to the existing loopback and generated-database restrictions. Add subprocess regression cases proving that an ordinary local run, a CI flag without a service, a whitespace-only service ID, and a remote database host all fail before any database command is executed. An isolated Python reproduction verified 5/5 access-gate cases before commit. This change applies only to the disposable test harness; no MOVO app or production database behavior changes.
 
 Canonical PR #274 is open and unmerged. GitHub API-created commits are not producing fresh Actions runs; a CI-only duplicate PR #277 was opened then closed without merge after it also failed to trigger checks. The Vercel preview is READY but cannot substitute for a real PostgreSQL integration run. Staging branch cost is declined; no paid branch should be created.
-
 
 ## 2026-11-12 — PR #274 premerge staging and migration-history safety gate
 
@@ -1849,46 +2462,37 @@ The disposable PostgreSQL CI harness now splits the exact three PR migrations fr
 
 Critical billing hardening: the 7-day retention job now deletes only *completed* acknowledgement jobs older than 7 days, never pending Google Play acknowledgement work regardless of age. Extended SQL assertions cover overdue pending, overdue completed, and recently completed jobs. Require actual Supabase production-schema staging branch + Auth/Storage/API flows and version-distribution evidence before merging. Supabase quoted staging branch cost $0.01344/hour; creation requires owner cost approval, so no paid branch was started.
 
-
 ## 2026-11-12 — iOS smoke-test path trigger correction
 
 The existing iOS workflow PR/push path filters did not include the smoke driver or its host tests, so a standalone simulator recovery patch would not automatically rerun iOS. Added both script paths to both trigger lists. The actual macOS simulator launch/deep-link/screenshot remains mandatory, with no soft-fail. The host-side selection/recovery tests were run before commit; verify new exact-head CI following push.
-
 
 ## 2026-11-12 — PR #274 iOS simulator launch recovery and runtime matching
 
 The exact-head iOS CI compiled and installed the signed-off debug simulator build, but `simctl launch` hung twice for 180 seconds after a slow (>8-minute) first boot; a subsequent retry was started on the unchanged head to distinguish a runner flake. This patch changes **only macOS CI smoke-test tooling**: select the newest available iOS Simulator runtime (avoid Xcode/older runtime mismatch), and restart only the selected simulator after a genuine launch timeout before the single bounded retry. No erase, no skipping launch/deep-link/screenshot, no soft-failing app crash, no native/app/security/finance code changes. Added selection and fail-closed restart tests; a standalone local Python test harness passed 9 tests before commit. The macOS-host tests and actual launch must still pass after the PR push.
 
-
 ## 2026-11-12 — Repair native finance encrypted vault test fixture
 
 Jest jsdom omits structuredClone needed by fake-indexeddb for JSON-only encrypted envelopes. The new test fixture adds a narrowly scoped structuredClone polyfill without modifying production code or cipher behavior. Exact-head CI must pass; this does not activate the native encrypted vault as the authoritative finance store.
-
 
 ## 2026-11-12 — Country-specific Play compliance worksheet and port-free finance CI
 
 Google Play jurisdiction-specific release matrix added for 25 initial jurisdictions, explicitly BLOCKED pending console territory eligibility, local legal review, merchant verification and consumer/security evidence; this is not 176-country legal clearance. Added structured Play Financial features and Data safety declaration worksheet, using MOVO features and avoiding unsupported claims. Finance test CI uses docker exec into its disposable PostgreSQL service; removed unneeded host port 55432 mapping after a concurrent CI runner job failed binding an already-in-use port. Test logic and database data unchanged.
 
-
 ## 2026-11-12 — Native vault Jest environment compatibility
 
 Initial vault test suite failed to initialize in jsdom because browser TextEncoder was instantiated at module import time. Resolve WebCrypto text codecs lazily on encryption/decryption and inject Node's standard TextEncoder/TextDecoder into the isolated jsdom test environment. No runtime data path or cryptography semantics changed; complete tests must pass on exact head before release.
-
 
 ## 2026-11-12 — Staged native encrypted finance snapshots (not yet primary ledger)
 
 Introduced an additive, native-only, non-destructive finance snapshot store using AES-256-GCM with owner/group authenticated data and device-only Keychain/Keystore key wrapping. No automatic import or deletion of existing browser/Preferences/IndexedDB records. Added cryptographic tamper, key-failure, IV-randomness, web isolation and round-trip migration-stage tests plus native allowlist contracts. This is a migration prerequisite, **NOT** proof that MOVO's production local finance records are encrypted; authoritative localStorage and IndexedDB journals remain plaintext until a subsequent rigorously tested switchover. Full privacy disclosure and NO-GO stay in force.
 
-
 ## 2026-11-12 — PR 274: finance card name fallback and legacy logo test coverage
 
 Exact-head CI exposed six test suites still asserting remote unreviewed favicons and a functional regression: the MOVO-face fallback masked bank names in Wallet filters. Keep the local MOVO artwork while showing the underlying account/institution label in the fallback subtitle, without changing card balances, visibility settings, or color themes. Update UI and logo tests to assert offline icons, no unreviewed network fetch, visible institution labels, and unchanged finance metrics. Re-run the complete CI suite on this new commit before merge.
 
-
 ## 2026-11-12 — PR #274: verified mailing address, Google Play declarations and fail-closed logos
 
 Published developer-supplied privacy correspondence address in web/in-app legal pages and external deletion page; explicitly did not invent the legal controller's business registration. Blocked all unreviewed Google favicon, direct site favicon and payment network external requests with generic local fallback; added tests that default and legacy owner approval do not authorize artwork. Added Google Play financial features, Data Safety and regional merchant/availability review checklists. Complete native finance encryption/migration, legal counsel approvals and Google Play Console submissions remain pending. No production data, store settings, billing or migrations modified.
-
 
 ## 2026-11-11 — PR #274: DPO disclosure and 176-market compliance gate
 
@@ -2052,7 +2656,6 @@ Node 26.13.1: clean install, full build (including offline-worker, localization 
 - Updated privacy disclosures and translation catalogs. Browser, regression and native/SQL CI evidence is linked in the PR. No production or store release is performed here.
 - Final visual review separated plan amounts into a readable two-column grid and compacted the loan consent rows. Integrated local verification passes 248 suites / 1,572 tests; QR PNG export-to-scan and offline reload checks pass. The original isolated finance, sync and purchase integrity checks passed. Final exact-head CI is tracked on PR #323.
 - [Implementation, validation and rollout details](engineering/updates/2026-11-19-offline-appearance-plans-friends-loans.md).
-
 
 ## 2026-11-18 — Start a fresh MOVO chat after 10 minutes idle
 
@@ -2588,7 +3191,6 @@ Owner request with a reference video: zodiac headers now use the same indigo-pur
 - Verified downloaded signed Google Play AAB run #43149512317 against actual project URL and active MOVO public key, Browser plugin and native auth callback. The broken installed Android version still needs identification; web authentication is not being modified.
 - Implemented: Android-only email-link callback to `movo://auth-callback`, safe native Browser/Keystore failure diagnostics, and tests for Android, web and iOS behavioral isolation, plus three new messages translated across 11 languages. Live Android device callback and delivery still not proven; keep website/iOS intact. See `docs/engineering/updates/2026-11-12-google-email-auth-recovery.md`. **No merge or production change.**
 
-
 ## 2026-11-12 — PR #282: Google and email sign-in recovery; Android public project binding
 - Investigated MOVO production Auth logs (Google redirects/login and limited email events) and Vercel/GitHub build-env separation; did not assume that Google or email is disabled globally.
 - Hardened signed Android AAB configuration: only the verified MOVO Supabase project origin is accepted, and unsafe/non-anon/mismatched legacy keys are rejected at build time. Public `sb_publishable_...` keys still require manual confirmation that they come from MOVO.
@@ -2759,7 +3361,6 @@ Validation: SQL suite (isolated PostgreSQL) passes, including deliberate-break c
 
 Verified MOVO Supabase Auth HTTP 500 on `POST /otp`: live Magic Link template fails Go `html/template` rendering in unclosed CSS double-quote context. Replaced committed OTP email with inline-style, text-only code interpolation and added static validation plus regression tests. **GitHub/Vercel deploy does not publish the Supabase email template**: update the live Magic Link body in the Supabase dashboard and verify a real owner OTP plus MFA before calling the incident resolved. See `docs/engineering/updates/2026-11-09-owner-otp-template-rendering.md`.
 
-
 ## 2026-11-09 — Memberships and rewards cards open Account details (review)
 
 Tapping a membership, loyalty, rewards, tokens or custom card opens the same Account details layout as other cards (card, Account overview / Transactions / Connected items / More, actions) with rewards-only figures, member code, earning account and purchases that earned points. Card face shows Valid thru and no longer truncates the program early. See `docs/engineering/updates/2026-11-09-loyalty-card-details.md`.
@@ -2784,11 +3385,9 @@ With Cloud Sync on, saves that cannot reach the cloud (offline or >12 s) land on
 
 Restores same-name accounts by stable source identifiers rather than rejecting multiple BPI/GoTyme accounts or connecting payments to the first matching name. Guest and signed-in offline saves read back persisted accounts/transactions, then refresh Home, Wallet, Transactions and Menu-derived financial state and return to Home. Cloud accounting rows no longer leak into local transactions. Import preview rows use content-height grid tracks to avoid overlapping on small screens. Added malicious/ambiguous ID, idempotency, transfer and end-to-end reload regression coverage. No cloud writes or production migration. See docs/engineering/updates/2026-11-09-identity-safe-local-backup-dashboard-refresh.md. Full CI/preview and signed iPhone verification remain release gates. The follow-up CI localization correction restores the existing 11-language-confirmed confirmation copy; import behavior is unchanged.
 
-
 ## 2026-11-09 — PR #252 documented import verification and manual plan grants
 
 Confirmed local backups are read back from device storage before Home/Wallet/Transactions show success; zero-row imports keep a retryable preview. New administrator-only, expiring and revocable Pro/Pro+ grants integrate into server-side status, with disposable PostgreSQL tests and no purchase fabrication. Vercel Sandbox previously passed 936/936 frontend tests, TypeScript and isolated SQL. The earlier incremental implementation commits omitted per-commit register/dated updates, so this PR is consolidated into one documented implementation commit rather than weakening the guard. Exact rewritten-head CI, real-device tests and deployment-schema rehearsal remain required. No production data or billing configuration changed. Details: `docs/engineering/updates/2026-11-09-confirmed-import-and-owner-plan-grants.md`.
-
 
 ## 2026-11-09 — Vercel Sandbox access restored; PR #247 verification
 
@@ -2959,7 +3558,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 5. Merge only after checks pass and the PR is conflict-free. Verify the merge commit and resulting deployment separately.
 6. Never include secrets, credentials, private financial data, or unverifiable legal details in code or documentation.
 
-
 ## Latest current-main snapshot — 2026-10-30 09:35 Asia/Manila
 
 - **Main / production:** `277051e4ec2216a6b598c784a50b32ba37b89dee`; deployment [dpl_FRVNFKYmKHcrhnfvF8uhi7fwELVh](https://vercel.com/nasrin-ai/movo/FRVNFKYmKHcrhnfvF8uhi7fwELVh) READY.
@@ -2970,7 +3568,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Legal:** Terms and Privacy pages and consent links were browser-verified, but publication warning remains until operator/controller identity/address, actual retention/deletion periods, providers/data recipients and jurisdiction-specific wording are confirmed.
 - **Production chat:** no-token POST returns 401 `sign_in_required`. This is an auth-gate check, not proof of authenticated MOVO context isolation. Protected preview SSO prevented the exact-head scoped POST/canary test.
 - Full detailed snapshot: `docs/engineering/updates/2026-10-30-0935-production-demo-disclosure-and-chat-checks.md`.
-
 
 ## Current main and release-gate snapshot — 2026-10-30 10:10 Asia/Manila
 
@@ -2989,7 +3586,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - PR #56 head `30aaaf0fedb50e7b73bb36f285c5b744247a2c0c`: run [40990086352](https://github.com/nasrinaiv0/movo/actions/runs/40990086352) completed successfully; 18 suites / 103 tests, typecheck, production-only audit (0 vulnerabilities), and production build passed. Vercel check [CaaFALv6sPd7vWa1xRFqUwDRiHh2](https://vercel.com/nasrin-ai/movo/CaaFALv6sPd7vWa1xRFqUwDRiHh2) is successful.
 - Full install still reports 34 findings (16 low, 5 moderate, 13 high), plus glob/eslint and Node.js 20 action deprecation warnings.
 - Context-isolation release gate remains open: no authenticated scoped POST and unrelated-project canary evidence yet.
-
 
 ## 2026-10-30 10:35 Asia/Manila — branch protection/release-control audit
 - Main branch API reports protected=false, required status checks enforcement off, and no configured contexts/checks; repository rulesets endpoint returned []. External organization/user-level policy was not separately verified.
@@ -3024,7 +3620,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Governance/dependencies/legal:** main still reports unprotected with no repository rulesets (rechecked after PR #63); full dependency tree has 34 findings (16 low, 5 moderate, 13 high), distinct from zero production-only findings. Legal publication warning remains until operator/controller identity/address, retention/deletion schedule, provider/data-recipient disclosures, and jurisdiction review are confirmed.
 - No database schema/RLS/grants, production financial records, Auth settings, or secrets changed.
 
-
 ## Post-disclosure monitoring checkpoint — 2026-10-30 12:06 Asia/Manila
 
 - **Main / production:** current main `9438e7c01c916a6b27f62e026fe9b4a4f6952f94`; Vercel production deployment [dpl_3kHKpwFatSAawrVCtU19XNEECR3E](https://vercel.com/nasrin-ai/movo/3kHKpwFatSAawrVCtU19XNEECR3E) is READY at the same SHA.
@@ -3034,14 +3629,12 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Security:** each latest checked install log reports 34 full-tree dependency findings (16 low, 5 moderate, 13 high), while production-only audit reports 0. Fresh merged ledger evidence: 7/7 checked tables RLS enabled; 22/22 user-facing policies reference `auth.uid()`; no checked anon/PUBLIC grants; upstream mapping remains service-role-only. Leaked-password protection remains disabled; main branch protection/rulesets remain absent.
 - **Do not overclaim:** PR #63 is a disclosure correction, not a fix for issue #47. Authenticated scoped POST/canary, finance CRUD/CSV/currency isolation, chart provenance, manual accessibility, legal publication facts, leaked-password protection, branch governance and full-tree dependency remediation remain open.
 
-
 ## 2026-10-30 12:52 Asia/Manila — latest implementation follow-up
 
 - [PR #56](https://github.com/nasrinaiv0/movo/pull/56): added missing/blank upstream-key fail-closed guard and regression test. Exact-head CI [41004999162](https://github.com/nasrinaiv0/movo/actions/runs/41004999162): 18 suites / 104 tests, typecheck, production-only audit (0), build passed; Vercel preview READY/root 200. Authenticated scope canary still unverified; historical upstream 401 requires authorized credential remediation.
 - [PR #60](https://github.com/nasrinaiv0/movo/pull/60): added tests for disabled/explained unsupported settings and functional In-App Alerts. Exact-head CI [41005003149](https://github.com/nasrinaiv0/movo/actions/runs/41005003149): 20 suites / 113 tests, typecheck, `audit:controls`, production-only audit (0), build passed; Vercel preview READY/root 200.
 - Full dependency tree still has 34 findings (16 low, 5 moderate, 13 high); leaked-password protection, branch governance, legal publication facts, authenticated finance/chart checks, and manual accessibility remain open.
 - Detailed trace: `docs/engineering/updates/2026-10-30-1252-frontend-hardening.md`.
-
 
 ## Fresh Supabase read-only security recheck — 2026-10-30 12:54 Asia/Manila
 
@@ -3078,7 +3671,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Verified:** Jest 318/318; `tsc`; strict build; `supabase/tests/automation_dedup.test.sql` plus the existing SQL tests on a local Postgres 16 copy of all migrations (bug reproduced before the migration; mutation of the dedup rule makes the test fail).
 - **Not done:** migration not applied to production (needs owner confirmation); no physical iPhone/Android test; Android relies on third-party automation apps (no native app/App Actions).
 
-
 ## Unified MOVO automation prompts — 2026-11-03
 
 - Branch: `feat/unified-automation-shortcut-prompts`.
@@ -3086,7 +3678,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Added prompt safety requirements for server-confirmed success, non-financial notification filtering, no fabricated transaction details, and no POST on Skip.
 - Added regression tests for the new recipe variants and updated Siri progress documentation.
 - Pending: exact-head CI/typecheck/build, review of the shared-preference wiring, actual iPhone trigger-variable validation and While You Were Away end-to-end test. No Supabase migration, production data change, deployment or merge performed.
-
 
 ## Crypto portfolio implementation — 2026-11-04 Asia/Manila
 
@@ -3098,7 +3689,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - No implicit FX conversion is performed. Portfolio values are reference estimates, not exchange execution quotes. Exchange/wallet integrations, fees, realized P/L and custody/trading remain out of scope.
 - Validation on the new head is pending GitHub Actions; live Vercel preview and device smoke testing are still required.
 
-
 ## Crypto portfolio implementation — 2026-11-04
 
 - Added manual crypto holding records with validated asset IDs, positive quantities, optional non-negative average acquisition price, quote currency, and stable IDs. Added edit/remove and portfolio valuation/unrealized P/L helpers with regression tests.
@@ -3109,7 +3699,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 
 
 2026-11-04 — Crypto API routing fix: `src/lib/crypto.js` now uses the shared `apiUrl()` helper. This is important for the Capacitor iOS app, where a relative `/api/crypto` URL would resolve against the bundled `capacitor://localhost` origin rather than MOVO production. Commit `5583368`. The market still requires `COINPAPRIKA_API_KEY` configured in Vercel; verify the production endpoint and preview after that server-side setting is present.
-
 
 ## Crypto market provider outage follow-up — 2026-11-04
 - Confirmed PR #179 is merged; native iOS market requests now route through the production MOVO API.
@@ -3127,7 +3716,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Validation in Vercel Sandbox: actual React component fixtures with synthetic data, 36 screen/width/theme combinations (320/390/430px, light/dark, green/orange); no page/dialog overflow; header dimensions checked; screenshots reviewed. Store-table SQL privilege assertions passed in isolated PostgreSQL 18. Full production build and exact head test results are recorded in the PR.
 - Store checkout remains disabled until credentials, database migration and signed-device purchase/refund/restore tests are complete. Native store tests use mocked SDK responses; no customer payment was made. New release copy currently has English fallbacks pending native-language review.
 - PR175 was rechecked: closed without merging on 5 November; its historical audit follow-up remains documented. No other open PR was returned at publication time. No production database data was modified.
-
 
 ## 2026-11-06 — Production accounting and commercial blocker remediation
 - Branch fix/release-accounting-security-20261106, base main 703f31f. Release NOT CLEARED.
@@ -3147,25 +3735,21 @@ These are not resolved by a green frontend CI run or a READY deployment:
 
 - PR #226 exact-head CI caught a missing in-app Legal screen change in the initial Git tree; restored src/screens/Legal.js (November 6 effective date and canonical supplements) in the same commit as this update and the dated engineering note. Retest before merging.
 
-
 ## PR #225 — Wallet/Transactions adaptive icons, compact summary and billing-cycle dues (2026-11-06)
 - Base: refreshed to main 9c423c71. Scope: Wallet edit and Transactions quick-action SVGs use adaptive accent ink; compact Total Spent card aligns comparison with month axis.
 - Bills/Financial Planning: overdue unpaid obligations plus one current billing cycle per bill; future periods are not counted as currently due; duplicate occurrences do not inflate totals. No ledger data is changed.
 - Regressions: cycle/deduplication/cents and icon rendering tests, plus all 11 locale outputs. Source documentation: docs/engineering/2026-11-06-wallet-transactions-compact-summary.md.
 - Validation: initial Vercel Sandbox 108 suites / 618 tests, typecheck, production build passed; deployment/preview requires separate verification. PR remains open.
 
-
 ## PR #225 — Mascot bubble text-link border follow-up (2026-11-06)
 - In the Home header, exempt only `Change mascot` (`.ram-bubble-link`) from MOVO's global 0.25px button hairline; preserve accent color, callback, keyboard focus and card panels.
 - Added `RamMascot.test.js` regression and updated the detailed engineering documentation alongside this code change.
 - Vercel Sandbox: 108 suites / 619 tests, typecheck and build passed before rebasing. Live PR CI/preview must verify the rebased revision.
 
-
 ## PR #225 — Empty-only record surfaces across MOVO (2026-11-06)
 - Removed decorative horizontal background/border/shadow on **empty-only** record lists: Scheduled payments/transfers, overdue obligations, reminders, Cashback lists and other empty-single-paragraph cards.
 - CSS limits selection to direct empty children or empty categories; populated cards, buttons, charts and onboarding CTAs retain their styling. Truly empty list cards render no blank capsule. No changes to financial calculations or storage.
 - Regression test: `EmptyRecordSurfaces.test.js`; full Vercel Sandbox 109 suites / 622 tests plus TypeScript check and production build passed. Rebased exact-head CI and preview validation remain the merge gates.
-
 
 ## PR #225 — Consistent headers, legal spacing and Vercel-configured social profiles (2026-11-06)
 - Root and back-navigation headers use 10px upper/lower internal padding with 10px bottom separation. Home mascot/header row is more compact while retaining 45px actions and safe-area spacing.
@@ -3176,20 +3760,17 @@ These are not resolved by a green frontend CI run or a READY deployment:
 
 - Social-env deployment clarification: setting or editing MOVO social profile URLs in Vercel Project Settings requires a new deployment, because previously deployed functions retain their old environment. Links remain hidden until a valid URL is present in the running deployment. Cached public profile output may take up to five minutes to refresh.
 
-
 ## PR #225 — Equal header button insets and responsive action groups (2026-11-06)
 - Home Search/Bell/Settings capsule and the shared root-screen utility capsule now use symmetric 5px interior padding, 4px inter-button gaps and 45px circles with centered 22px icons. This preserves theme-specific icon colors, notifications dots and selection backgrounds.
 - Separately grouped Plus controls stay outside their utility capsule with 8px header spacing. On screens narrower than 360px, the Home action pill moves to its own right-aligned grid row rather than clipping the greeting or shrinking 45px hit targets.
 - Additional regression coverage in src/components/HeaderButtonSpacing.test.js checks equal geometry, responsive grid and real button callbacks. No financial, legal or social-link runtime calculations change.
 - Previous Vercel env redeployment documentation correction and this change are documented in dated notes and verified against the exact PR head.
 
-
 ## PR #225 — Chat status, solid More icon, and edge-to-edge Google favicons (2026-11-06)
 - Removed chat status pill and green badge background, leaving only the animated NasrinAI dot mark in adaptive accent and accessible progress text.
 - Replaced outlined More dots with three solid currentColor dots.
 - Eliminated CSS padding/percentage insets from Google S2 fetched favicons, scoped to true images and matching catalog wrapper; restored full logo area in account, transaction, subscriptions, crypto and stocks lists while leaving other images intact.
 - New ChatMoreFavicons.test.js regression coverage. Engineering update: docs/engineering/updates/2026-11-06-pr225-chat-more-favicons.md. Require full GitHub CI and sandbox build at this commit before merging.
-
 
 ## PR #228 — Borderless controls across all MOVO screens (2026-11-07)
 - Eliminated visual borders and faux inset-shadow outlines on buttons, tabs, calendar days, clickable rows, action links, header controls and bottom navigation in light and dark appearances.
@@ -3198,13 +3779,11 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Implementation, automated regression checks, this PR progress entry, and `docs/engineering/updates/2026-11-07-borderless-controls.md` are included in the same commit to satisfy per-commit documentation gates.
 - Keep independent security PR #227 unchanged. Merge only after exact-head GitHub CI and deployment checks succeed.
 
-
 ## Header 0.5px padding and back navigation — 2026-11-07
 - On latest merged main, use 0.5px internal padding for header buttons without changing the established 45px touch targets, 22px icons, utility group spacing, colors or states.
 - Cashback and Scheduled (entered from Menu) gain an optional Back button returning to Menu, while retaining original large titles and all actions, including Scheduled Plus. At narrow widths (<360px), only these pages' header utilities wrap to a second row.
 - Broad MOVO button border removal is already in main. Preserve CSS icon pseudo-element borders needed to draw indicators while removing decorative shadows.
 - Added navigation, responsive CSS, exact padding and icon safety tests; a dated engineering update accompanies this single code commit.
-
 
 ## PR #229 — Unified Settings icon across MOVO (2026-11-07)
 - Profile header, Profile Financial Settings row and sidebar now use the same solid Settings gear already shown on Home and shared headers.
@@ -3212,13 +3791,11 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - The legacy gear icon name aliases to canonical gearSolid in the shared Icon component to prevent a second design recurring. Other icons such as shield and sliders remain distinct.
 - New SettingsIconConsistency.test.js covers matching SVG artwork, click routing and existing size contracts. Dated engineering documentation accompanies this commit.
 
-
 ## PR #229 — Adaptive Financial Planning filters, 10px headers and scrolling mascot (2026-11-07)
 - Shared filter buttons now show the application's main foreground color when unselected; selected chips use contrast-safe white text on the light-mode dark sliding pill, or dark text on the dark-mode white pill. Preserve button sizes and tap behavior.
 - Standardized all direct root/sub/Home/Wallet/Transactions/Menu headers at exactly 10px top/bottom internal padding and 10px lower separation. Preserve the iPhone safe-area inset on screen, existing icon sizes and 0.5px button interior padding.
 - Home ram avatar slot compacted from 80px to 68px (60px on narrow phones). Animated artwork scales to 88% on scroll, photo mascot to 90%, while retaining the existing interaction target; reduced-motion disables transitions.
 - Added AdaptiveFilterHeaderMascot.test.js with CSS cascade, real tab-click, scroll integration, responsive and accessibility checks. Dated engineering documentation included. No financial/data logic changes.
-
 
 ## PR #229 — Transactions filters spacing (2026-11-07)
 - Standardized Transactions type filters and billing selector onto one aligned row, with consistent gaps, no negative inherited margins, and clear 16px separation beneath the row.
@@ -3226,11 +3803,9 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Narrow <=390px spacing retains click targets, accessible labels and no overlaps. Preserved existing theme, colors, selection indicator, filter/sort logic and all other pages.
 - Added TransactionFilterSpacing.test.js plus a dated engineering record in this same code commit. Gate on Vercel Sandbox full CI/build and exact-head GitHub CI before merging.
 
-
 ## PR #229 — Compact Wallet card actions and enlarged icons (2026-11-07)
 - For View Details / Add amount / Limits / More beneath the selected card, decrease vertical bar padding from 14px to 8px, enlarge each icon from 20px to 26px and reduce icon/label gap from 7px to 5px. Keep the 4-column arrangement, horizontal padding, 11px labels and 44px minimum touch target.
 - No changes to click actions, labels, card boundaries, outline-free button styling, themes or financial functionality. Added WalletCardActionSpacing.test.js and dated engineering record. Require Vercel Sandbox test/build and GitHub CI before merging.
-
 
 ## PR #229 — Financial Planning: Collect, Edit and Delete in Owed to you (2026-11-07)
 - Each receivable now uses the Loans & Debts three-action card, preserving compact layout and icons. Collect reuses the existing record_receivable_event SQL RPC (account- and owner-validated) and is disabled on settled or fully collected records.
@@ -3352,7 +3927,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 - PR #260 integration with PR #258: 173 suites / 1,063 tests, typecheck and build passed in Vercel Sandbox. Atomic referral awards/refund reversals and points-to-Pro plan access passed PostgreSQL regressions. The GitHub source tree matches the tested Sandbox tree. No production changes.
 
-
 ## 2026-11-10 — Google Play Android OAuth release audit (PR #266)
 - Registered restricted browser-resolvable Android `movo://auth-callback` and `movo://log` native intent filters to match existing Supabase PKCE and log handlers; no extra permissions or broad catch-all schemes.
 - Added Android manifest deep-link and backup regression tests.
@@ -3360,7 +3934,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Vercel Sandbox on unchanged production base SHA plus these files: 185 Jest suites / 1,123 tests passed, typecheck/optimized build passed; XML parser passed; production dependency advisory count zero. Browser smoke at phone and desktop widths: HTTP 200, no JS exceptions or horizontal overflow. This does not certify native Android device behavior.
 - Full evidence and pending *NO-GO* gates: `docs/audits/2026-11-10-google-play-release-audit.md` and `docs/engineering/updates/2026-11-10-google-play-native-oauth-release-audit.md`.
 - PR #264 signed AAB pipeline remains separately reviewed; cannot publish without signing secrets/real device testing. PR #261 hybrid sync remains draft. Production unchanged.
-
 
 ## 2026-11-11 — PR #272 iOS release pipeline hardening (not yet App Store certified)
 - Keep the existing React/Capacitor/Swift architecture, product screens, financial calculations, sync/RLS and StoreKit production entitlement verification unchanged.
@@ -3475,12 +4048,10 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Report: Google and email sign-in still fail in the Android Play app. Previous OAuth repair is unmerged/unreleased; existing automated success does not prove installed-device success. MOVO active public key matches the build-time file; 24h Auth logs show PKCE callbacks but not email OTP requests. Full diagnosis documented **before code** in `docs/engineering/updates/2026-11-14-android-auth-device-test-bridge.md`.
 - Add a separate, debug-signed `com.nasrinai.movo.authcheck` artifact on PR Android CI so a tester can exercise the current OAuth/OTP code without overwriting the Play app or accessing protected signing secrets. No merge, Play upload, migration or production change. Device acceptance is outstanding.
 
-
 ## 2026-11-14 — Reconcile latest main into isolated PR #298 (pre-commit review)
 - Main `86873236e62c` introduced receipt-scanning code and appended its progress log since base `5b616ce88e64`. Compared the complete path sets before integration: **only** `docs/PR_PROGRESS.md` overlaps; both sides append to the same common baseline without editing earlier lines.
 - Create a two-parent reconciliation commit on PR branch; use the exact **main tree** as base, replay only the 26 non-overlapping changed files from isolated PR #298 as their original Git blob hashes, and concatenate the branch progress suffix to the latest main progress. No application code from main is overwritten; no changes to main itself, production, store uploads or Supabase.
 - This unlocks the branch's PR CI and test-only Android APK artifact. Re-run all exact-head gates; remaining live device and Play license tests must not be waived.
-
 
 ## 2026-11-14 — Android native login secure-store cleanup hardening
 - Owner received the generic Android `Secure sign-in storage is unavailable` error. Documented the reproducible redundant legacy-delete code path and remaining unknown root-cause possibilities in `docs/engineering/updates/2026-11-14-android-auth-storage-cleanup-p0.md` **before changing app code**.
@@ -3490,26 +4061,22 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 - Security hardening follow-up before acceptance: require Capacitor Preferences `{ value: null }` as explicit proof of absence and reject malformed/undefined read responses; never silently treat bridge failure as an empty legacy store. Two fail-closed tests added. The diagnostic and sign-in tests remain device-gated.
 
-
 ## 2026-11-14 — Android ST-KEY Supabase PKCE per-flow vault compatibility (isolated PR)
 - **Pre-commit audit:** `@supabase/auth-js@2.119.0` adds pending-flow index and per-flow verifier keys beyond MOVO's older JavaScript secure-auth allowlist; existing native iOS/Android vaults already accept these under 128 characters. Old adapter rejects the newer names and raises `ST-KEY` before native encryption, a reproducible source-level defect; physical device cause not yet proven.
 - Narrow JavaScript allowlist and unit regressions only; no token/key logging, plaintext fallback, keystore reset, account-data deletion, native signing edits, or server configuration changes.
 - Local Python contract verification: 11 formats passed. Require exact-head CI, Android/iOS native builds, Vercel preview and physical Android Google/email login/session acceptance. **NO MERGE / NO STORE RELEASE until human device evidence.**
 - Full engineering record: `docs/engineering/updates/2026-11-14-supabase-pkce-st-key-allowlist.md`.
 
-
 ## 2026-11-14 — PR #302 ST-KEY recurrence: safe diagnostic split (pre-commit)
 - Owner continues to see `ST-KEY` on Android despite the first PR #302 APK. Inspected bundled `@supabase/auth-js@2.119.0` flow storage key factories; all five expected key formats match current adapter including 64-character flow ids. Widening the native allowlist is not justified.
 - Split **only** existing fixed storage diagnostic labels into `ST-KEY-NAME`, `ST-KEY-VALUE`, `ST-KEY-CONTEXT` and test no raw native messages or secrets reach the UI. No auth/session/storage changes; still fails closed. See `docs/engineering/updates/2026-11-14-android-st-key-recurrence.md`.
 - Prior exact head: Android, Phase 1 and tenant isolation passed, Vercel preview READY; iOS simulator smoke failed due to CoreSimulator screenshot/shutdown timeout after successful native builds. New exact-head CI and physical Android acceptance required. NO MERGE or store upload.
-
 
 ## 2026-11-14 — Android Google OAuth return: same-owner navigation and safe callback diagnostics (isolated PR)
 - Owner reports OTP working but Google account selection not completing visible login in `com.nasrinai.movo.authcheck`. PR #302 was already merged into main at the read-only audit; new work isolated from main at `775b69378e4941a51a7bf134a491d45652c2565a`.
 - Live Supabase Android-browser authorization and callback redirects (HTTP 302), and one token HTTP 200 were observed, without proof of which installed package received the callback. The same-owner `applySession` early return reproducibly bypasses Sign In → Home navigation after successful session state. Repair navigation before identity fast path without changing owner finance reloads; add fixed `OA-*` callback error labels and tests.
 - The Play and test APKs still share the `movo://auth-callback` deep link, a separate real-device acceptance risk; no Supabase redirect or production changes authorized. Record: `docs/engineering/updates/2026-11-14-android-google-oauth-return-same-owner.md`.
 - Require exact-head mobile/CI/preview and physical Android Google callback, OTP/session and tenant isolation evidence. **NO MERGE, NO STORE UPLOAD, NO PRODUCTION CHANGE.**
-
 
 ## 2026-11-15 — Android OAuth debug/Play callback collision (documented before implementation)
 - Read-only Supabase logs at 2026-11-14 22:50 UTC show Android authorization and provider callback 302, with no same-bucket token exchange; sanitized authorize redirect `movo://auth-callback`. The identity of the Android recipient cannot be determined from server logs.
@@ -3526,13 +4093,11 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Old `androidManifestRelease.test.js` assumed `android:scheme="movo"` was hardcoded twice in source, but new secure build contract uses a placeholder for the auth callback. Retain strict security assertions: placeholder is present, production and authTest build types use **distinct exact values**, quick-log scheme remains `movo`, no wildcard/catchall/secret payload, and backups disabled.
 - Native build's `aapt` manifest verification remains mandatory; this is not a test bypass. Require exact-head full CI rerun and Android real-device acceptance. No production changes.
 
-
 ## 2026-11-20 — PR #326 stalled emulator continuation (pre-implementation)
 - Run 44620678294 completed compiler comparisons, but its emulator step remained active for over 30 minutes; the precise command is unconfirmed because live logs are unavailable.
 - Preserve the explicit WebView frame/screenshot assertions, remove the newly added unbounded post-frame idle wait, bound ADB/instrumentation and the workflow step, and retain partial timeout output plus independent diagnostics.
 - Every timeout remains a hard failure. New Python regressions and exact-head native CI are required; no store upload or broader release approval. See the Android R8 engineering update.
 - Local validation after implementation: all 18 R8 Python tests and whitespace checks pass. Native exact-head evidence is pending; no timeout is converted into success.
-
 
 ## 2026-11-20 — R8 synthetic fixture startup race (pre-implementation)
 - Completed run 44627570656 shows a first-run tour instead of restored synthetic settings/account after an in-app fixture write.
@@ -3540,11 +4105,8 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - After implementation: 18 R8 Python tests and whitespace checks pass; native fixture compilation and paired emulator acceptance remain pending.
 - PR #326 at 56b36b10 passed both emulator variants. This additional fixture repair is for PR #327 only and does not move the verified #326 head.
 
-
 ## 2026-11-29 — PR #354 R8 disk-space repair (before commit)
 - Exact head bf5621a47d5395bd302626a9e6c4daa2b282a459: 7/8 Actions and Vercel passed, R8 46224680651 failed before both boots with 3 GB free versus 7.37 GB required. Scoped hosted cleanup, preinstall image, 9 GiB preflight and stopped baseline AVD cleanup. Five local preflight tests passed; paired emulator gates unchanged. See dated Aries engineering update. Fresh exact-head CI required; no merge or production change.
-
-
 
 ## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)
 - Owner-authorized separate draft PR from main `f19e6304670dfadb341795e9a2f85260f4ffacaf`; contributor ChatGPT. See `docs/engineering/updates/2026-11-29-cross-platform-billing-recovery.md`. Existing frozen PRs unchanged.

@@ -9,6 +9,8 @@
  * the server matches them against the person's own accounts.
  */
 
+const { bankOf, cardBank, namesAnApp, ownBank } = require('./banks');
+
 // One-time codes, log-in alerts and promos are never transactions (and must never be stored).
 // Payment messages often end with "Never share your MPIN or OTP", so a code is only assumed when one is actually given.
 const ONE_TIME_CODE = /\b(?:otp|one[- ]time (?:pin|password|code)|verification code|authentication code|security code)\b[^.]{0,40}?\b\d{4,8}\b|\b\d{4,8}\b[^.]{0,30}\b(?:is your|as your) (?:otp|code|one[- ]time)|\b(?:use|enter) (?:the )?code\s*[:#]?\s*\d{4,8}\b[^.]{0,32}\b(?:verify|authorize|approve|confirm|authenticate)\b/i;
@@ -18,16 +20,9 @@ const NOT_A_PAYMENT = /\b(new (?:device )?log[- ]?in|logged in to|signed in to|p
 const UNSUCCESSFUL_PAYMENT = /\b(?:payment|purchase|transaction|charge)\s+(?:(?:of|for|at)\s+[^!?;]{1,80}?\s+)?(?:was |has been |is )?(?:declined|failed|unsuccessful|denied|rejected)\b|\b(?:declined|failed|unsuccessful|denied|rejected)\s+(?:card )?(?:payment|purchase|transaction|charge)\b|\b(?:could not|unable to) (?:complete|process) (?:your |the )?(?:payment|purchase|transaction)\b|\bdeclined due to\b/i;
 const UNCONFIRMED_PAYMENT = /\b(?:pending|attempted) (?:card )?(?:payment|purchase|transaction|charge)\b|\b(?:payment|purchase|transaction|charge)\s+(?:(?:of|for|at)\s+[^!?;]{1,80}?\s+)?(?:is |was |has been )?(?:still )?(?:pending|not (?:approved|completed|authorized))\b/i;
 
-const INSTITUTIONS = [
-  ['GCash', /\bg-?cash\b/i], ['Maya', /\b(pay)?maya\b/i], ['GoTyme Bank', /\bgo ?tyme\b/i], ['SeaBank', /\bsea ?bank\b/i],
-  ['ShopeePay', /\bshopee ?pay\b/i], ['GrabPay', /\bgrab ?pay\b/i], ['Coins.ph', /\bcoins(\.ph)?\b/i],
-  ['BPI', /\bbpi\b/i], ['BDO', /\bbdo\b/i], ['UnionBank', /\bunion ?bank\b|\bubp\b/i], ['Metrobank', /\bmetro ?bank\b/i],
-  ['Security Bank', /\bsecurity ?bank\b/i], ['RCBC', /\brcbc\b/i], ['Landbank', /\bland ?bank\b/i], ['PNB', /\bpnb\b/i],
-  ['China Bank', /\bchina ?bank\b/i], ['EastWest', /\beast ?west\b/i], ['CIMB', /\bcimb\b/i], ['Tonik', /\btonik\b/i],
-  ['Wise', /\bwise\b/i], ['PayPal', /\bpaypal\b/i],
-];
-
 const APPLE_WALLET = /^(?:apple\s+)?wallet$/i;
+// A wallet app holds cards of many banks, so its own name never says which bank paid.
+const CARD_WALLET = /^(?:(?:apple|google|samsung)\s+)?(?:wallet|pay)$/i;
 // The Wallet notification title is the card's name in Wallet ("BPI Amore Cashback Card", "My Travel Visa").
 function walletBody(input) {
   return String(input || '').split(/\r?\n/).slice(1).join(' ').replace(/[\u2018\u2019]/g, "'").replace(/[\p{Cc}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
@@ -131,11 +126,15 @@ function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } =
     return { ok: false, reason: 'amount_ambiguous' };
   }
 
-  const bank = INSTITUTIONS.find(([, re]) => re.test(app))
-    || INSTITUTIONS.find(([, re]) => new RegExp(String.raw`(?:${re.source})\s+(?:(?:debit|credit)\s+)?card\b`, 'i').test(text))
-    || INSTITUTIONS.find(([, re]) => re.test(text));
   const paidWith = appleWallet ? walletPaidWith(said) : '';
-  const institution = bank?.[0] || (appleWallet ? paidWith || walletTitle(input) : clean(app, 60));
+  // The app that sent the alert decides. A bank named in the text can be the payee or the store.
+  const sender = clean(app, 60);
+  const title = appleWallet && !paidWith ? walletTitle(input) : '';
+  let bank;
+  if (appleWallet) bank = bankOf(paidWith || title) || cardBank(text) || ownBank(input, type);
+  else if (CARD_WALLET.test(sender)) bank = cardBank(text) || bankOf(walletBody(input)) || bankOf(text);
+  else bank = namesAnApp(sender) ? bankOf(sender) : ownBank(input, type);
+  const institution = bank || (appleWallet ? paidWith || title : namesAnApp(sender) ? sender : '');
   const last4 = (text.match(/(?:ending(?: in)?|acct\.?|account|card)\s*(?:no\.?\s*)?(?:x+|\*+|•+)?\s*(\d{4})\b/i) || text.match(/(?:x{2,}|\*{2,}|•{2,})(\d{4})\b/i) || [])[1] || '';
 
   // Counterparty: "to NAME on|at|via|.", or for money in "from NAME".
@@ -147,12 +146,13 @@ function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } =
   if (appleWallet) merchant = merchant.replace(/\s+(?:was|is|has been)\s+(?:approved|successful|completed|processed)\b.*$/i, '');
   // With the card named after "with", the title is the store.
   if ((!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) && appleWallet && paidWith) merchant = walletTitle(input);
-  if ((!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) && appleWallet && !transfer) merchant = type === 'income' ? 'Apple Pay refund' : 'Apple Pay purchase';
+  const walletFallback = appleWallet && !transfer && (!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant));
+  if (walletFallback) merchant = type === 'income' ? 'Wallet refund' : 'Wallet purchase';
   if (!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) merchant = transfer ? `${institution || 'Account'} transfer` : `${institution || 'Bank'} ${type === 'income' ? 'credit' : 'payment'}`;
 
   const reference = clean((text.match(/\b(?:ref(?:erence)?\.?\s*(?:no\.?|number|#|id)?|(?:txn|transaction)\s+(?:id|no\.?|number))\s*[:#.]?\s*([A-Z0-9][A-Z0-9-]{4,40})/i) || [])[1], 120);
   return {
-    ok: true, type, transfer, amount, currency, merchant, reference,
+    ok: true, type, transfer, amount, currency, merchant, reference, walletFallback,
     accountHint: [institution, last4].filter(Boolean).join(' '),
     occurredAt: readDate(text, now, offset),
     text,

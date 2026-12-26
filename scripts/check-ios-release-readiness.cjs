@@ -6,6 +6,7 @@
  * Runs before both unsigned macOS CI and signed Codemagic archives.
  */
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 const BUNDLE_ID = 'com.nasrinai.movo';
@@ -95,15 +96,17 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
     const signing = namedBlock(environment, 6, 'ios_signing');
     const integrations = namedBlock(lines, 4, 'integrations');
     const scripts = commands(namedBlock(lines, 4, 'scripts'));
-    const compliance = scripts.indexOf('script: node scripts/check-store-compliance.cjs apple upload');
+    const compliance = scripts.indexOf('script: node scripts/check-store-compliance.cjs apple build');
+    const toolchain = scripts.indexOf('script: python3 scripts/apple-release/release.py tools');
     const install = scripts.findIndex(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line));
-    return exact(signing, 'distribution_type: app_store')
+    return exact(environment, "xcode: '27.2'")
+      && exact(signing, 'distribution_type: app_store')
       && exact(signing, 'bundle_identifier: ' + BUNDLE_ID)
       && exact(integrations, 'app_store_connect: MOVO_ASC')
-      && compliance >= 0 && install > compliance
+      && compliance >= 0 && install > compliance && toolchain > install
       && scripts.includes('node scripts/check-ios-release-readiness.cjs')
-      && scripts.includes('script: node scripts/check-app-store-rights.cjs --upload')
-      && scripts.includes('script: xcode-project use-profiles')
+      && scripts.includes('script: node scripts/check-app-store-rights.cjs')
+      && scripts.indexOf('script: xcode-project use-profiles') > toolchain
       && scripts.includes('script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"')
       && exact(namedBlock(lines, 4, 'artifacts'), '- build/ios/ipa/*.ipa');
   };
@@ -145,9 +148,15 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
     icon: JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')),
     codemagic: read('codemagic.yaml'),
   });
+  execFileSync('python3', [path.join(__dirname, 'apple-release/intent_metadata.py'), path.join(root, 'ios')]);
   const privacy = read('ios/App/App/PrivacyInfo.xcprivacy');
   assert(privacy.includes('<string>NSPrivacyAccessedAPICategoryUserDefaults</string>')
     && privacy.includes('<string>CA92.1</string>'), 'PrivacyInfo.xcprivacy must declare the app’s UserDefaults use');
+  // What the cloud account stores (see section 2 of the Privacy Policy). Voice clips are not kept, so they are not listed.
+  for (const type of ['Name', 'EmailAddress', 'UserID', 'OtherFinancialInfo', 'PurchaseHistory', 'PhotosorVideos',
+    'EmailsOrTextMessages', 'OtherUserContent', 'DeviceID']) {
+    assert(privacy.includes('<string>NSPrivacyCollectedDataType' + type + '</string>'), 'PrivacyInfo.xcprivacy must declare ' + type);
+  }
   const iconFiles = JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')).images;
   for (const { filename } of iconFiles) {
     const iconPath = path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset', filename || '');

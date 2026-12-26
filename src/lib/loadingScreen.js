@@ -1,5 +1,4 @@
 import { configValue, DEFAULTS } from './appConfigRules';
-import { sceneryForDay, seasonalOn } from './seasonalScenery';
 import { activeSeason, seasonShapes } from './seasonalThemes';
 
 /*
@@ -89,21 +88,6 @@ export function splashSnapshot(config, today, { decor = true } = {}) {
     v: 1, title: s.title || DEFAULT_TITLE, tagline: s.tagline || DEFAULT_TAGLINE,
     colors: LOADING_PALETTES[s.palette]?.colors || null, from: s.startsOn, to: s.endsOn, days, decor: art,
   };
-}
-
-/** Calendar art is independent of a dated brand campaign. Save only public IDs
- * by day, never a location, financial data, a photo, or a caller-provided URL. */
-export function launchCalendar(config, today, decor, prefs) {
-  const snapshot = splashSnapshot(config, today, { decor });
-  if (!prefs || !seasonalOn(prefs) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return snapshot;
-  const scenes = {};
-  for (let i = 0; i < SNAPSHOT_DAYS; i++) {
-    const day = shift(today, i);
-    const screen = loadingScreenFor(config, day, { decor });
-    const festival = screen ? screen.season : decor && activeSeason(config?.seasonal_theme, day);
-    scenes[day] = sceneryForDay(prefs, day, festival || null);
-  }
-  return { ...(snapshot || { v: 1 }), scenes };
 }
 
 /** Saves (or, when the owner's loading screen is off, removes) the device copy. Never throws. */

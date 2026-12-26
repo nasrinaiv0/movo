@@ -62,7 +62,44 @@ test('reject pending, unrelated and misleading documents before showing sign con
     reviews:{independentReview:{status:'reviewed'}}, synthetic:true};
   const read = obj => api.reviewText(Buffer.from(JSON.stringify(obj)));
   assert.equal(read(example), JSON.stringify(example));
+  const ownerReview = {status:'reviewed', reviewer:'nasrinaiv0'};
+  const owner = {...example, schemaVersion:2, reviews:{ownerReview}};
+  assert.equal(read(owner), JSON.stringify(owner));
+  for (const schemaVersion of [1,2,3]) {
+    assert.throws(() => read({...example,schemaVersion,reviews:{...example.reviews,ownerReview}}));
+  }
+  for (const patch of [{reviewer:'other'}, {status:'pending'}]) {
+    assert.throws(() => read({...owner,reviews:{ownerReview:{...ownerReview,...patch}}}));
+  }
+  assert.throws(() => read({...owner,schemaVersion:1}));
+  assert.throws(() => read({...example,schemaVersion:2}));
   for (const patch of [{candidate:null},{bundleId:'other'},{reviews:{}},{text:'\u202e'}]) {
     assert.throws(() => read({...example,...patch}));
   }
+});
+
+test('independent Ed25519 attestation rejects missing trust, modified manifest and wrong reviewer key',()=>{
+  const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'movo-attestation-')));
+  try{
+    const base=path.join(tmp,'docs/store-compliance'),dir=path.join(base,'evidence');
+    fs.mkdirSync(dir,{recursive:true});
+    const manifest=path.join(base,'evidence.json'),sig=path.join(dir,'manifest.sig');
+    const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
+    const pem=publicKey.export({type:'spki',format:'pem'});
+    const bytes=Buffer.from('{"synthetic":true}');
+    fs.writeFileSync(manifest,bytes);
+    fs.writeFileSync(sig,crypto.sign(null,bytes,privateKey).toString('base64'));
+    assert.equal(verifyAttestation(tmp,pem),true);
+    assert.throws(()=>verifyAttestation(tmp,pem,pem.replaceAll('\n','\r\n')),/distinct/);
+    const privatePem = privateKey.export({type:'pkcs8',format:'pem'});
+    assert.throws(()=>verifyAttestation(tmp,privatePem),/public PEM/);
+    assert.throws(()=>verifyAttestation(tmp,pem+privatePem),/public PEM/);
+    assert.throws(()=>verifyAttestation(tmp,''),/trust anchor/);
+    const wrong=crypto.generateKeyPairSync('ed25519').publicKey.export({type:'spki',format:'pem'});
+    assert.throws(()=>verifyAttestation(tmp,wrong),/invalid/);
+    fs.writeFileSync(manifest,'{"synthetic":false}');
+    assert.throws(()=>verifyAttestation(tmp,pem),/invalid/);
+    fs.unlinkSync(sig);fs.symlinkSync(manifest,sig);
+    assert.throws(()=>verifyAttestation(tmp,pem),/path/);
+  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });

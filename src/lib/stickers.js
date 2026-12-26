@@ -1,6 +1,8 @@
+import { stickerView } from './preferenceReplication';
 import { useEffect, useState } from 'react';
 import { WALLPAPERS } from './wallpapers';
-import { originalOnlyAssets, originalArtwork } from './assetRights';
+import { CARD_ART_THEMES, standInArt } from './cardArt';
+import { originalOnlyAssets } from './assetRights';
 import { t as tr } from './i18n';
 
 /*
@@ -186,17 +188,24 @@ export const MOTIFS = [
 ];
 
 export const THEMES = MOTIFS.flatMap(m => PALETTES.map(p => ({ id: `${m.id}-${p.id}`, name: `${p.n} ${m.n}`, genre: p.mono ? 'Manga' : m.genre, motif: m, palette: p, ink: p.ink })));
-/* ---------- wallpaper stickers: raster art served from /public/wallpapers, sorted by category ---------- */
+/* ---------- picture styles: MOVO's own card art everywhere, plus the picture pack from /public/wallpapers where allowed ---------- */
 const counts = {};
-export const WALLPAPER_THEMES = WALLPAPERS.map(([key, genre, ink, title]) => {
+const PACK_THEMES = WALLPAPERS.map(([key, genre, ink, title]) => {
   const live = key.startsWith('l'); const dir = live ? 'live' : 'img';
   counts[genre] = (counts[genre] || 0) + 1;
-  return {
-    id: `wp-${key}`, name: (!originalOnlyAssets() && title) || `${genre} ${String(counts[genre]).padStart(2, '0')}`, genre: live ? 'Live' : genre, ink, wallpaper: true,
-    src: originalOnlyAssets() ? originalArtwork(key, ink) : `/wallpapers/${dir}/${key}.webp`, thumb: originalOnlyAssets() ? originalArtwork(key, ink) : `/wallpapers/${dir}/${key}-t.webp`, video: live && !originalOnlyAssets() ? `/wallpapers/${dir}/${key}.mp4` : undefined,
+  const theme = {
+    id: `wp-${key}`, name: `${genre} ${String(counts[genre]).padStart(2, '0')}`, genre: live ? 'Live' : genre, ink, wallpaper: true,
+    src: `/wallpapers/${dir}/${key}.webp`, thumb: `/wallpapers/${dir}/${key}-t.webp`, video: live ? `/wallpapers/${dir}/${key}.mp4` : undefined,
   };
+  // iPhone: a pack picture chosen on another device keeps its id and shows MOVO's own art of the same category.
+  return originalOnlyAssets() ? { ...standInArt(key, theme.genre), id: theme.id } : { ...theme, name: title || theme.name };
 });
-export const WALLPAPER_GENRES = [...new Set(WALLPAPER_THEMES.map(t => t.genre))].sort((a, b) => (a === 'Live' ? -1 : b === 'Live' ? 1 : 0));
+export const WALLPAPER_THEMES = originalOnlyAssets() ? CARD_ART_THEMES : [...PACK_THEMES, ...CARD_ART_THEMES];
+const FIRST = ['Premium', 'Live'];
+const place = genre => (FIRST.includes(genre) ? FIRST.indexOf(genre) : FIRST.length);
+export const WALLPAPER_GENRES = [...new Set(WALLPAPER_THEMES.map(t => t.genre))].sort((a, b) => place(a) - place(b));
+/** A picture style by its saved id, including pack ids this build shows with a stand-in. */
+export const pictureStyle = id => CARD_ART_THEMES.find(t => t.id === id) || PACK_THEMES.find(t => t.id === id) || null;
 
 export const defaultThemeFor = (id) => THEMES[hash(String(id || 'x')) % THEMES.length];
 
@@ -207,12 +216,16 @@ const MAX_CUSTOM_STICKER_PIXELS = 24_000_000;
 const ALLOWED_CUSTOM_STICKER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 let customList = [];
 let customGeneration = 0;
-try { customList = JSON.parse(localStorage.getItem(CUSTOM_KEY)) || []; } catch { customList = []; }
+let saveArtwork = null;
+let removals = [];
+// The previous unscoped working key is recovery-only. Never display its
+// contents before the authenticated owner is known.
 const listeners = new Set();
-const saveCustom = () => {
+const saveCustom = (removeId) => {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return false;
-    window.localStorage.setItem(CUSTOM_KEY, JSON.stringify(customList));
+    if(saveArtwork)removals=saveArtwork(customList,removeId);
+    else window.localStorage.setItem(CUSTOM_KEY, JSON.stringify(customList));
     listeners.forEach(fn => fn(customList));
     return true;
   } catch { return false; }
@@ -227,7 +240,7 @@ export const removeCustomSticker = (id) => {
   const next = previous.filter(s => s.id !== id);
   if (next.length === previous.length) return true;
   customList = next;
-  if (!saveCustom()) {
+  if (!saveCustom(id)) {
     customList = previous;
     return false;
   }
@@ -236,17 +249,33 @@ export const removeCustomSticker = (id) => {
 
 /* Cross-device sync: read the list, replace it with a validated copy from the cloud, and hear about changes. */
 export const getCustomStickers = () => customList;
+export const removedStickerIds = () => removals;
+export function activateCustomStickers(list,save,removed=[]){
+  ++customGeneration;
+  saveArtwork=save;
+  removals=removed;
+  customList=stickerView(list);
+  listeners.forEach(fn=>fn(customList));
+}
+export function displaySyncedStickers(list,known){
+  const ids=new Set(known);
+  removals=removals.filter(id=>ids.has(id));
+  customList=stickerView(list);
+  listeners.forEach(fn=>fn(customList));
+}
 export const subscribeCustomStickers = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 // Clear only the runtime view if storage is unavailable during an identity change.
 // The persisted copy remains available for recovery and must not leak into the new view.
 export function resetCustomStickerView() {
   ++customGeneration;
+  saveArtwork=null;
+  removals=[];
   customList = [];
   listeners.forEach(fn => fn(customList));
 }
 export function replaceCustomStickers(list) {
   ++customGeneration;
-  const valid = (Array.isArray(list) ? list : []).filter(s => s && typeof s.id === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s.src || '')).slice(0, 40);
+  const valid = stickerView(Array.isArray(list)?list:[]);
   const previous = customList;
   customList = valid;
   if (!saveCustom()) { customList = previous; return false; }
@@ -312,9 +341,9 @@ export function addCustomSticker(file) {
         let lum = 0; let n = 0;
         for (let i = 0; i < px.length; i += 64) { lum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; n += 1; }
         const baseName = String(file.name || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\.[^.]+$/, '').trim();
-        const sticker = { id: `custom-${Date.now()}`, name: baseName.slice(0, 24) || 'My sticker', src: canvas.toDataURL('image/jpeg', 0.92), ink: n && lum / n > 150 ? 'dark' : 'light', custom: true };
+        const sticker = { id: 'custom-'+(globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2)), name: baseName.slice(0, 24) || 'My sticker', src: canvas.toDataURL('image/jpeg', 0.92), ink: n && lum / n > 150 ? 'dark' : 'light', custom: true };
         const previous = customList;
-        customList = [sticker, ...previous].slice(0, 8);
+        customList = [sticker, ...previous];
         if (!saveCustom()) {
           customList = previous;
           throw new Error(tr('The sticker could not be saved on this device. Browser storage may be full or unavailable; remove a large sticker or free storage, then try again.'));
@@ -333,5 +362,5 @@ export function addCustomSticker(file) {
     }
   });
 }
-export const findSticker = (id, list = customList) => (id ? (list.find(s => s.id === id) || THEMES.find(t => t.id === id) || WALLPAPER_THEMES.find(t => t.id === id) || null) : null);
+export const findSticker = (id, list = customList) => (id ? (list.find(s => s.id === id) || THEMES.find(t => t.id === id) || pictureStyle(id)) : null);
 export { rng, hash };

@@ -3,6 +3,7 @@
   "outputDirectory": "build",
   "git": {
     "deploymentEnabled": {
+      "main": true,
       "docs/workflow-memory": false
     }
   },
@@ -32,7 +33,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co https://open.er-api.com https://api.frankfurter.dev; media-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co https://open.er-api.com https://api.frankfurter.dev; media-src 'self' blob: data: https:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https://www.tradingview-widget.com"
         }
       ]
     },
@@ -41,7 +42,7 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {
-      "source": "/wallpapers/(.*)",
+      "source": "/(wallpapers|card-art)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -59,6 +60,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(support|privacy|terms|security|account-deletion)(\\.html)?",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate, no-transform"
         }
       ]
     }
@@ -84,6 +94,10 @@
     {
       "source": "/security",
       "destination": "/security.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support.html"
     },
     {
       "source": "/privacy",

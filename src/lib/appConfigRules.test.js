@@ -64,6 +64,20 @@ test('Christmas bonnet setting is optional, strictly boolean, and preserved', ()
   expect(configValue('seasonal_theme', base).christmasBonnets).toBeUndefined();
 });
 
+test('profile decorations default off and accept only a boolean', () => {
+  const check = profileDecorations => validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, profileDecorations });
+  expect(check(undefined).value).not.toHaveProperty('profileDecorations');
+  for (const flag of [true, false]) expect(check(flag).value.profileDecorations).toBe(flag);
+  for (const flag of [null, 1, 'true', {}, []]) expect(check(flag).ok).toBe(false);
+});
+
+test('the app icon fireworks switch is an optional boolean and older rows stay as they are', () => {
+  expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, iconFireworks: false }).value.iconFireworks).toBe(false);
+  expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, iconFireworks: true }).value.iconFireworks).toBe(true);
+  expect(validateConfig('seasonal_theme', DEFAULTS.seasonal_theme).value).not.toHaveProperty('iconFireworks');
+  expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, iconFireworks: 'no' }).ok).toBe(false);
+});
+
 test('snow is an optional boolean on the holiday theme; absent means off', () => {
   expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, snow: true }).value.snow).toBe(true);
   expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, snow: false }).value.snow).toBe(false);

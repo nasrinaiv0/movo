@@ -2,7 +2,7 @@
 .friends-workspace { min-width:0; color:var(--text); padding-bottom:env(safe-area-inset-bottom,0px); }
 .friends-workspace-header { display:flex; align-items:center; gap:12px; padding:12px 4px 20px; }
 .friends-workspace-header > div { flex:1; min-width:0; }
-.friends-workspace-eyebrow { display:block; color:var(--muted); font-size:.6875rem; font-weight:650; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
+.friends-workspace-eyebrow { display:block; color:color-mix(in srgb,var(--text) 78%,transparent); font-size:.6875rem; font-weight:650; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
 .friends-workspace h1 { font-size:clamp(1.5rem,4vw,2rem); line-height:1.12; letter-spacing:-.045em; margin:0; overflow-wrap:anywhere; }
 .friends-workspace h2 { font-size:1.125rem; line-height:1.3; letter-spacing:-.025em; margin:0; overflow-wrap:anywhere; }
 .friends-workspace h1:focus { outline:none; }
@@ -39,14 +39,10 @@
 .friends-request-card { display:grid; gap:12px; padding:16px; background:var(--field); border-radius:20px; }
 .friends-incoming-requests { display:grid; gap:12px; }
 .friends-request-card summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--muted); }
-.friends-workspace :is(button,input,select,textarea,summary):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.friends-workspace :is(button,input,select,textarea,summary):focus-visible { outline:2px solid var(--text); outline-offset:2px; }
 .friends-workspace :is(input,textarea,select) { font-size:1rem; }
 .friends-workspace-chat .friends-workspace-inbox { display:none; }
 .friends-workspace-thread { min-width:0; }
-.friends-workspace-thread .friend-conversation { gap:10px; }
-.friends-workspace-thread .friend-chat-messages { max-height:none; height:clamp(180px,calc(var(--ios-viewport-height,100dvh) - 420px),720px); min-height:180px; }
-.friends-workspace-thread .friend-chat-heading { position:sticky; top:0; background:var(--bg); z-index:1; }
-.friends-workspace-thread .friend-chat-heading > .friend-chat-back { display:none; }
 @media(prefers-reduced-motion:no-preference) {
  .friends-workspace :is(button,summary) { transition:background-color 150ms ease-out,opacity 150ms ease-out; }
  .friends-workspace button:active:not(:disabled) { opacity:.72; }
@@ -64,9 +60,6 @@
 .friends-workspace-state > svg { padding:18px; border-radius:24px; background:var(--field); color:var(--accent); box-sizing:content-box; }
 .friends-rail-heading { display:flex; align-items:center; justify-content:space-between; padding:4px 0 8px; gap:12px; }
 .friends-rail-heading h2 { font-size:1.5rem; letter-spacing:-.04em; }
-.friends-workspace-thread .friend-chat-heading > .friend-chat-back { display:grid; }
-.friends-workspace-thread .friend-chat-messages { height:clamp(200px,calc(var(--ios-viewport-height,100dvh) - 310px),820px); }
-.friends-workspace-thread .friend-chat-heading { padding:8px 0 16px; }
 @container(min-width:760px) {
  .friends-workspace-layout:has(> .friends-workspace-inbox) { display:grid; grid-template-columns:minmax(260px,320px) minmax(0,1fr); gap:28px; }
  .friends-workspace-chat .friends-workspace-inbox { display:grid; }
@@ -80,15 +73,10 @@
  .friends-workspace :is(.friend-chat-inbox-row,.friends-workspace-action,.friends-icon-button,.friends-own-profile):active:not(:disabled) { transform:translateY(1px); }
 }
 
-.friends-workspace-thread .friend-conversation { display:flex; flex-direction:column; height:calc(var(--ios-viewport-height,100dvh) - 160px); min-height:280px; }
-.friends-workspace-thread .friend-chat-heading,.friends-workspace-thread .friend-chat-composer,.friends-workspace-thread .friend-chat-disclosure { flex:none; }
-.friends-workspace-thread .friend-chat-messages { flex:1; height:auto; min-height:120px; max-height:none; }
-.friends-workspace-thread .friend-chat-picker { max-height:40dvh; min-height:96px; overflow:auto; overscroll-behavior:contain; }
 
 .friends-profile-overview { display:flex; justify-content:space-between; gap:16px; margin:0; padding:14px 16px; background:var(--field); border-radius:16px; color:var(--muted); font-size:.875rem; }
 .friends-profile-overview strong { color:var(--text); font-variant-numeric:tabular-nums; }
 
-.ios-interface .friends-workspace-thread .friend-conversation { height:calc(var(--ios-viewport-height,100dvh) - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 .friends-outgoing { display:grid; gap:12px; padding-block:8px; }
 .friends-outgoing h3 { margin:0; font-size:1rem; }
 .friends-outgoing li > div { flex:1; min-width:0; display:grid; gap:4px; }
@@ -100,3 +88,82 @@
 .friend-report-guidance { display:flex; align-items:center; gap:12px; font-size:.8125rem; }
 .friend-report-guidance p { flex:1; }
 .friend-message-report { display:block; min-height:44px; padding:8px; margin-top:8px; border:1px solid var(--line); border-radius:12px; color:var(--text); background:var(--surface,var(--card)); font:inherit; font-size:.8125rem; }
+
+/* The log owns the scroll position. Keep the header and message controls
+   in the visible viewport even when a software keyboard reduces its height. */
+.movo-app .screen[data-view="FriendConversation"]:has(.friend-conversation) {
+  padding-block: env(safe-area-inset-top,0px) 0 !important;
+  overflow: hidden;
+}
+.friends-workspace-chat:has(.friend-conversation) {
+  height:var(--thread-height,var(--ios-viewport-height,100dvh));
+  box-sizing:border-box;
+  padding-block:4px max(6px,env(safe-area-inset-bottom,0px));
+}
+.friends-workspace-chat .friends-workspace-layout:has(.friend-conversation),
+.friends-workspace-thread { height:100%; min-height:0; grid-template-rows:minmax(0,1fr); }
+.friends-workspace-chat .friends-workspace-inbox { min-height:0; overflow-y:auto; align-content:start; }
+.friends-workspace-thread .friend-conversation {
+  height:100%; min-height:0; display:flex; flex-direction:column; gap:6px;
+  overflow-y:auto; overscroll-behavior:contain;
+}
+.friends-workspace-thread .friend-chat-messages {
+  flex:1 1 0; min-height:48px; max-height:none; padding:4px 0; gap:8px;
+  overflow-anchor:none; scrollbar-width:thin;
+}
+.friends-workspace-thread .friend-chat-messages > * { flex:none; }
+.friends-workspace-thread .friend-chat-heading,
+.friends-workspace-thread .friend-chat-composer {
+  flex:none; padding:3px; border:0; border-radius:24px; gap:2px;
+  background:var(--card-solid);
+}
+.friends-workspace-thread .friend-chat-heading { position:relative; z-index:2; }
+.friends-workspace-thread .friend-chat-profile { gap:8px; min-height:44px; }
+.friends-workspace-thread .friend-chat-profile > span { gap:2px; }
+.friends-workspace-thread .friend-chat-profile > svg { display:none; }
+.friends-workspace-thread .friend-chat-profile .friend-chat-avatar { display:grid; width:34px; height:34px; flex-basis:34px; }
+.friends-workspace-thread .friend-chat-profile strong {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; overflow-wrap:anywhere;
+}
+.friends-workspace-thread :is(.friend-chat-back,.friend-chat-toggle,.friend-chat-send,.friend-chat-options summary,.friend-chat-disclosure summary) {
+  width:44px; height:44px; min-height:44px; border-radius:50%; flex:none;
+}
+.friends-workspace-thread .friend-chat-disclosure { margin:0; padding:0; flex:none; }
+.friends-workspace-thread .friend-chat-disclosure summary { color:var(--text); }
+.friends-workspace-thread .friend-chat-disclosure p {
+  position:absolute; inset-inline:0; top:100%; z-index:1; margin:5px 0 0;
+  padding:14px; border-radius:16px; background:var(--card-solid); color:var(--text);
+  max-height:min(35dvh,calc(var(--thread-height,100dvh) - 130px)); overflow:auto;
+  box-shadow:0 6px 24px #0002; text-align:start; font-size:.875rem;
+}
+.friend-chat-disclosure p strong { display:block; margin-bottom:4px; }
+.friends-workspace-thread .friend-chat-day {
+  margin:3px auto; padding:4px 10px; border-radius:14px; color:var(--text); background:var(--card-solid);
+}
+.friends-workspace-thread .friend-chat-bubble {
+  box-sizing:border-box; padding:8px 12px 6px; max-width:min(86%,34rem);
+  color:var(--text); background:var(--card-solid);
+}
+.friends-workspace-thread .friend-chat-bubble.mine { background:color-mix(in srgb,var(--text) 12%,var(--card-solid)); }
+.friends-workspace-thread .friend-chat-bubble time { margin-top:2px; font-size:.6875rem; opacity:.8; }
+.friends-workspace-thread .friend-chat-bubble.has-transaction { max-width:min(94%,22rem); padding:11px 14px 7px; }
+.friend-chat-bubble .friend-shared-transaction {
+  border:0; padding:0; background:transparent; min-width:0; gap:3px;
+  grid-template-columns:minmax(0,1fr) auto; align-items:baseline;
+}
+.friend-chat-bubble .friend-shared-transaction > * { grid-column:1 / -1; }
+.friend-chat-bubble .friend-shared-transaction strong { grid-column:1; }
+.friend-chat-bubble .friend-shared-transaction strong + small { grid-column:2; text-align:end; }
+.friend-chat-bubble .friend-shared-transaction small { color:inherit; opacity:.82; }
+.friend-chat-bubble .friend-shared-kind { font-size:.6875rem; font-weight:650; }
+.friends-workspace-thread .friend-chat-picker {
+  max-height:50%; min-height:64px; overflow:auto; overscroll-behavior:contain;
+}
+.friends-workspace-thread .friend-chat-composer input { min-width:0; font-size:max(16px,1rem); }
+.friends-workspace-thread .friend-chat-composer:focus-within { background:color-mix(in srgb,var(--text) 7%,var(--card-solid)); }
+.friends-workspace-thread .friend-chat-send:disabled { background:transparent; color:var(--muted); opacity:1; }
+@container (max-width:330px) {
+  .friends-workspace-thread .friend-chat-profile .friend-chat-avatar,
+  .friends-workspace-thread .friend-chat-profile small { display:none; }
+  .friend-chat-bubble .friend-shared-transaction :is(strong,strong + small) { grid-column:1 / -1; text-align:start; }
+}

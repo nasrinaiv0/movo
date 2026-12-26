@@ -6,10 +6,17 @@
   --workspace-row-pad: 7px;
   --workspace-width: 1360px;
   --reading-width: 800px;
+  /* A landscape camera cutout or navigation bar can sit on either side. The rail grows on its side, the page on the other. */
+  --safe-start: env(safe-area-inset-left, 0px);
+  --safe-end: env(safe-area-inset-right, 0px);
+}
+[dir="rtl"] .movo-app:is(.layout-tablet, .layout-desktop) {
+  --safe-start: env(safe-area-inset-right, 0px);
+  --safe-end: env(safe-area-inset-left, 0px);
 }
 .movo-app.layout-tablet {
   /* Include the rail and button padding around the scaled navigation labels. */
-  --side-w: calc(24px + 68px * var(--font-scale, 1));
+  --side-w: calc(24px + 68px * var(--font-scale, 1) + var(--safe-start));
   --dialog-inline-gutter: clamp(18px, 3vw, 30px);
   --dialog-block-gutter: 20px;
   --dialog-padding: 22px;
@@ -21,7 +28,7 @@
   --dialog-search-width: 600px;
 }
 .movo-app.layout-desktop {
-  --side-w: clamp(184px, 14.5vw, 218px);
+  --side-w: calc(clamp(184px, 14.5vw, 218px) + var(--safe-start));
   --dialog-inline-gutter: clamp(28px, 3.2vw, 48px);
   --dialog-block-gutter: 32px;
   --dialog-padding: 28px;
@@ -40,6 +47,21 @@
   max-width: var(--workspace-width);
   min-width: 0;
   padding: var(--workspace-top, max(16px, env(safe-area-inset-top))) var(--workspace-gutter) max(32px, env(safe-area-inset-bottom));
+  padding-inline-end: max(var(--workspace-gutter), var(--safe-end));
+}
+/* The wide chat composer is centred on the page between the rail and a cutout on the far side. */
+.movo-app:is(.layout-tablet, .layout-desktop) .movo-ai-chat .movo-ai-composer {
+  left: calc(var(--side-w) + (100vw - var(--side-w) - var(--safe-end)) / 2);
+  width: min(760px, calc(100vw - var(--side-w) - var(--safe-end) - 64px));
+}
+[dir="rtl"] .movo-app:is(.layout-tablet, .layout-desktop) .movo-ai-chat .movo-ai-composer {
+  left: calc(var(--safe-end) + (100vw - var(--side-w) - var(--safe-end)) / 2);
+}
+/* The picture Home header still reaches the screen edge beside a cutout; its content does not. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .layout-right-rail)
+  .screen > :is(.home-hero-block, .screen-header.home-header.home-hero) {
+  margin-inline-end: calc(-1 * max(var(--workspace-gutter), var(--safe-end))) !important;
+  padding-inline-end: max(var(--workspace-gutter), var(--safe-end)) !important;
 }
 .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) .screen:is(
   [data-view="EditProfile"], [data-view="NotificationDetail"], [data-view="NotificationSettings"],
@@ -53,8 +75,9 @@
   overscroll-behavior-y: contain;
   gap: 3px;
   padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
+  padding-inline-start: calc(8px + var(--safe-start));
 }
-.movo-app.layout-desktop .side-nav { padding-inline: 12px; }
+.movo-app.layout-desktop .side-nav { padding-inline: calc(12px + var(--safe-start)) 12px; }
 .movo-app:is(.layout-tablet, .layout-desktop) .side-brand { min-height: 44px; margin-block-end: 8px; }
 .movo-app.layout-tablet .side-item { min-height: 51px; gap: 2px; padding-block: 4px; border-radius: 13px; }
 .movo-app.layout-desktop .side-item { min-height: 44px; gap: 9px; padding-block: 6px; border-radius: 12px; }
@@ -64,7 +87,7 @@
 .movo-app:is(.layout-tablet, .layout-desktop) .side-item:focus-visible { outline-offset: -3px; }
 
 /* Dashboard, market and settings panes share gaps and readable minimum column widths. */
-.movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) .screen:is(
+.movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) .screen:is(
   [data-view="Home"], [data-view="Wallet"], [data-view="ExchangeRates"], [data-view="StocksMarket"]
 ) {
   display: grid;
@@ -152,10 +175,10 @@
 }
 
 @media (min-width: 950px) {
-  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) [data-view="ExchangeRates"] > :is(.fx-converter, .fx-market-section),
-  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) [data-view="StocksMarket"] > .stock-section { grid-column: auto; }
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) [data-view="ExchangeRates"] > :is(.fx-converter, .fx-market-section),
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) [data-view="StocksMarket"] > .stock-section { grid-column: auto; }
   .movo-app:is(.layout-tablet, .layout-desktop) [data-view="ExchangeRates"] > .fx-market-section { margin-block-start: 0; }
-  .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-transaction-summary:has(.billing-cycle-summary) {
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.narrow-page) .adaptive-transaction-summary:has(.billing-cycle-summary) {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
     align-items: stretch;
@@ -314,7 +337,7 @@
 }
 
 @media (min-width: 1000px) {
-  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) :is(
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) :is(
     .adaptive-wallet-cards, .adaptive-subscription-calendar, .adaptive-crypto-market
   ) {
     display: grid;
@@ -326,13 +349,13 @@
     .adaptive-wallet-cards, .adaptive-subscription-calendar, .adaptive-crypto-market
   ) > * { min-width: 0; }
   .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-subscription-calendar .sub-list-head { margin-block-start: 0; }
-  .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-crypto-market { grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); }
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.narrow-page) .adaptive-crypto-market { grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); }
   .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-crypto-market .crypto-watchlist-items { grid-template-columns: 1fr; }
 }
 
 /* Align the amount, optional balance and category across full-width ledger rows. */
 @media (min-width: 1100px) {
-  .movo-app.layout-desktop [data-view="Transactions"] .tx-side {
+  .movo-app.layout-desktop:is(.is-wide, :not(.has-columns)) [data-view="Transactions"] .tx-side {
     display: grid;
     grid-template-columns: minmax(7rem, 1fr) minmax(7.5rem, 1.15fr) minmax(6.5rem, 1fr);
     align-items: center;

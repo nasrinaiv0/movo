@@ -10,11 +10,13 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ios_toolchain import VERSION as SDK_VERSION
 from native_evidence import EvidenceError, fresh_capture_destination, require_png
 
 
@@ -82,8 +84,6 @@ def choose_iphone(simulator_json, family="iphone"):
         data = json.loads(simulator_json)
         phones = []
         for runtime, devices in data["devices"].items():
-            # Prefer the newest installed iOS runtime. The runner may ship older
-            # runtimes that don't match the selected Xcode version.
             match = re.search(r"(?:^|[.])iOS[- ](\d+)[._-](\d+)", runtime)
             version = tuple(map(int, match.groups())) if match else (-1, -1)
             for device in devices:
@@ -105,8 +105,11 @@ def choose_iphone(simulator_json, family="iphone"):
     return sorted(
         phones,
         key=lambda device: (
+            # Use the matching runtime ahead of any newer previews installed on the host.
+            device["_version"] != tuple(map(int, SDK_VERSION.split("."))),
             -device["_version"][0],
             -device["_version"][1],
+            device.get("name") != "iPhone 17 Pro Max",
             device.get("state") != "Booted",
             device.get("name", ""),
         ),
@@ -127,10 +130,15 @@ def settle_after_boot(booted_at, *, clock=time.monotonic, sleeper=time.sleep,
     return remaining
 
 
-def shutdown_device(device_id, *, runner=run_command):
+# One hosted shutdown can take minutes, both after the tests (ab230f21) and while recovering a simulator that has
+# already stopped answering (d5b2e35e: MOVO was never launched). It is still required, and a timeout still fails.
+SHUTDOWN_SECONDS = 300
+
+
+def shutdown_device(device_id, *, runner=run_command, timeout=SHUTDOWN_SECONDS):
     """XCTest can shut down the target before cleanup. Confirm the exact UDID in that case."""
     try:
-        runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+        runner(["xcrun", "simctl", "shutdown", device_id], timeout=timeout)
     except SmokeFailure as error:
         if error.returncode != 149 or "Unable to shutdown device in current state: Shutdown" not in str(error):
             raise
@@ -152,9 +160,31 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
 
 
+def report_test_failures(log):
+    """The printed tail can start after the failure, so repeat every assertion where the checks API can read it."""
+    with log.open(errors="replace") as output:
+        failures = [line.strip()[:400] for line in output if ": error: -[" in line]
+    if failures:
+        text = "%0A".join(line.replace("%", "%25") for line in dict.fromkeys(failures[:20]))
+        print("::error title=Failed XCTest assertions::" + text, flush=True)
+
+
+def export_attachments(result, screenshots, *, runner=run_command):
+    """Copy the pictures out of a finished result. A loaded Mac can need longer than the first limit (run 51067478193)."""
+    export = ["xcrun", "xcresulttool", "export", "attachments", "--path", str(result), "--output-path", str(screenshots)]
+    try:
+        runner(export, timeout=90)
+    except SmokeFailure as error:
+        if not error.timed_out:
+            raise
+        print("::warning::Exporting the XCTest pictures timed out. Trying once more with a longer limit.", flush=True)
+        shutil.rmtree(screenshots, ignore_errors=True)
+        runner(export, timeout=240)
+
+
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
                                    require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
-    """Retry one killed XCTest runner only during startup, before any suite or case starts."""
+    """Retry one killed or stalled XCTest runner only during startup, before any suite or case starts."""
     for attempt in (1, 2):
         attempt_dir = evidence / f"attempt-{attempt}"
         attempt_dir.mkdir(parents=True)
@@ -177,14 +207,14 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
             print("".join(deque(output, maxlen=120)), flush=True)
         screenshots = attempt_dir / "native-attachments"
         if result.is_dir():
-            export = ["xcrun", "xcresulttool", "export", "attachments", "--path", str(result),
-                      "--output-path", str(screenshots)]
             try:
-                runner(export, timeout=90)
+                export_attachments(result, screenshots, runner=runner)
             except SmokeFailure as error:
                 if status == 0:
                     raise
                 print(f"::warning::Could not export failed XCTest attachments: {error}", flush=True)
+        if status:
+            report_test_failures(log)
         if status == 0:
             for screenshot in screenshots.rglob("*.png"):
                 try:
@@ -200,8 +230,10 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
             and status == 65
             and re.search(
                 r"^[ \t]*MOVOVisualAcceptance-Runner \(\d+\) encountered an error "
-                r".*Early unexpected exit, operation never finished bootstrapping"
-                r".*Test crashed with signal kill (?:before establishing connection|while preparing to run tests)\.\)\)\s*$",
+                r"(?:.*Early unexpected exit, operation never finished bootstrapping"
+                r".*Test crashed with signal kill (?:before establishing connection|while preparing to run tests)\.\)\)"
+                r"|\(The test runner crashed while preparing to run tests: MOVOVisualAcceptance-Runner "
+                r"at -\[XCTWaiter\(StallHandling\) handleStalledWait:\]\))\s*$",
                 output, re.MULTILINE,
             )
             and not re.search(
@@ -218,7 +250,7 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
                 (attempt_dir / "bootstrap-summary.txt").write_text(summary[:16384])
             except SmokeFailure as error:
                 print(f"::warning::Could not read the failed XCTest summary: {error}", flush=True)
-        print("::warning::XCTest runner was killed during startup. Restarting the selected simulator for one retry.",
+        print("::warning::XCTest runner failed during startup. Restarting the selected simulator for one retry.",
               flush=True)
         recover_stalled_simulator(device_id, runner=runner)
         sleeper(POST_BOOT_SETTLE_SECONDS)
@@ -478,6 +510,84 @@ def smoke(app, screenshot, family="iphone"):
     print("Native iOS app installed, launched, received a deep link, and captured a screenshot.")
 
 
+def report_duo_poses(device_id, *, duo=True, runner=run_command):
+    """Publish the geometry a Debug build recorded. Only an iPhone Duo may be given bar placements."""
+    try:
+        container = runner(["xcrun", "simctl", "get_app_container", device_id, BUNDLE_ID, "data"], timeout=30).strip()
+        lines = (Path(container) / "Documents" / "movo-pose.log").read_text(encoding="utf-8").splitlines()
+    except (SmokeFailure, OSError, UnicodeError) as error:
+        print(f"::warning title=iPhone Duo geometry::Not recorded: {type(error).__name__}", flush=True)
+        return
+    placed = [line for line in lines if " | bars " in line and " | bars none" not in line]
+    # One annotation stays readable through the checks API when the log and artifacts are not.
+    unique = [line.replace("%", "%25") for line in dict.fromkeys(lines) if line][:60]
+    print("::notice title=iPhone Duo geometry::" + "%0A".join(unique), flush=True)
+    if placed and not duo:
+        raise SmokeFailure("A device other than iPhone Duo was given the iPhone Duo layout")
+    if placed and not side_controls_fit(placed[-1]):
+        raise SmokeFailure("MOVO's side controls left the region UIKit gives them")
+
+
+def side_controls_fit(line):
+    """Whether the last recorded side controls lie inside UIKit's own bar region (XCTest cannot see that guide)."""
+    def rectangles(name):
+        found = re.search(rf" \| {name} \[([^\]]*)\]", line)
+        return [tuple(map(int, re.fullmatch(r"(-?\d+),(-?\d+),(\d+)x(\d+)", part).groups()))
+                for part in found.group(1).split()] if found else []
+
+    side = re.search(r" \| bars (left|right) ", line)
+    controls, guides = rectangles("side"), rectangles("guides")
+    if not side or not controls or len(guides) != 2:
+        return True
+    x, y, width, height = guides[0 if side.group(1) == "left" else 1]
+    return all(left >= x - 1 and top >= y - 1 and left + w <= x + width + 1 and top + h <= y + height + 1
+               for left, top, w, h in controls)
+
+
+def report_layout_conflicts(device_id, *, runner=run_command):
+    """Name the layout rules UIKit gave up on. Assertions decide the run; this says why a control moved."""
+    try:
+        log = runner(["xcrun", "simctl", "spawn", device_id, "log", "show", "--last", "30m", "--style", "compact",
+                      "--predicate", 'eventMessage CONTAINS "Unable to simultaneously satisfy constraints"'], timeout=60)
+    except (SmokeFailure, OSError) as error:
+        print(f"::warning title=iPhone Duo layout::Not checked: {type(error).__name__}", flush=True)
+        return
+    broken = re.findall(r"breaking constraint\s*\n\s*(<[^\n]*)", log)
+    # Addresses differ every time and a label's text does not belong in the log.
+    rules = dict.fromkeys(re.sub(r"0x[0-9a-f]+|'[^']*'|\"[^\"]*\"", "", rule)[:220] for rule in broken)
+    kind = "warning" if rules else "notice"
+    detail = "%0A".join(rule.replace("%", "%25") for rule in list(rules)[:12]) or "no conflicting layout rules"
+    print(f"::{kind} title=iPhone Duo layout::{detail}", flush=True)
+
+
+def report_web_loading(device_id, *, runner=run_command):
+    """How far each page got, as a Debug build noted it (MovoWebView.recordPages): one line for each launch.
+
+    A page that stays white leaves no other trace of why (runs 51580763105 and 51357830144). The simulator's system log
+    was tried first and came back empty in all 11 runs that asked for it.
+    """
+    try:
+        container = runner(["xcrun", "simctl", "get_app_container", device_id, BUNDLE_ID, "data"], timeout=30).strip()
+        record = (Path(container) / "Documents" / "movo-pages.log").read_text(encoding="utf-8")
+    except (SmokeFailure, OSError, UnicodeError) as error:
+        print(f"::warning title=MOVO page loading::Not recorded: {type(error).__name__}", flush=True)
+        return
+    launches = [" | ".join(part.split("\n")).replace("%", "%25")[:600]
+                for part in re.split(r"^launch ", record, flags=re.MULTILINE) if part.strip()]
+    launches = [launch.strip(" |") for launch in launches][-40:]
+    print(f"::{'notice' if launches else 'warning'} title=MOVO page loading::"
+          + ("%0A".join(launches) or "nothing recorded"), flush=True)
+
+
+def report_duo_tools(device_id, *, runner=run_command):
+    """Xcode 27.2 documents no way to open the simulated phone. Record what its tools offer."""
+    for command in (["xcrun", "simctl", "help"], ["xcrun", "simctl", "io", device_id, "enumerate"]):
+        try:
+            runner(command, timeout=30)
+        except (SmokeFailure, OSError) as error:
+            print(f"::warning::Could not list Duo simulator tools: {type(error).__name__}", flush=True)
+
+
 def main():
     if sys.argv[1:2] == ["shutdown"]:
         parser = argparse.ArgumentParser()
@@ -486,7 +596,7 @@ def main():
         if not re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", args.device):
             parser.error("An explicit simulator UDID is required")
         try:
-            shutdown_device(args.device)
+            shutdown_device(args.device, timeout=SHUTDOWN_SECONDS)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1
@@ -500,7 +610,14 @@ def main():
         parser.add_argument("--evidence", type=Path, required=True)
         args = parser.parse_args(sys.argv[2:])
         try:
-            run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence, require_duo=args.require_duo)
+            try:
+                run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence, require_duo=args.require_duo)
+            finally:
+                report_web_loading(args.device)
+                report_duo_poses(args.device, duo=args.require_duo)
+                if args.require_duo:
+                    report_layout_conflicts(args.device)
+                    report_duo_tools(args.device)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1

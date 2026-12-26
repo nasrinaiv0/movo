@@ -1,0 +1,198 @@
+/* =====================================================================
+   Surfaces and depth (owner, 2026-12-22: "improve the overall sheet, boxes, shading, shadows").
+
+   One light above the screen. It decides everything here:
+   - A raised box is slightly brighter at its top edge and casts a soft, layered shadow straight down.
+   - A pressed-in field is darker than the surface around it, with a little shade under its top edge.
+   - Four levels only: tile, card, hero (the accent card) and float (sheets). Nothing has a border, ring or rim.
+   - Settings → Appearance → Depth and shadows scales all of it with one number, --relief; new people start fairly flat.
+   - Dark mode uses the same levels. Lighter surfaces carry the depth, because shadows barely show on black.
+
+   Cards are close to solid, so the scenery no longer turns the same box grey in one place and white in another. The
+   Liquid Glass slider still sets how much shows through. Change a level here, never in a single screen.
+   ===================================================================== */
+.movo-app.movo-app {
+  /* Settings → Appearance → Depth and shadows (App.js, lib/depth.js): 0 is flat, 1 the strongest. Every shadow, highlight
+     and pressed-in shade below is multiplied by it; fills stay, so boxes and fields are still told apart when flat. */
+  --relief: .3;
+  --ink: 17, 24, 39;
+  --lit-top: 255, 255, 255;
+  --lit-low: calc(255 - 6 * var(--relief)), calc(255 - 5 * var(--relief)), calc(255 - 3 * var(--relief));
+  --surface-a: calc(.74 + var(--glass-fill, 1) * .26);
+  --surface-lit: linear-gradient(180deg, rgba(var(--lit-top), calc(var(--surface-a) + .08 * var(--relief))), rgba(var(--lit-low), var(--surface-a)));
+  --raised: #fff;
+  --raised-lit: linear-gradient(180deg, #fff, rgb(calc(255 - 7 * var(--relief)), calc(255 - 6 * var(--relief)), calc(255 - 4 * var(--relief))));
+  --thumb-lit: linear-gradient(180deg, #fff, rgb(calc(255 - 4 * var(--relief)), calc(255 - 4 * var(--relief)), calc(255 - 2 * var(--relief))));
+  --well: rgba(var(--ink), .055);
+  --tonal: rgba(var(--ink), .045);
+
+  --depth-chip: 0 1px 1.5px rgba(var(--ink), calc(.08 * var(--relief))), 0 3px 7px -3px rgba(var(--ink), calc(.16 * var(--relief)));
+  --depth-tile: 0 1px 2px rgba(var(--ink), calc(.05 * var(--relief))), 0 8px 14px -9px rgba(var(--ink), calc(.17 * var(--relief)));
+  --depth-card: 0 1px 2px rgba(var(--ink), calc(.05 * var(--relief))), 0 6px 12px -8px rgba(var(--ink), calc(.10 * var(--relief))), 0 20px 32px -20px rgba(var(--ink), calc(.24 * var(--relief)));
+  --depth-float: 0 2px 6px rgba(var(--ink), calc(.06 * var(--relief))), 0 18px 32px -14px rgba(var(--ink), calc(.18 * var(--relief))), 0 36px 64px -28px rgba(var(--ink), calc(.32 * var(--relief)));
+  --depth-hero: 0 2px 5px -1px rgba(var(--accent-rgb), calc(.22 * var(--relief))), 0 20px 30px -18px rgba(var(--accent-rgb), calc(.62 * var(--relief)));
+  --depth-well: inset 0 3px 4px -3px rgba(var(--ink), calc(.2 * var(--relief)));
+  /* Light falling across an accent surface. The far side moves away from the text on it (App.js sets --accent-shade:
+     black under white text, white under black text), so no accent, custom ones included, loses contrast. */
+  --hero-light: linear-gradient(168deg, rgba(var(--accent-shade, 0, 0, 0), 0) 26%, rgba(var(--accent-shade, 0, 0, 0), calc(.15 * var(--relief))));
+  --button-light: linear-gradient(180deg, rgba(255, 255, 255, calc(.12 * var(--relief))), rgba(255, 255, 255, 0) 26%, rgba(var(--accent-shade, 0, 0, 0), 0) 52%, rgba(var(--accent-shade, 0, 0, 0), calc(.11 * var(--relief))));
+
+  /* The older names point at the same levels, so rules that already use them follow. */
+  --elev-1: var(--depth-tile); --elev-2: var(--depth-card); --elev-3: var(--depth-float);
+  --elev-card: 0 2px 4px -1px rgba(var(--ink), calc(.16 * var(--relief))), 0 16px 24px -15px rgba(var(--ink), calc(.42 * var(--relief)));
+  --shadow: var(--depth-tile); --shadow-sm: var(--depth-chip);
+}
+.movo-app.movo-app.theme-dark {
+  --ink: 0, 0, 0;
+  --lit-top: calc(40 + 5 * var(--relief)), calc(41 + 5 * var(--relief)), calc(46 + 6 * var(--relief));
+  --lit-low: calc(40 - 5 * var(--relief)), calc(41 - 5 * var(--relief)), calc(46 - 5 * var(--relief));
+  --surface-a: calc(.84 + var(--glass-fill, 1) * .16);
+  --raised: #303137;
+  --raised-lit: linear-gradient(180deg, rgb(calc(51 + 6 * var(--relief)), calc(52 + 6 * var(--relief)), calc(59 + 6 * var(--relief))), rgb(calc(51 - 5 * var(--relief)), calc(52 - 5 * var(--relief)), calc(59 - 6 * var(--relief))));
+  --thumb-lit: linear-gradient(180deg, rgb(calc(78 + 7 * var(--relief)), calc(80 + 7 * var(--relief)), calc(87 + 8 * var(--relief))), rgb(calc(78 - 7 * var(--relief)), calc(80 - 7 * var(--relief)), calc(87 - 7 * var(--relief))));
+  --well: rgba(0, 0, 0, .26);
+  --tonal: rgba(255, 255, 255, .07);
+  --depth-chip: 0 1px 2px rgba(0, 0, 0, calc(.34 * var(--relief))), 0 4px 8px -3px rgba(0, 0, 0, calc(.42 * var(--relief)));
+  --depth-tile: 0 1px 2px rgba(0, 0, 0, calc(.3 * var(--relief))), 0 8px 14px -9px rgba(0, 0, 0, calc(.6 * var(--relief)));
+  --depth-card: 0 1px 2px rgba(0, 0, 0, calc(.3 * var(--relief))), 0 20px 30px -18px rgba(0, 0, 0, calc(.72 * var(--relief)));
+  --depth-float: 0 2px 6px rgba(0, 0, 0, calc(.3 * var(--relief))), 0 30px 60px -20px rgba(0, 0, 0, calc(.84 * var(--relief)));
+  --depth-hero: 0 2px 5px -1px rgba(0, 0, 0, calc(.34 * var(--relief))), 0 20px 30px -18px rgba(var(--accent-rgb), calc(.48 * var(--relief)));
+  --depth-well: inset 0 3px 4px -3px rgba(0, 0, 0, calc(.6 * var(--relief)));
+  --elev-card: 0 2px 4px -1px rgba(0, 0, 0, calc(.4 * var(--relief))), 0 16px 24px -15px rgba(0, 0, 0, calc(.8 * var(--relief)));
+}
+@media (prefers-reduced-transparency: reduce) { .movo-app.movo-app.movo-app { --surface-a: 1; } }
+.ios-reduce-transparency .movo-app.movo-app.movo-app { --surface-a: 1; }
+/* The dock and its lens were tuned on their own and keep their shadow. */
+.movo-app .bottom-nav { --elev-3: 0 2px 6px -1px rgba(16, 24, 40, .06), 0 14px 32px -10px rgba(16, 24, 40, .16); }
+.movo-app.theme-dark .bottom-nav { --elev-3: 0 14px 34px -12px rgba(0, 0, 0, .65); }
+
+/* ---------- Cards on a page ---------- */
+/* --glass-sheen exists only while Settings → Glass effect is on; the box then catches a little light as well. */
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.card, .budget-empty, .plan-gate, .legal-intro, .legal-section, .legal-contact, .movo-ai-welcome):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)) {
+  border-color: transparent;
+  background: var(--surface-lit);
+  box-shadow: var(--glass-sheen, 0 0 transparent), var(--depth-card);
+}
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.stat-card, .mini-card, .menu-tile, .menu-hero).card:not(:where(.card *)) { box-shadow: var(--glass-sheen, 0 0 transparent), var(--depth-tile); }
+.movo-app.movo-app.movo-app main .movo-ai-welcome .movo-ai-suggestions button { border-color: transparent; background: var(--tonal); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- The accent card ---------- */
+/* App.css fills these with a plain !important accent, so the light needs the same weight to be painted over it. */
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.balance-card, .total-card, .sub-hero).card { background-image: var(--hero-light) !important; box-shadow: var(--depth-hero); }
+/* Home's balance card is cut by a mask, which also cuts its shadow. The box around it casts the shadow instead, from
+   below the notch, where the outline is a plain rounded rectangle. */
+.movo-app .notched-box { isolation: isolate; }
+.movo-app .notched-box::before { content: ""; position: absolute; z-index: -1; inset: 45% 0 0; border-radius: var(--r-card, 22px); box-shadow: var(--depth-hero); pointer-events: none; }
+.movo-app.movo-app .home-period-filter.in-notch { background: var(--raised-lit); box-shadow: var(--depth-tile); }
+
+/* ---------- Tracks with a raised selection ---------- */
+.movo-app.movo-app.movo-app :is(.flow-ranges, .seg-control, .tx-seg, .mk-seg, .scheduled-tabs, .account-hub-tabs) { border-color: transparent; background-color: var(--well); background-clip: border-box; box-shadow: var(--depth-well); }
+/* A track lying straight on the page is solid, so the scenery does not run through its labels. */
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.seg-control, .crypto-view-switch, .scheduled-tabs):not(:where(.card *)) { background-color: color-mix(in srgb, var(--text) 8%, var(--card-solid)); }
+.movo-app.movo-app.movo-app :is(.flow-ranges button[aria-pressed="true"], .seg-control button:is(.selected, [aria-selected="true"]), .theme-segments button.selected, .scheduled-tabs button.is-active, .account-hub-tabs button.active) { background: var(--thumb-lit); }
+.movo-app.movo-app.movo-app.movo-app main .mk-seg::before { background: var(--thumb-lit); box-shadow: var(--depth-chip); }
+
+/* ---------- Chips, search and folded groups on a page ---------- */
+.movo-app.movo-app :is(main, .list-column) :is(.chip-row > button:not(.selected), .settings-search, .rewards-group, .reward-rule-group-toggle, .rewards-filter-chip:not(.selected, [aria-pressed="true"])):not(:where(.card *)) { border-color: transparent; background: var(--surface-lit); box-shadow: var(--depth-chip); }
+
+/* ---------- The hub inside the spending ring ---------- */
+.movo-app.movo-app.movo-app .donut .donut-hole { background: var(--raised-lit); box-shadow: var(--depth-tile); }
+/* The invitation to track subscriptions is a full-width box like its neighbours. */
+.movo-app main[data-view="Home"] .budget-empty:not(:where(.card *)) { width: 100%; min-height: 64px; padding: 12px 16px; }
+
+/* ---------- Icon tiles and round actions ---------- */
+.movo-app.movo-app .menu-tile-icon {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mt) calc(19% - 6% * var(--relief)), #fff), color-mix(in srgb, var(--mt) calc(19% + 6% * var(--relief)), #fff));
+  box-shadow: 0 6px 10px -7px color-mix(in srgb, var(--mt) calc(62% * var(--relief)), transparent);
+}
+.movo-app.movo-app.theme-dark .menu-tile-icon { background: linear-gradient(180deg, color-mix(in srgb, var(--mt) calc(31% + 7% * var(--relief)), #1f2024), color-mix(in srgb, var(--mt) calc(31% - 7% * var(--relief)), #1f2024)); }
+.movo-app.movo-app .screen .qa-grid .qa-button .qa-icon { background: var(--surface-lit); box-shadow: var(--depth-tile); }
+
+/* Accent glyphs on an accent tint use the readable accent, which is lighter in dark mode. */
+.movo-app.movo-app :is(.home-period-filter.in-notch .home-period-icon, .acct-pick-logo) { color: var(--accent-ink, var(--accent)); background: color-mix(in srgb, var(--accent-ink, var(--accent)) 14%, transparent); }
+
+/* ---------- Buttons ---------- */
+.movo-app.movo-app :is(.primary-button, .confirm-accept):not(:disabled, [aria-disabled="true"], .danger, .danger-button) {
+  background-image: var(--button-light);
+}
+
+/* ---------- Boxes that are also buttons ----------
+   App.css removes every shadow from controls (2026-11-07), because older ones drew a hairline around them. These fall
+   softly downwards, so tiles, keys and selections that happen to be buttons may keep the same depth as plain boxes.
+   Controls that UIKit draws itself (data-native-*) stay without one. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(main, .list-column) :is(button, a, [role="button"]):is(.card, .budget-empty):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .sheet :is(button, [role="button"]):is(.sheet-card, .acct-pick, .tx-receipt) { box-shadow: var(--depth-tile) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(main, .list-column) :is(.chip-row > button:not(.selected, [data-native-filter]), .reward-rule-group-toggle, .rewards-filter-chip:not(.selected)):not(:where(.card *)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.tx-sheet .k, .flow-ranges button[aria-pressed="true"], .seg-control > button:is(.selected, [aria-selected="true"]), .scheduled-tabs button.is-active, .account-hub-tabs button.active) { box-shadow: var(--depth-chip) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.primary-button, .confirm-accept, .tx-sheet .k.eq):not(:disabled, [aria-disabled="true"], [data-native-action], .danger, .danger-button) { box-shadow: 0 1px 2px rgba(var(--accent-rgb), calc(.22 * var(--relief))), 0 10px 14px -10px rgba(var(--accent-rgb), calc(.6 * var(--relief))) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .sheet .tx-clock { box-shadow: var(--depth-well) !important; }
+
+/* ---------- Sheets ----------
+   White at the top edge, settling into a faint cool tint, so white boxes and keys read as raised without an outline. */
+.movo-app.movo-app {
+  --pop-bg: #f4f5f8;
+  --pop-top: rgb(calc(244 + 11 * var(--relief)), calc(245 + 10 * var(--relief)), calc(248 + 7 * var(--relief)));
+  --pop-field: #e9ebf0;
+  --pop-rim: transparent;
+  --pop-shadow: var(--depth-float);
+}
+.movo-app.movo-app.theme-dark { --pop-bg: #1b1c1f; --pop-top: rgb(calc(27 + 9 * var(--relief)), calc(28 + 9 * var(--relief)), calc(31 + 11 * var(--relief))); --pop-field: #2b2c31; --pop-rim: transparent; }
+/* Increase Contrast on the iPhone keeps its own panel colours and outline. */
+.ios-interface.ios-increase-contrast .movo-app.movo-app {
+  --pop-bg: var(--ios-panel-bg, var(--card-solid)); --pop-top: var(--pop-bg); --pop-field: var(--ios-field-bg, var(--field)); --pop-rim: var(--muted);
+}
+/* The gradient lies on the sheet's own colour: the iPhone glass reads background-color for its tint, and a gradient
+   alone reports transparent black there, which painted light sheets dark grey (owner, 2026-12-22). */
+.movo-app .sheet { --sheet-surface: linear-gradient(180deg, var(--pop-top), var(--pop-bg) 150px) var(--pop-bg); }
+.movo-app.movo-app.movo-app.movo-app .sheet.sheet.sheet.sheet { --card: var(--raised); --card-solid: var(--raised); }
+
+/* Raised: information, choices and keys. */
+.movo-app.movo-app.movo-app .sheet :is(.tx-detail-list, .tx-balance-pair, .tx-receipt, .acct-pick, .sheet-card) {
+  border-color: transparent;
+  background: var(--raised-lit);
+  box-shadow: var(--depth-tile);
+}
+/* Round controls sit in the sheet's white top edge, where only a tonal fill can be seen. */
+.movo-app.movo-app.movo-app .sheet :is(.sheet-close, .tx-close-compact, .tx-round) { border-color: transparent; background: var(--pop-field); box-shadow: none; }
+.movo-app.movo-app .tx-receipt-thumb { background: color-mix(in srgb, var(--accent-ink, var(--accent)) 12%, var(--raised)); }
+.movo-app.movo-app.movo-app .tx-sheet .k { background: var(--raised-lit); }
+.movo-app.movo-app.movo-app .tx-sheet .k.op { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) calc(16% - 3% * var(--relief)), var(--raised)), color-mix(in srgb, var(--accent) calc(16% + 4% * var(--relief)), var(--raised))); }
+.movo-app.movo-app.movo-app .tx-sheet .k.clear { background: linear-gradient(180deg, color-mix(in srgb, var(--red) calc(12% - 3% * var(--relief)), var(--raised)), color-mix(in srgb, var(--red) calc(12% + 3% * var(--relief)), var(--raised))); }
+.movo-app.movo-app.movo-app .tx-sheet .k.eq { background: var(--button-light), var(--accent); }
+/* Buttons on a sheet that are neither the main action nor a box. In dark mode the older tint was black on black. */
+.movo-app.movo-app.theme-dark .sheet .manage-button, .movo-app.movo-app.theme-dark .sheet-menu button { background-color: var(--pop-field); }
+.movo-app.movo-app.theme-dark .sheet.bill-payment-sheet .bill-split-add.bill-split-add { color: var(--accent-ink, var(--accent)) !important; background: transparent; }
+/* Pressed in: anything typed or picked from a list. */
+.movo-app.glass-on .sheet-form :is(input, select, textarea):where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])) { background-color: var(--pop-field); box-shadow: var(--depth-well); }
+.movo-app.movo-app.movo-app .sheet :is(.tx-note, .tx-meta > label, .tx-meta > .tx-clock, select) { background-color: var(--pop-field); box-shadow: var(--depth-well); }
+
+/* ---------- Small text that lies on the scenery, with no box behind it ---------- */
+.movo-app.movo-app :is(main, .list-column) :is(.archive-intro, .movo-ai-heading p) { color: color-mix(in srgb, var(--text) 74%, transparent); }
+
+/* ---------- The plans sheet ----------
+   Its table and price tiles are tints of the sheet colour over a moving sky, so they start from white. */
+.movo-app.movo-app.theme-light .sheet.plan-panel { --pop-bg: #fff; }
+
+/* ---------- The first-run agreement ---------- */
+.movo-app.movo-app .setup-agreement-points li { background: var(--surface-lit); box-shadow: var(--depth-tile); }
+
+/* ---------- States ----------
+   The surfaces above outrank the older state rules, so every state is written here as well: selected and focused keep
+   an accent tint, a focused round control gets a deeper fill, and a pressed box darkens slightly. */
+.movo-app.movo-app.movo-app .sheet .sheet-card.selected { background: color-mix(in srgb, var(--accent) 14%, var(--raised)); }
+.movo-app.movo-app.movo-app .sheet :is(.tx-note, .tx-meta > label):focus-within { background-color: color-mix(in srgb, var(--accent) 9%, var(--pop-field)); }
+.movo-app.movo-app.movo-app.movo-app :is(.sheet-form input, .sheet-form textarea, .sheet-form select, .sheet select):where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], .acct-pick *, .tx-note *, .tx-meta *)):focus { background-color: color-mix(in srgb, var(--accent) 9%, var(--pop-field)); }
+.movo-app.movo-app.movo-app .sheet .acct-pick:focus-within { background: color-mix(in srgb, var(--accent) 8%, var(--raised)); }
+.movo-app.movo-app.movo-app .sheet .tx-receipt:focus-within { background: color-mix(in srgb, var(--accent) 16%, var(--raised)); }
+.movo-app.movo-app.movo-app .sheet :is(.sheet-close, .tx-close-compact, .tx-round):focus-visible { background: color-mix(in srgb, var(--text) 16%, var(--pop-field)); }
+.movo-app.movo-app.movo-app .sheet :is(.sheet-close, .tx-close-compact, .tx-round):active { background: color-mix(in srgb, var(--text) 10%, var(--pop-field)); }
+.movo-app.movo-app.movo-app .sheet .sheet-card:active { background: color-mix(in srgb, var(--text) 7%, var(--raised)); }
+.movo-app.movo-app.movo-app.movo-app :is(main, .list-column) :is(button, a):is(.card, .budget-empty):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)):active { background: linear-gradient(rgba(var(--ink), .06), rgba(var(--ink), .06)), var(--surface-lit); }
+
+/* An icon beside its label or on the page uses the accent's readable tone; the plain accent is too dark on near-black. */
+.movo-app.movo-app .screen-header :is(.round-button, .back-button) .movo-icon { color: inherit; }
+.movo-app.movo-app .action-strip button:nth-child(2) .movo-icon { color: var(--accent-ink, var(--accent)); }
+.movo-app.movo-app.movo-app .ram-bubble { box-shadow: var(--depth-tile); }
+
+/* The empty twin that keeps a sheet's title centred takes its room but is never drawn. */
+.movo-app .tx-round.ghost { visibility: hidden; }

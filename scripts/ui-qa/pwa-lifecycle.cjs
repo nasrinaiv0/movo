@@ -18,7 +18,7 @@ const extractRevision = source => source.toString().match(/^const REVISION = "([
 const oldRevision = extractRevision(originalWorker);
 const setup = {
   theme: 'light', onboarded: true, tutorialSeen: true, planWelcomeSeen: true, gettingStartedHidden: true,
-  legalAccepted: '2026-12-07', legalAcceptedRevision: '2026-12-07-r1', language: 'en', cloudSyncEnabled: false,
+  legalAccepted: '2026-12-25', legalAcceptedRevision: '2026-12-25-r1', language: 'en', cloudSyncEnabled: false,
 };
 const christmasConfig = { rows: [
   { key: 'seasonal_theme', value: { mode: 'theme', theme: 'christmas', holidays: ['christmas'], christmasBonnets: true } },
@@ -153,7 +153,10 @@ async function run() {
     await page.goto(base + '/');
     await page.locator('main[data-view="Home"]').waitFor();
     await page.locator('.home-header .aries-mascot').waitFor();
-    assert.equal(await page.locator('.home-header [data-mascot-costume], .home-header .home-glimmer').count(), 0);
+    const header = page.locator('.home-header');
+    assert.equal(await header.locator('.aries-mascot [data-christmas-bonnet]').count(), 1);
+    assert.equal(await header.locator('[data-mascot-costume]').count(), 1);
+    assert.equal(await header.locator('.home-glimmer, .season-decor').count(), 0);
     await page.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('movo.splash.v1') || '{}').days || {}).includes('christmas'));
     await verifyChristmasStartup(browser, await page.evaluate(() => localStorage.getItem('movo.splash.v1')));
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
@@ -289,7 +292,7 @@ async function run() {
     await page.getByRole('button', { name: 'Wallet', exact: true }).click();
     await page.getByText('PWA Test Cash', { exact: true }).first().waitFor();
     await context.close();
-    console.log('PASS customer: both Christmas loading layouts, plain Home header and festive update mascot, centered blurred dialog, offline wallet, guarded refresh, focus restoration, cross-tab draft and sealed pending sync preservation');
+    console.log('PASS customer: both Christmas loading layouts, classic Aries bonnet without extra Home effects, festive update mascot, centered blurred dialog, offline wallet, guarded refresh, focus restoration, cross-tab draft and sealed pending sync preservation');
   } finally {
     await browser?.close();
     fs.writeFileSync(path.join(build, 'index.html'), shell);

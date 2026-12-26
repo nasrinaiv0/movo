@@ -1,0 +1,83 @@
+name: MOVO unsigned Apple companion surfaces
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ios/App/MOVOWidgets/**"
+      - "ios/App/App/MainViewController.swift"
+      - "ios/App/App.xcodeproj/project.pbxproj"
+      - "src/companion/widgets/**"
+      - "src/assets/widget/**"
+      - "scripts/companion/**"
+      - ".github/workflows/companion-apple.yml"
+permissions:
+  contents: read
+concurrency:
+  group: movo-apple-companion-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  widget-extension:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Select the stable Apple toolchain
+        run: python3 scripts/select-ios-toolchain.py
+      - name: Check native projections on the host
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          swiftc -swift-version 5 -warnings-as-errors ios/App/MOVOWidgets/CardPacket.swift \
+            ios/App/MOVOWidgets/CardMix.swift ios/App/MOVOWidgets/CardExample.swift scripts/companion/CardPacketTests.swift -o "$RUNNER_TEMP/packet"
+          "$RUNNER_TEMP/packet" scripts/companion/packet.fixture.json
+      - name: Prepare a fixture-free build of the PR head
+        run: |
+          set -euo pipefail
+          npx --yes npm@11.19.1 ci
+          node --test scripts/companion/*.test.cjs
+          npm run build:app-store
+          npx cap sync ios
+          node scripts/companion/stage-apple.cjs --simulator "$RUNNER_TEMP/surfaces"
+      - name: Compile the host, Watch companion and WidgetKit extension without signing
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$RUNNER_TEMP/surfaces/ios/App/App.xcodeproj" \
+            -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -onlyUsePackageVersionsFromResolvedFile -derivedDataPath "$RUNNER_TEMP/surface-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build -quiet
+          python3 scripts/companion/check_apple_bundle.py "$RUNNER_TEMP/surface-build/Build/Products/Debug-iphonesimulator/App.app"
+      # The same views iOS draws, with made-up amounts, so a layout is seen before it ships.
+      # -application-extension makes the compiler honour the widget code's iOSApplicationExtension checks.
+      - name: Draw the widgets on an iPhone Simulator
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/MOVOPictures.appex"
+          mkdir -p "$RUNNER_TEMP/widget-pictures"
+          cp -R "$RUNNER_TEMP/surface-build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/MOVOWidgets.appex" "$bundle"
+          (cd ios/App/MOVOWidgets && xcrun --sdk iphonesimulator swiftc -swift-version 5 -application-extension -D MOVO_PICTURES \
+            -target "$(uname -m)-apple-ios17.0-simulator" CardPacket.swift CardMix.swift CardStore.swift CardExample.swift \
+            AllowanceAttributes.swift CardIntents.swift Cards.swift Glance.swift Widgets.swift LiveActivity.swift "$GITHUB_WORKSPACE/scripts/companion/WidgetPictures.swift" \
+            -o "$bundle/MOVOPictures")
+          device=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True))["udid"])')
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          draw() { xcrun simctl spawn "$device" "$bundle/MOVOPictures" "$GITHUB_WORKSPACE/scripts/companion/packet.fixture.json" "$RUNNER_TEMP/widget-pictures" "$@" -AppleLanguages "($2)"; }
+          draw light en
+          draw dark en dark
+          draw arabic ar
+          draw german de
+          draw largest en largest
+          test "$(find "$RUNNER_TEMP/widget-pictures" -name '*.png' -size +20k | wc -l | tr -d ' ')" = 50
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-widget-pictures
+          path: ${{ runner.temp }}/widget-pictures
+          if-no-files-found: error
+          retention-days: 7

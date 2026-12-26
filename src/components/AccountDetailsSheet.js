@@ -3,18 +3,20 @@ import Icon from './Icon';
 import CardArt from './CardArt';
 import { Sheet, TransactionRow } from './ui';
 import MoneyFlow from './MoneyFlow';
-import { money, shown } from '../lib/format';
+import { money, shown, getFormatLocale } from '../lib/format';
 import { creditInfo } from '../lib/creditCard';
 import { estimateCashback } from '../lib/cashback';
 import { listScheduledTransactions } from '../lib/scheduledTransactions';
 import { listGoals, listGoalAllocations } from '../lib/obligationsRepository';
 import { t as tr } from '../lib/i18n';
 import { accountActivityRows, linkedBankIdForCard, linkedCardsForBank } from '../lib/bankCardActivity';
+import { usePillGlide } from '../lib/pillGlide';
 
 const TABS = [['overview', 'Account overview'], ['activity', 'Transactions'], ['connected', 'Connected items'], ['more', 'More']];
 
-export default function AccountDetailsSheet({ account, accounts = [], transactions = [], prefs = {}, subscriptions = [], plans = [], cloudMode = false, toBase, show = true, holder, base = 'PHP', qrCodeDisplay = '', canEdit = true, onClose, onEdit, onArchive, onAddTransaction, onOpenTransaction, onOpenAccount, transactionBalances, showBalanceAfterTransaction = true }) {
+export default function AccountDetailsSheet({ account, accounts = [], transactions = [], prefs = {}, subscriptions = [], plans = [], cloudMode = false, toBase, show = true, holder, base = 'PHP', qrCodeDisplay = '', canEdit = true, onClose, onEdit, onArchive, onAddTransaction, onOpenTransaction, onOpenAccount, transactionBalances, showBalanceAfterTransaction = true, column = false }) {
   const [tab, setTab] = useState('overview');
+  const tabRow = usePillGlide(tab);
   const [activityScope, setActivityScope] = useState('all');
   const [activityLimit, setActivityLimit] = useState(50);
   const [qrOpen, setQrOpen] = useState(false);
@@ -22,6 +24,14 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
   const [scheduleReady, setScheduleReady] = useState(false);
   const [goalAllocations, setGoalAllocations] = useState([]);
   const [goalAllocationReady, setGoalAllocationReady] = useState(!cloudMode);
+  // Beside a list, the next account arrives in this same element. Clear the last one's data before anything is drawn.
+  const [shownFor, setShownFor] = useState(account.id);
+  if (shownFor !== account.id) {
+    setShownFor(account.id);
+    setScheduled([]); setScheduleReady(false); setQrOpen(false);
+    setActivityScope('all'); setActivityLimit(50);
+    if (column) setTab('overview');
+  }
   const currency = account.currency || 'PHP';
   const storedQr = prefs.accountQrCodes?.[account.id] || '';
   const qrCode = qrCodeDisplay || (typeof storedQr === 'string' && storedQr.startsWith('data:image/png;base64,') ? storedQr : '');
@@ -52,7 +62,6 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
     return linkedCards.some(card => card.id === activityScope)
       ? accountActivityRows(transactions, [activityScope]) : relatedTransactions;
   }, [account.account_type, account.id, activityScope, linkedCards, relatedTransactions, transactions]);
-  useEffect(() => { setActivityScope('all'); setActivityLimit(50); }, [account.id]);
   const expenses = relatedTransactions.filter(item => item.type === 'expense' || item.transaction_type === 'expense');
   const recentSpend = expenses.filter(item => { const timestamp = Date.parse(item.date || item.occurred_at || ''); const age = Date.now() - timestamp; return Number.isFinite(timestamp) && age >= 0 && age <= 30 * 86400000; }).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
   const info = creditInfo(account);
@@ -94,9 +103,9 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
   const cashbackTotal = [...autoCashback, ...manualCashback].reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
   return <>
-    <Sheet title={tr('Account details')} onClose={onClose} label={tr('Account details')} className="account-hub-sheet">
+    <Sheet title={tr('Account details')} onClose={onClose} label={tr('Account details')} className="account-hub-sheet" column={column}>
       <div className="account-hub-hero">{visual}</div>
-      <div className="account-hub-tabs" role="tablist" aria-label={tr('Account sections')}>
+      <div className="account-hub-tabs" ref={tabRow} role="tablist" aria-label={tr('Account sections')}>
         {TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{tr(label)}</button>)}
       </div>
       {tab === 'overview' && <>
@@ -152,7 +161,7 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
           <h3>{tr('Allocated funds for goals and plans')}</h3>
           {allocatedFundRows.length > 0 ? <>
             <div className="account-hub-metric"><span>{tr('Total allocated from this account')}</span><strong>{shown(show, money(allocatedFundTotal, base))}</strong></div>
-            {allocatedFundRows.map(item => <div className="account-hub-simple-row" key={item.id}><span>{item.label}<small>{tr(item.source === 'plan' ? 'Plan' : 'Savings goal')} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : tr('Allocated')}</small></span><b>{shown(show, money(item.amount, item.currency || currency))}</b></div>)}
+            {allocatedFundRows.map(item => <div className="account-hub-simple-row" key={item.id}><span>{item.label}<small>{tr(item.source === 'plan' ? 'Plan' : 'Savings goal')} · {item.created_at ? new Date(item.created_at).toLocaleDateString(getFormatLocale()) : tr('Allocated')}</small></span><b>{shown(show, money(item.amount, item.currency || currency))}</b></div>)}
           </> : goalAllocationReady ? <p className="empty">{tr('No funds from this account are allocated to goals or plans yet.')}</p> : <p className="form-note">{tr('Loading allocated funds…')}</p>}
         </section>
         <section className="account-hub-section"><h3>{tr('Automatic cashback settings')}</h3>

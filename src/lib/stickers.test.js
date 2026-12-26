@@ -55,6 +55,16 @@ test('an image decoded after the owner view changed cannot enter the new owner a
   }
 });
 
+test('replacing a library keeps newly imported stickers and every earlier image', () => {
+  const full = Array.from({length:40}, (_, id) => ({ id: String(id), src: 'data:image/png;base64,YQ==' }));
+  try {
+    expect(replaceCustomStickers(full)).toBe(true);
+    const expanded = [{ ...full[0], id: 'extra' }, ...full];
+    expect(replaceCustomStickers(expanded)).toBe(true);
+    expect(getCustomStickers()).toEqual(expanded.map(item => ({ ...item, custom: true })));
+  } finally { clearCustomStickers(); }
+});
+
 test('runtime reset hides previous artwork even if a quota error prevents replacing its stored copy', () => {
   const art = { id: 'a', src: 'data:image/jpeg;base64,AA==' };
   replaceCustomStickers([art]);

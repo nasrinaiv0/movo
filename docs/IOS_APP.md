@@ -39,8 +39,9 @@ For a downloadable signed IPA or direct TestFlight delivery, follow the [GitHub 
   button, action buttons, red dots, tabs, active tab and badges from the page; icons are the web icons rendered to PNG
   template images, so both look the same. `MovoNative.setChrome` draws them natively; native taps click the same web
   buttons. **No screen needs to know about the native bars.**
-- Top bar: a soft blur that fades out at its lower edge, a glass back button, the title, and a glass capsule with the
-  header actions. Home keeps its greeting in the page and sends only its action buttons.
+- Top bar: a soft blur that fades out at its lower edge, a back chevron, the title and the header actions. The back
+  chevron is a plain accent glyph. The action icons are accent glyphs with 44pt targets, grouped in one shared Liquid
+  Glass capsule (system blur before iOS 26) instead of a circle per icon (owner, PR #512, 2026-12-21). Home keeps its greeting in the page and sends only its action buttons.
 - Dock: a floating glass capsule with an accent selection capsule that slides with an ease-out (no bounce). The selection is a true capsule (radius = half its height), inset 10pt from the dock on every side so it stays concentric with the dock's 31pt corners. The selection is a neutral glass lens (grey fill, bright rim) under the filled accent glyph; badges have a ring. The centre Quick add Plus is drawn as on the web: a contrast-adjusted 27pt accent glyph on transparent 40pt artwork, with no circular fill or selection capsule. The button retains its full native touch target; the wide NasrinAI rail is unchanged.
 - While any sheet or dialog is open (`aria-modal="true"`) both bars fade out so they never cover it.
 - iOS 26: `UIGlassEffect` (Liquid Glass). iOS 15–18: a system blur material. The window follows MOVO's light/dark
@@ -78,7 +79,7 @@ npm run ios:submission-check # holds public submission until real rights/store/d
 ## Native project settings (`ios/App/App/Info.plist`)
 
 - Camera, microphone, photo library and Face ID permission text.
-- The App target includes `PrivacyInfo.xcprivacy`. Reason `CA92.1` covers the iPhone app's private UserDefaults flag for a pending Watch quick-log request.
+- The App target includes `PrivacyInfo.xcprivacy`. Reason `CA92.1` covers the iPhone app's private UserDefaults flag for a pending Watch quick-log request. It also lists Device ID (app functionality, not tracking) for the one-award-per-device referral check. The App Store privacy label needs the same entry before that build is released; the label, not this file, covers MOVO's other data types.
 - App Store Connect prompts for an export compliance declaration because `ITSAppUsesNonExemptEncryption` is omitted. Classify the encryption in the archived binary, including the bundled XChaCha20-Poly1305 finance vault, before making a declaration.
 - App icon (1024px, opaque) and splash use the MOVO mark.
 - Bundle id `com.nasrinai.movo` (owner-confirmed 2026-11-02; it cannot change after the first upload) and display
@@ -110,8 +111,11 @@ Use [MOVO iOS Production Build](app-store/GITHUB_IPA_RELEASE.md) on reviewed mai
 
 ## CI
 
-`.github/workflows/ios-build.yml` compiles the app for the iOS simulator (unsigned) on `macos-26` with Xcode 26 for
-every PR that touches `ios/`, `src/` or the Capacitor config. It proves the Swift compiles; it does not sign or upload.
+`.github/workflows/ios-build.yml` compiles MOVO on `xcode-27` with stable Xcode 27.2 (27B52). The selector verifies the SDK versions before the project sync. The unsigned PR jobs test iPhone and iPad, check the companion and compile the device products. Minimum deployment remains iOS 15 and watchOS 10.
+After the native iPhone checks, same-repository PRs retain MOVO-iOS-27-unsigned for seven days.
+MOVO-Simulator.zip contains the Simulator app. MOVO-Device-Unsigned.zip is for Release inspection only.
+Check products.json for the compiled SDK and checkout, and verify both ZIPs with SHA256SUMS.
+The existing protected release workflow is required for an installable, signed IPA.
 
 ## Known limits
 
@@ -125,7 +129,7 @@ The current unsigned macOS workflow also compiles the **Release configuration** 
 
 `scripts/check-ios-release-readiness.cjs` fails closed when a bundled-web app is accidentally converted into a remote wrapper; the native bundle ID changes; signing, icon or permission metadata disappears; or native auto-finishing of transactions is enabled. It checks the **actual** App Store icon is an opaque 1024×1024 RGB PNG. Run `node --test scripts/check-ios-release-readiness.test.cjs && node scripts/check-ios-release-readiness.cjs` before every archive.
 
-Codemagic uses locked dependencies, checks for Xcode 26+, and signs only through the owner's `MOVO_ASC` App Store Connect integration. Configure `movo_web` with the public Supabase URL and publishable/anon client key; never place service-role secrets, Apple signing private keys or database passwords in the iOS bundle. An uploaded TestFlight build must be independently inspected in App Store Connect.
+Codemagic uses locked dependencies, checks for stable Xcode 27.2 (27B52) and matching SDKs, and signs only through the owner's `MOVO_ASC` App Store Connect integration. Configure `movo_web` with the public Supabase URL and publishable/anon client key; never place service-role secrets, Apple signing private keys or database passwords in the iOS bundle. An uploaded TestFlight build must be independently inspected in App Store Connect.
 
 **Mandatory owner and tester acceptance gates, not automated by this source repository:**
 

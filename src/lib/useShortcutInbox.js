@@ -8,6 +8,7 @@ import { MovoNative } from './native';
 export default function useShortcutInbox({ enabled, epoch, ready, onRequest }) {
   const owner = useRef(null);
   const current = useRef(null);
+  const seen = useRef(new Set());
   useLayoutEffect(() => {
     if (!enabled) return undefined;
     if (owner.current === null) owner.current = epoch;
@@ -33,6 +34,16 @@ export default function useShortcutInbox({ enabled, epoch, ready, onRequest }) {
         if (request && !stopped && !document.hidden && owner.current === epoch && current.current) {
           reading = false;
           again = false;
+          // New native inboxes issue a fresh UUID per request. Keep a small
+          // process-local replay set, never the request text or a ledger ID.
+          const id = request.requestID;
+          if (id != null) {
+            if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)) return;
+            const key = id.toLowerCase();
+            if (seen.current.has(key)) return;
+            seen.current.add(key);
+            if (seen.current.size > 256) seen.current.delete(seen.current.values().next().value);
+          }
           current.current(request);
           return;
         }

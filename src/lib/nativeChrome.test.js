@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CONFIRM_MS, ICON_TIMEOUT_MS, ORB_PX, SYNC_DEADLINE_MS, iconMarkup, readChrome, startNativeChrome } from './nativeChrome';
+import { TAB_ICON_PX, TAB_PLUS_MARK } from './nativeIcon';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -44,6 +45,13 @@ test('a sub screen has a back button; Home keeps its greeting and sends only its
     <div class="header-actions"><div class="header-action-buttons"><button class="round-button" aria-label="Search"><svg></svg></button></div><button class="period-pill">Nov</button></div></header></main>`));
   expect(s.top.title).toBe('');
   expect(s.top.actions.map(a => a.label)).toEqual(['Search']);
+});
+
+test('native buttons stay behind the launch screen through the last frame of its fade', () => {
+  const doc = page('<div id="movo-splash" class="leaving"></div><main class="screen"><header class="screen-header"></header></main><nav class="bottom-nav"><button class="nav-item">Home</button></nav>');
+  expect(readChrome(doc)).toMatchObject({ overlay:true, top:{hidden:true}, dock:{hidden:true} });
+  doc.getElementById('movo-splash').remove();
+  expect(readChrome(doc)).toMatchObject({ overlay:false, top:{hidden:false}, dock:{hidden:false} });
 });
 
 test('both bars step aside while a sheet or dialog is open', () => {
@@ -93,6 +101,7 @@ test('native chrome mirrors system appearance and disabled states rather than as
 
 describe('native bridge startup and fallback', () => {
   let platform, native, canvas, stop, tap;
+  const paintedIcon = () => ({ data: new Uint8ClampedArray([0, 0, 0, 255]) });
   const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
   beforeEach(() => {
     platform = jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
@@ -104,6 +113,39 @@ describe('native bridge startup and fallback', () => {
     page('<div class="movo-app theme-dark" data-appearance="system"><main class="screen"><header class="screen-header"><h1>Wallet</h1><div class="header-actions"><button class="round-button" aria-label="Save"></button></div></header></main><nav class="bottom-nav"><button class="nav-item" aria-label="Home"></button></nav></div>');
   });
   afterEach(() => { stop?.(); stop = null; document.documentElement.classList.remove('ios-system-appearance'); platform.mockRestore(); native.mockRestore(); canvas.mockRestore(); jest.clearAllMocks(); });
+
+  test.each([false, true])('header icons stay plain with glass enabled and Reduce Transparency %s', async reduced => {
+    document.querySelector('.movo-app').classList.add('glass-on');
+    document.documentElement.classList.toggle('ios-reduce-transparency', reduced);
+    stop = startNativeChrome(); await flush();
+    try {
+      const { top } = MovoNative.setChrome.mock.calls.at(-1)[0];
+      expect(top.glass).toBeFalsy();
+      expect(top.actions).toMatchObject([{ primary: false, label: 'Save' }]);
+      expect(top.fill).toBeUndefined();
+    } finally {
+      document.documentElement.classList.remove('ios-reduce-transparency');
+    }
+  });
+
+  test('Back and all actions use the live readable accent, independent of the dock colour', async () => {
+    jest.useFakeTimers();
+    try {
+      const app = document.querySelector('.movo-app');
+      app.style.cssText = '--accent-ink:#a8c5f2; --nav-tier:#d1a55e; --bg: #f3f3f7';
+      app.querySelector('header').insertAdjacentHTML('afterbegin', '<button class="back-button">Back</button>');
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0]).toMatchObject({
+        accent: '#d1a55e', top: { back: true, ink: '#a8c5f2', page: '#f3f3f7' },
+      });
+      app.style.setProperty('--accent-ink', '#f5cee1');
+      app.style.setProperty('--bg', '#0f0f0f');
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ ink: '#f5cee1', page: '#0f0f0f' });
+    } finally {
+      stop?.(); stop = null; jest.useRealTimers();
+    }
+  });
 
   test('web navigation stays available until native bars actually succeed, and System remains unspecified', async () => {
     let resolve;
@@ -226,7 +268,7 @@ describe('native bridge startup and fallback', () => {
     jest.useFakeTimers();
     const RealImage = global.Image;
     global.Image = class { set src(_) { setTimeout(() => this.onload?.(), 100); } };
-    canvas.mockReturnValue({ drawImage: jest.fn() });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: paintedIcon });
     const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
     try {
       stop = startNativeChrome(); await flush();
@@ -279,11 +321,86 @@ describe('native bridge startup and fallback', () => {
       expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.title).toBe('Appearance');
       jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
       expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
-      expect(MovoNative.setChrome).toHaveBeenCalledWith({ top: { hidden: true }, dock: { hidden: true } });
+      expect(MovoNative.setChrome).toHaveBeenCalledWith({ top: { hidden: true, edge: 'none' }, dock: { hidden: true } });
       acknowledge({}); await flush();
       expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
     } finally {
       stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
+  test('the tabs still open while iOS has not answered an update for longer than the deadline', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      MovoNative.setChrome.mockImplementation(() => new Promise(() => {})); // nothing reaches UIKit: the old bars stay up
+      document.querySelector('main.screen').innerHTML = '<header class="screen-header"><h1>Menu</h1><div class="header-actions"><button class="round-button" aria-label="Settings"></button></div></header>';
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      const opened = jest.fn(); document.querySelector('.nav-item').onclick = opened;
+      const acted = jest.fn(); document.querySelector('.round-button').onclick = acted;
+      tap({ kind: 'tab', index: 0, label: 'A tab that is no longer there' });
+      tap({ kind: 'tab', index: 0 });
+      tap({ kind: 'action', index: 0, label: 'Settings' });
+      expect(opened).not.toHaveBeenCalled();
+      expect(acted).not.toHaveBeenCalled();
+      tap({ kind: 'tab', index: 0, label: document.querySelector('.nav-item').getAttribute('aria-label') });
+      expect(opened).toHaveBeenCalledTimes(1);
+      const again = () => tap({ kind: 'tab', index: 0, label: document.querySelector('.nav-item').getAttribute('aria-label') });
+      // UIKit's bar can still be drawn over a sheet, the lock screen or the setup gate. Nothing may open behind them.
+      const sheet = document.body.appendChild(document.createElement('section'));
+      for (const [name, modal] of [['sheet', 'true'], ['lock-screen', 'true'], ['log-prompt', null]]) {
+        sheet.className = name;
+        if (modal) sheet.setAttribute('aria-modal', modal); else sheet.removeAttribute('aria-modal');
+        again();
+      }
+      sheet.remove();
+      document.querySelector('nav.bottom-nav').classList.add('is-locked'); again();
+      document.querySelector('nav.bottom-nav').classList.remove('is-locked');
+      document.querySelector('.nav-item').disabled = true; again();
+      expect(opened).toHaveBeenCalledTimes(1);
+    } finally { stop?.(); stop = null; jest.useRealTimers(); }
+  });
+
+  test('first launch does not render the icon-only dock behind the guide', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<section class="movo-film" aria-modal="true"></section>');
+    document.querySelector('.nav-item').innerHTML = '<svg><path d="M1 1h3v2z"/></svg>';
+    stop = startNativeChrome(); await flush();
+    expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(true);
+  });
+
+  test.each(['decode', 'transparent', 'encode'])('a failed dock icon (%s) keeps web navigation visible and retries the same artwork', async failure => {
+    jest.useFakeTimers();
+    const RealImage = global.Image;
+    let made = 0;
+    global.Image = class {
+      set src(_) {
+        made += 1;
+        const fail = made === 1 && failure === 'decode';
+        Promise.resolve().then(() => fail ? this.onerror() : this.onload());
+      }
+    };
+    const pixels = jest.fn(paintedIcon);
+    if (failure === 'transparent') pixels.mockReturnValueOnce({ data: new Uint8ClampedArray([255, 255, 255, 0]) });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: pixels });
+    const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
+    if (failure === 'encode') png.mockReturnValueOnce('data:,');
+    try {
+      document.querySelector('.nav-item').innerHTML = `<svg data-case="${failure}"><path d="M2 2h14v14z"/></svg>`;
+      stop = startNativeChrome(); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(true);
+      jest.advanceTimersByTime(CONFIRM_MS + 60); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock).toMatchObject({ hidden: false, tabs: [{ icon: 'QUJD' }] });
+      document.querySelector('main.screen h1').textContent = 'Settings'; await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(made).toBe(2); // reuse the successful PNG
+    } finally {
+      stop?.(); stop = null;
+      global.Image = RealImage; png.mockRestore();
       jest.useRealTimers();
     }
   });
@@ -294,7 +411,7 @@ describe('native bridge startup and fallback', () => {
     let made = 0;
     // The first decode stalls; later ones load normally.
     global.Image = class { set src(_) { made += 1; if (made > 1) Promise.resolve().then(() => this.onload?.()); } };
-    canvas.mockReturnValue({ drawImage: jest.fn() });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: paintedIcon });
     const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
     try {
       document.querySelector('main.screen').innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><h1>Appearance</h1></header>';
@@ -388,6 +505,17 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('a refused tab tap sends the unchanged page again so UIKit drops the wrong highlight', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      const sent = MovoNative.setChrome.mock.calls.length;
+      tap({ kind: 'tab', index: 0, label: 'A tab that is no longer there' });
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.length).toBe(sent + 1);
+    } finally { stop?.(); stop = null; jest.useRealTimers(); }
+  });
+
   test('stale native taps cannot activate disabled or modal-covered web actions', async () => {
     stop = startNativeChrome(); await flush();
     const button = document.querySelector('.round-button'); const click = jest.fn(); button.onclick = click;
@@ -408,6 +536,32 @@ test.each(['ltr', 'rtl'])('the Duo rail stays on the physical right in %s and hi
   expect(readChrome(doc).dock).toMatchObject({ placement: 'right', hidden: false, active: 1, direction });
   doc.body.insertAdjacentHTML('beforeend', '<section aria-modal="true" role="dialog"></section>');
   expect(readChrome(doc).dock.hidden).toBe(true);
+});
+
+test.each(['ltr', 'rtl'])('a Duo bar on the left stays left in %s, and a detail column keeps the bars', direction => {
+  const doc = page(`<div class="movo-app layout-right-rail rail-left has-columns" dir="${direction}">
+    <main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main>
+    <nav class="side-nav"><button class="active" data-nav-target="Transactions" aria-label="Transactions"></button></nav>
+    <div class="detail-column"><section class="sheet tx-detail-sheet" role="region"></section></div></div>`);
+  expect(readChrome(doc)).toMatchObject({ overlay: false, top: { hidden: false, half: direction === 'rtl' ? 'right' : 'left' }, dock: { placement: 'left', hidden: false } });
+  doc.querySelector('.movo-app').classList.add('list-first');
+  expect(readChrome(doc).top.half).toBe(direction === 'rtl' ? 'left' : 'right');
+  doc.querySelector('.movo-app').classList.remove('has-columns');
+  expect(readChrome(doc).top.half).toBeUndefined();
+});
+
+test('an ordinary sheet lets the bars fade, steps them back as it closes, and full dialogs still hide them at once', () => {
+  const base = `<main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main><nav class="bottom-nav"><button class="nav-item"></button></nav>`;
+  let s = readChrome(page(`${base}<section class="sheet sheet-center tx-detail-sheet" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: true, transition: 'fade', top: { hidden: true }, dock: { hidden: true } });
+  s = readChrome(page(`${base}<section class="sheet sheet-center tx-detail-sheet closing" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: false, transition: 'fade', top: { hidden: false }, dock: { hidden: false } });
+  s = readChrome(page(`${base}<section class="sheet closing" aria-modal="true"></section><section class="sheet" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: true, dock: { hidden: true } });
+  s = readChrome(page(`${base}<div class="auth-dialog" role="dialog" aria-modal="true"></div>`));
+  expect(s).toMatchObject({ overlay: true, transition: 'instant', dock: { hidden: true } });
+  s = readChrome(page(`<div id="movo-splash"></div>${base}<section class="sheet" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: true, transition: 'instant' });
 });
 
 test('a pending payment alert blocks native taps while the user reviews the amount', () => {
@@ -463,5 +617,66 @@ describe('native dock icons', () => {
     expect(markup).toContain('width="72" height="72"');
     expect(markup).toContain('fill="#000000"');
     expect(markup).not.toContain('<circle cx="20"');
+  });
+
+  test('bottom bar tabs are 28pt and their Plus grows with them', () => {
+    const markup = iconMarkup(mark(), { size: TAB_ICON_PX });
+    expect(TAB_ICON_PX).toBe(84);
+    expect(markup).toContain('width="84" height="84"');
+    const plus = iconMarkup(mark(), { original: true, orb: { ink: '#777777', mark: TAB_PLUS_MARK } });
+    expect(plus).toContain('x="4" y="4" width="32" height="32"');
+    expect(plus).toContain(`width="${ORB_PX}" height="${ORB_PX}"`);
+  });
+});
+
+test("UIKit colours the bottom bar's Plus like the other icons; the wide rail keeps the web colour", () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, 'nativeChrome.js'), 'utf8');
+  expect(source).toContain('original: t.original && !(bottom && t.quickAdd)');
+});
+
+describe("UIKit's blur under Home's header", () => {
+  const home = (header, wrap = html => html) => readChrome(page(`<main class="screen">${wrap(`<header class="screen-header home-header${header}"><div class="hello"><h1>Nasrin</h1></div></header>`)}</main>`)).top.edge;
+
+  test('stays off under a pinned Home header, waits for scrolling where it is not pinned and is untouched elsewhere', () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = '.home-header { position: sticky; }'; // as App.css pins it on iPhone (HomeHeaderEdges.test.js)
+    expect(home('')).toBe('none');
+    style.remove();
+    expect(home('')).toBe('scroll');
+    expect(home(' home-hero')).toBe('none');
+    expect(home('', html => `<div class="home-hero-block">${html}</div>`)).toBe('none');
+    expect(readChrome(page('<main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main>')).top.edge).toBeUndefined();
+  });
+
+  test('stays off while MOVO is loading, so no pale strip covers the loading screen', () => {
+    const wallet = '<main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main>';
+    expect(readChrome(page('')).top.edge).toBe('none');
+    expect(readChrome(page(`<div id="movo-splash"></div>${wallet}`)).top.edge).toBe('none');
+    expect(readChrome(page(`<div class="movo-session-splash"></div>${wallet}`)).top.edge).toBe('none');
+    // An ordinary sheet only fades the bar out: the page behind it keeps its edge instead of flashing.
+    expect(readChrome(page(`${wallet}<div class="sheet" role="dialog" aria-modal="true"></div>`)).top.edge).toBeUndefined();
+    const read = file => require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App', file), 'utf8');
+    const web = read('MainViewController.swift');
+    expect(web).toContain('web.scrollView.topEdgeEffect.isHidden = true'); // before the first page has loaded
+    expect(web).toContain('web.scrollView.bottomEdgeEffect.isHidden = true');
+    const chrome = read('GlassChrome.swift');
+    expect(chrome).toContain('private var headerEdge: String? = "none"');
+    expect(chrome).toContain('guard #available(iOS 26.0, *), let pageScroll, !barHidden || !fade else { return }');
+  });
+
+  test("a scrolled row cannot be read through the title: the page's colour fills in behind it", () => {
+    const swift = require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    expect(swift).toContain('titleWash.color = (top["page"] as? String)');
+    // Nothing at rest, where the scenery shows, and nothing on Home, which has its own header.
+    expect(swift).toContain('titleWash.show(headerEdge == nil ? (moved - 4) / 20 : 0)');
+    // It ends fully clear, so no line shows below the bar.
+    expect(swift).toContain('[0.94, 0.94, 0.7, 0.32, 0.08, 0]');
+  });
+
+  test('the native bar reads the setting and follows the page scroll', () => {
+    const swift = require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    expect(swift).toContain('headerEdge = top["edge"] as? String');
+    expect(swift).toContain('headerEdge == "none" || (headerEdge == "scroll" && resting)');
+    expect(swift).toContain('observe(\\.contentOffset)');
   });
 });

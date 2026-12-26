@@ -1,3 +1,7 @@
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn() }));
 const { createClient } = require('@supabase/supabase-js');
 const { createHash } = require('node:crypto');
@@ -96,6 +100,18 @@ test('saves only selected dashboard sections and projects nested aggregates', as
   expect((await call('POST', { action: 'share_summary', connectionId: id, summary: {
     month: '2026-11', asOf: '2026-11-32', currency: 'PHP', sections: { savings: 70 },
   } })).status).toHaveBeenCalledWith(400);
+});
+
+test('the overview checks access but skips the private outgoing snapshot read', async () => {
+  const from = jest.fn();
+  createClient.mockImplementation(() => ({ rpc, auth: { getUser }, from }));
+  rpc.mockResolvedValueOnce({ data: { sharedWithYou: null, yourShare: true, yourSummary: { note:'private' } } });
+  const result = await call('POST', { action:'summary', connectionId:id, overviewOnly:true });
+  expect(result.json).toHaveBeenCalledWith({ sharedWithYou:null, yourShare:true });
+  expect(from).not.toHaveBeenCalled();
+  rpc.mockResolvedValueOnce({ data: { error:'friend_access_unavailable' } });
+  const denied = await call('POST', { action:'summary', connectionId:id, overviewOnly:true });
+  expect(denied.json).toHaveBeenCalledWith({ error:'friend_access_unavailable' });
 });
 
 test('editing a share receives only the authenticated owner’s saved snapshot', async () => {

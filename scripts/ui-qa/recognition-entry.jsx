@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Settings from '../../src/screens/Settings';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/AdaptiveLayout.css';
 import '../../src/screens/Settings.css';
 const params = new URLSearchParams(location.search);

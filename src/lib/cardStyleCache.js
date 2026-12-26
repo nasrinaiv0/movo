@@ -16,7 +16,7 @@ const INDEX_KEY = 'movo.cardStyleFiles.v1';
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_FILES = 60;
 const TYPES = { webp: 'image/webp', mp4: 'video/mp4' };
-const WALLPAPER_FILE = /^\/wallpapers\/(img|live)\/[a-z0-9-]+\.(webp|mp4)$/;
+const WALLPAPER_FILE = /^\/(?:wallpapers\/(?:img|live)|card-art)\/[a-z0-9-]+\.(webp|mp4)$/;
 const STORAGE_KEY = /^storage:[a-zA-Z0-9_/-]+\.webp$/;
 
 const memory = new Map();
@@ -39,7 +39,7 @@ function readIndex() {
 let index = readIndex();
 function writeIndex() { try { localStorage.setItem(INDEX_KEY, JSON.stringify([...index])); } catch { /* storage full or blocked: files still work this session */ } }
 
-/** Only same-origin wallpaper files and premium sticker paths can be kept. */
+/** Only same-origin wallpaper and card-art files and premium sticker paths can be kept. */
 export function isStyleFileKey(key) { return typeof key === 'string' && (WALLPAPER_FILE.test(key) || STORAGE_KEY.test(key)); }
 
 function open() {

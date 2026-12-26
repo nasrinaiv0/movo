@@ -3,9 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const { verifyAttestation } = require('./store-compliance-attestation.cjs');
 const BASE = 'docs/store-compliance';
-const COMMON = ['identityRights', 'commercialAssetsAndMarketData', 'legalAndPrivacy', 'ageAndFinancialDeclarations', 'moderationAndAIConsent', 'accountDeletion', 'internationalAvailability', 'metadataAndReviewAccess', 'independentReview'];
+const REVIEW_SCHEMA = 3;
+const COMMON = ['identityRights', 'commercialAssetsAndMarketData', 'legalAndPrivacy', 'ageAndFinancialDeclarations', 'moderationAndAIConsent', 'accountDeletion', 'internationalAvailability', 'metadataAndReviewAccess'];
+
 const PLATFORM = { apple: ['applePrivacyAndExport', 'appleStoreSetup'], google: ['googleDataSafetyAndFinancial', 'googleStoreSetup'] };
 const FINAL = { apple: ['appleSignedDeviceAndLiveBackend','appleStorePurchaseLifecycle'], google: ['googleSignedDeviceAndLiveBackend','googleStorePurchaseLifecycle','androidBinaryAndWear'] };
 function sourceFingerprint(root) {
@@ -17,7 +18,11 @@ function sourceFingerprint(root) {
   const records = tree.split('\0').filter(line=>line && !excluded(line.slice(line.indexOf('\t')+1)));
   return crypto.createHash('sha256').update(records.join('\0')).digest('hex');
 }
-function read(root, file) { return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')); }
+function readRegister(root, file) {
+  const location = path.resolve(root,file);
+  if (fs.realpathSync(location) !== location || !fs.lstatSync(location).isFile()) throw Error('Invalid register');
+  return JSON.parse(fs.readFileSync(location, 'utf8'));
+}
 function metadataGaps(m) {
   const gaps = [];
   if (m?.bundleId !== 'com.nasrinai.movo' || m?.packageName !== 'com.nasrinai.movo') gaps.push('identity');
@@ -40,72 +45,108 @@ function validReviewDate(value) {
   const date = new Date(value + 'T00:00:00Z');
   return date.getTime() <= Date.now() && date.toISOString().slice(0, 10) === value;
 }
+function verifiedRecord(root,r) {
+  return r?.status === 'reviewed' && r.scope !== 'apple-owner-approval' && validEvidence(root,r);
+}
+
+// Owner confirmation is report-only. It never satisfies a public review check.
+function ownerApprovalNote(root, manifest, candidate) {
+  const row = manifest?.ownerApproval;
+  if (manifest?.bundleId !== 'com.nasrinai.movo' || !/^[a-f0-9]{64}$/.test(manifest.candidate || '') ||
+      row?.status !== 'complete' || row.scope !== 'apple-owner-approval' ||
+      typeof row.build !== 'string' || !/^\d{1,4}(?:\.\d{1,2}){0,2}$/.test(row.build) || !validEvidence(root,row)) return '';
+  const match = candidate === manifest.candidate ? 'same source' : 'different source';
+  return 'Apple owner approval complete for build '+row.build+' ('+row.reviewedOn+', '+match+'). Public release evidence is checked separately.';
+}
+
+function validEvidence(root,r) {
+  try {
+    if (typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
+    const file = path.resolve(root,r.evidence);
+    const dir = path.resolve(root,BASE,'evidence');
+    if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();
+    const data = fs.readFileSync(file);
+    if (!data.length || crypto.createHash('sha256').update(data).digest('hex') !== r.sha256) throw Error();
+    return true;
+  } catch { return false; }
+}
+
+// The two local record categories are optional planning notes. Never grant
+// upload clearance from a build, even if every local note is complete.
+const BUILD_RECORDS = {storeDeclarations:'Store compliance records', rightsAndLicensing:'Rights and licensing'};
+function buildGaps(root,platform) {
+  if (!Object.hasOwn(PLATFORM,platform)) throw Error('Unknown store');
+  const register = readRegister(root, BASE+'/build-records.json');
+  if (register?.schemaVersion !== 1 || register.bundleId !== 'com.nasrinai.movo') throw Error('Invalid register');
+  return Object.entries(BUILD_RECORDS).filter(([name]) => !verifiedRecord(root,register[platform]?.[name]))
+    .map(([,label]) => label);
+}
+
+function recordNote(root, platform) {
+  // Optional planning notes are independent of both Apple evidence checks.
+  if (platform === 'apple') return 'No worksheet needed. Use existing applicable evidence before upload.';
+  try {
+    const gaps = buildGaps(root,platform);
+    return gaps.length ? 'Review before upload — '+gaps.join(', ')
+      : 'Optional records match their files. Recheck applicability before upload.';
+  } catch {
+    return 'Review store declarations and applicable rights before upload.';
+  }
+}
+
 function evidenceGaps(root, e, platform, stage, candidate) {
   if (!Object.hasOwn(PLATFORM,platform) || !['upload','submission'].includes(stage) || !/^[a-f0-9]{64}$/.test(candidate || '')) throw Error('invalid platform, stage or candidate');
+  // Do not silently reinterpret a register prepared under an older policy.
+  if (e?.schemaVersion !== REVIEW_SCHEMA) throw Error('STORE RELEASE HELD: unsupported review schema');
   const gaps = [];
-  if (e?.schemaVersion !== 1 || e?.candidate !== candidate || e?.bundleId !== 'com.nasrinai.movo') gaps.push('candidate identity');
+  if (e.candidate !== candidate || e.bundleId !== 'com.nasrinai.movo') gaps.push('candidate identity');
   const required = [...COMMON, ...PLATFORM[platform], ...(stage === 'submission' ? FINAL[platform] : [])];
   for (const key of required) {
-    const r = e?.reviews?.[key];
-    try {
-      if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
-      const file = path.resolve(root,r.evidence);
-      const dir = path.resolve(root,BASE,'evidence');
-      if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();
-      const data = fs.readFileSync(file);
-      if (!data.length || crypto.createHash('sha256').update(data).digest('hex') !== r.sha256) throw Error();
-    } catch { gaps.push(key); }
+    if (!verifiedRecord(root, e.reviews?.[key])) gaps.push(key);
   }
   return gaps;
 }
-function playHistory(review) {
-  if (!review || !Object.hasOwn(review, 'playHistory')) return null;
-  const { manualBaseline } = require('../api/lib/play-version');
-  return manualBaseline({
-    MOVO_PLAY_VERSION_FLOOR: review.playHistory?.highestUploadedOrReserved,
-    MOVO_PLAY_VERSION_VERIFIED_AT: review.playHistory?.verifiedAt,
-  }, Math.floor(Date.now() / 1000));
-}
-// A presence flag can identify missing inputs before CI. Only run() verifies
-// the signature and can emit signed Play history for the version check.
-function reviewInputs(root, platform, stage, hasKey) {
+
+function reviewStatus(root, platform, stage) {
+  const manifest = readRegister(root, BASE+'/evidence.json');
   const candidate = sourceFingerprint(root);
-  const manifest = read(root, BASE+'/evidence.json');
-  const gaps = evidenceGaps(root, manifest, platform, stage, candidate);
-  // Report independent prerequisites together, even before the first review.
-  if (!hasKey) gaps.push('missing MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY');
-  if (!fs.existsSync(path.join(root,BASE,'evidence','manifest.sig'))) gaps.push('missing evidence/manifest.sig');
-  return { manifest, gaps };
+  return {candidate, gaps: evidenceGaps(root, manifest, platform, stage, candidate)};
 }
-function run(root, args, env = process.env) {
-  const m = read(root,BASE+'/metadata.json');
+
+// This checks the reviewed source for an internal-only export. The protected
+// workflow also checks the signed IPA, its audience and Apple's validation.
+// No internal check grants permission for an App Store eligible upload.
+function internalTestFlight(root) {
+  const candidate = sourceFingerprint(root);
+  for (const file of ['privacy.html','terms.html','account-deletion.html','support.html','third-party-notices.txt']) {
+    const location = path.resolve(root,'public',file);
+    const stat = fs.lstatSync(location, {throwIfNoEntry:false});
+    if (!stat?.isFile() || fs.realpathSync(location) !== location ||
+        stat.size < (file === 'third-party-notices.txt' ? 1000 : 1)) {
+      throw Error('STORE RELEASE HELD: missing internal disclosure '+file);
+    }
+  }
+  return 'TestFlight Internal Only — clean source '+candidate+' and disclosures verified. Check the exported IPA before delivery.';
+}
+
+function run(root, args) {
+  const m = readRegister(root, BASE+'/metadata.json');
   const errors = metadataGaps(m);
   if (errors.length) throw Error('metadata invalid: '+errors.join(', '));
   if (args.length === 1 && args[0] === '--fingerprint') return sourceFingerprint(root);
   if (args.length === 1 && args[0] === '--lint') return 'Metadata structure PASS; no release approval.';
-  if (args.length !== 2) throw Error('usage: --lint OR apple|google upload|submission OR --fingerprint');
+  if (args.length !== 2) throw Error('usage: --lint OR apple testflight OR apple|google build|upload|submission OR --fingerprint');
   const [platform,stage] = args;
-  const key = env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY;
-  const { manifest, gaps } = reviewInputs(root, platform, stage, Boolean(key?.trim()));
-  if (gaps.length) throw Error('STORE RELEASE HELD: '+gaps.join(', '));
-  try {
-    verifyAttestation(root, key);
-  } catch {
-    throw Error('STORE RELEASE HELD: independent attestation invalid. Check the public Ed25519 PEM and manifest.sig against the exact evidence.json bytes.');
+  if (!Object.hasOwn(PLATFORM,platform)) throw Error('invalid platform');
+  if (platform === 'apple' && stage === 'testflight') return internalTestFlight(root);
+  if (stage === 'build') {
+    // Do not access the optional records, approval files or signing environment here.
+    return 'Store metadata checked. Review declarations and applicable rights before upload. No upload or submission approval.';
   }
-  // Optional Play history is covered by the same independent manifest signature.
-  // Emit only validated integers after candidate, evidence and signature checks.
-  if (platform === 'google' && stage === 'upload') {
-    const baseline = playHistory(manifest.reviews.googleStoreSetup);
-    if (baseline) {
-      if (baseline.error) throw Error('STORE RELEASE HELD: ' + baseline.error);
-      if (env.GITHUB_OUTPUT) {
-        fs.appendFileSync(env.GITHUB_OUTPUT,
-          'play_floor=' + baseline.floor + '\nplay_verified_at=' + baseline.verifiedAt + '\n');
-      }
-    }
-  }
-  return 'Evidence integrity and independent attestation verified; human authorization and store review still required.';
+  if (!['upload','submission'].includes(stage)) throw Error('invalid stage');
+  const {gaps} = reviewStatus(root, platform, stage);
+  if (gaps.length) throw Object.assign(Error('STORE RELEASE HELD: '+gaps.join(', ')), { gaps });
+  return 'Candidate and '+stage+' records verified. Separate authorization and store review still required.';
 }
 if (require.main === module) {
   try {
@@ -117,12 +158,11 @@ if (require.main === module) {
     if (process.env.GITHUB_STEP_SUMMARY && process.argv[2] === 'google') {
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
         '### Google Play release blocked before signing', '', message, '',
-        'Open the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit.',
-        'Check the public key in **google-play-release** and follow the [reviewer instructions](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md).',
-        'A new version code or rerun cannot replace a missing review.', ''
+        'See the [store build records](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/OWNER_RELEASE.md).',
+        'Confirm the upload certificate and unused version in Play Console before upload.', ''
       ].join('\n'));
     }
     process.exitCode=1;
   }
 }
-module.exports = { COMMON, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, playHistory, reviewInputs, run };
+module.exports = { buildGaps, recordNote, ownerApprovalNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };

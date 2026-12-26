@@ -123,3 +123,43 @@ test('a later vault read failure deactivates a previously restored automation ke
   await expect(vault.restoreNativeAutomationKey()).rejects.toThrow('keychain_locked');
   expect(vault.nativeAutomationKey()).toBe('');
 });
+
+test('owner selection isolates automation credentials and rejects late writes after switching', async () => {
+  const a='11111111-1111-4111-8111-111111111111', b='22222222-2222-4222-8222-222222222222';
+  MovoNative.secureGet.mockResolvedValue({ value:DEVICE_KEY });
+  await vault.restoreNativeAutomationKey();
+  vault.selectAutomationOwner(a);
+  await vault.isolateAutomation(a);
+  vault.selectAutomationOwner(b);
+  expect(vault.nativeAutomationKey()).toBe('');
+  await expect(vault.saveNativeAutomationKey('a'.repeat(32),a)).rejects.toThrow('automation_owner_mismatch');
+  await vault.saveNativeAutomationKey('b'.repeat(32),b);
+  expect(vault.nativeAutomationKey()).toBe('b'.repeat(32));
+  vault.selectAutomationOwner(a);
+  expect(vault.nativeAutomationKey()).toBe(DEVICE_KEY);
+  const last=MovoNative.secureSet.mock.calls.at(-1)[0];
+  MovoNative.secureGet.mockResolvedValue({ value:last.value });
+  vault.selectAutomationOwner(null);
+  await vault.restoreNativeAutomationKey();
+  expect(vault.nativeAutomationKey()).toBe('');
+  vault.selectAutomationOwner(b);
+  expect(vault.nativeAutomationKey()).toBe('b'.repeat(32));
+});
+
+test('native account acknowledgement, artwork and guest writes exclude automation credentials at the storage boundary',()=>{
+  const {saveAcknowledgedPreferenceScope,persistOwnerArtwork,savePreferenceScope,readPreferenceScope,preferenceScopeKey}=require('./ownerPreferences');
+  const {unsealFinance}=require('./financeVault');
+  const prefs={theme:'dark',autoLogKey:DEVICE_KEY,biometrics:true};
+  const key=preferenceScopeKey('fictional');
+  saveAcknowledgedPreferenceScope('fictional',prefs,[],prefs,'revision');
+  for(const write of [()=>{},()=>persistOwnerArtwork('fictional',[],null),()=>savePreferenceScope('fictional',prefs,[])]){
+    write();
+    const value=unsealFinance(JSON.parse(localStorage.getItem(key)),key);
+    expect(value.prefs).toEqual({theme:'dark',biometrics:true});
+    expect(value.confirmed.base).toEqual({theme:'dark'});
+    expect(readPreferenceScope({},'fictional').prefs).not.toHaveProperty('autoLogKey');
+  }
+  savePreferenceScope(null,prefs,[]);
+  expect(localStorage.getItem(preferenceScopeKey(null))).not.toContain(DEVICE_KEY);
+  expect(prefs.autoLogKey).toBe(DEVICE_KEY);
+});

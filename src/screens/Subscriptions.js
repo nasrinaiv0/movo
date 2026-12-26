@@ -5,9 +5,11 @@ import { formatDate, money, shown, currencySymbol } from '../lib/format';
 import { CATALOG, CYCLES, SUB_CATEGORIES, catalogFor, summarize, renewalsBetween, monthlyCost, toDay, dayDiff } from '../lib/subscriptions';
 import { evaluate } from '../lib/calc';
 import { BRAND_LOGOS } from '../lib/brandLogos';
+import BrandNotice from '../components/BrandNotice';
 import { t as tr } from '../lib/i18n';
 import BrandLogo from '../components/BrandLogo';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
+import { usePillGlide } from '../lib/pillGlide';
 
 const TABS = [['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['insights', 'Insights']];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -56,8 +58,7 @@ export function SubIcon({ sub, size = 40 }) {
   return <BrandLogo name={sub.name} size={size} className="sub-icon has-logo fill" fallbackSrcs={known?.site ? [`https://${known.site}/favicon.ico`] : []} fallback={fallback} />;
 }
 
-/** Shown wherever brand marks appear. */
-export const BrandNotice = () => <p className="form-note brand-notice">{tr('Brand names and logos are trademarks of their respective owners and are shown only to identify each service. MOVO is not affiliated with, endorsed or sponsored by, or advertising for any of these companies.')}</p>;
+export { BrandNotice };
 
 export const whenLabel = (days) => (days === 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : days === -1 ? tr('Yesterday') : days < 0 ? tr('{n} days ago', { n: -days }) : tr('in {n} days', { n: days }));
 
@@ -218,6 +219,7 @@ export default function Subscriptions({ c }) {
   const { show, go, base, toBase, monthStats, accountsView = [] } = c;
   const subs = c.subscriptions || [];
   const [tab, setTab] = useState('upcoming');
+  const viewRow = usePillGlide(tab);
   const [catalog, setCatalog] = useState(false);
   const [draft, setDraft] = useState(null);
   const now = new Date(); const today = toDay(now);
@@ -240,7 +242,7 @@ export default function Subscriptions({ c }) {
         <span><b>{summary.dueSoon.length}</b><small>{tr('due in 7 days')}</small></span>
       </div>
     </section>
-    <div className="seg-control three" role="group" aria-label={tr('Subscription view')}>{TABS.map(([k, l]) => <button type="button" key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{tr(l)}</button>)}</div>
+    <div className="seg-control three" ref={viewRow} role="group" aria-label={tr('Subscription view')}>{TABS.map(([k, l]) => <button type="button" key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{tr(l)}</button>)}</div>
     {!subs.length ? <button type="button" className="budget-empty sub-empty" onClick={() => setCatalog(true)}><Icon name="plus" size={20} /><span><strong>{tr('Track your first subscription')}</strong><small>{tr('Netflix, Spotify, Claude, ChatGPT and more. See every renewal before it charges.')}</small></span></button>
       : tab === 'upcoming' ? <>
         <UpcomingList upcoming={summary.upcoming} show={show} today={today} onOpen={open} />

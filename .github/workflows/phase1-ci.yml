@@ -30,7 +30,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Confirm Node.js 26 runtime
         run: node -e "if (Number(process.versions.node.split('.')[0]) !== 26) process.exit(1)"
-      - name: Show public review digests without signing
+      - name: Show store record digests
         run: |
           set -euo pipefail
           candidate=$(node scripts/check-store-compliance.cjs --fingerprint)
@@ -39,17 +39,15 @@ jobs:
             echo "Commit $GITHUB_SHA"
             echo "Candidate $candidate"
             echo '```'
-            sha256sum tools/reviewer/index.html docs/store-compliance/evidence.json
+            sha256sum docs/store-compliance/metadata.json docs/store-compliance/evidence.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           node scripts/prepare-store-review.cjs
-      - name: Save unsigned store review worksheet
+      - name: Save pending store review worksheet
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: MOVO-store-review-draft
-          path: |
-            ${{ runner.temp }}/movo-review-draft/Checklist.md
-            ${{ runner.temp }}/movo-review-draft/evidence.DRAFT.json
+          path: ${{ runner.temp }}/movo-review-draft/evidence.DRAFT.json
           if-no-files-found: error
           retention-days: 7
       - name: Verify Shadow HD artwork and native launchers
@@ -138,6 +136,6 @@ jobs:
       - name: Production build
         run: |
           node scripts/validate-public-api-origin.cjs
-          node --test scripts/movo-release-evidence.test.cjs scripts/check-movo-release-ci.test.cjs
+          node --test scripts/movo-release-evidence.test.cjs scripts/check-movo-release-ci.test.cjs scripts/production-readiness.test.cjs
           CI=true npx react-scripts build
           npm run postbuild

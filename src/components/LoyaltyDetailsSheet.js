@@ -4,9 +4,10 @@ import { Sheet, TransactionRow } from './ui';
 import LoyaltyCardFace from './LoyaltyCardFace';
 import { estimateLoyaltyRewards, maskedMembershipNumber, safeLoyaltyPoints } from '../lib/loyaltyCards';
 import { loyaltyTypeLabel } from '../lib/loyaltyBranding';
-import { formatDate } from '../lib/format';
+import { formatDate, getFormatLocale } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { removeLoyaltyCardPrompt, useConfirm } from './ConfirmDialog';
+import { usePillGlide } from '../lib/pillGlide';
 
 /*
  * Memberships, loyalty, rewards, tokens and custom cards open the same Account details layout as money accounts:
@@ -14,11 +15,12 @@ import { removeLoyaltyCardPrompt, useConfirm } from './ConfirmDialog';
  * are rewards (points, stamps, tokens), never money, and never part of any balance.
  */
 const TABS = [['overview', 'Account overview'], ['activity', 'Transactions'], ['connected', 'Connected items'], ['more', 'More']];
-const fmtPoints = value => safeLoyaltyPoints(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const fmtPoints = value => safeLoyaltyPoints(value).toLocaleString(getFormatLocale(), { maximumFractionDigits: 2 });
 const dateText = value => (value ? formatDate(`${value}T12:00:00`, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 
 export default function LoyaltyDetailsSheet({ card, transactions = [], accounts = [], rules = {}, show = true, onClose, onEdit, onRemove, onOpenAccount, onOpenTransaction, onOpenRewards }) {
   const [tab, setTab] = useState('overview');
+  const tabRow = usePillGlide(tab);
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState('');
   const confirm = useConfirm();
@@ -51,7 +53,7 @@ export default function LoyaltyDetailsSheet({ card, transactions = [], accounts 
 
   return <Sheet title={tr('Account details')} onClose={onClose} label={tr('Account details')} className="account-hub-sheet loyalty-hub-sheet">
     <div className="account-hub-hero loyalty-hub-hero"><LoyaltyCardFace card={card} show={show} estimate={estimateTotal} /></div>
-    <div className="account-hub-tabs" role="tablist" aria-label={tr('Account sections')}>
+    <div className="account-hub-tabs" ref={tabRow} role="tablist" aria-label={tr('Account sections')}>
       {TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{tr(label)}</button>)}
     </div>
     {tab === 'overview' && <>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { dayKey } from '../lib/format';
+import { usePillGlide } from '../lib/pillGlide';
 
 /*
  * Owner console → Downloads & reviews (2026-12-04). App Store Connect and Google Play Console do not share their
@@ -73,7 +74,9 @@ export default function OwnerStores({ payload, request, refresh }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [metric, setMetric] = useState('downloads');
+  const metricRow = usePillGlide(metric);
   const [filter, setFilter] = useState('all');
+  const filterRow = usePillGlide(filter);
   const set = patch => setForm(f => ({ ...f, ...patch }));
   const count = v => (v === '' ? null : Number(v));
   const valid = ['downloads', 'ratingsCount', 'reviewsCount'].every(k => form[k] === '' || (Number.isInteger(Number(form[k])) && Number(form[k]) >= 0))
@@ -105,7 +108,7 @@ export default function OwnerStores({ payload, request, refresh }) {
     <section className="occ-card occ-studio-card">
       <div className="occ-heading"><div><h3>Store performance</h3><p>Latest figures you entered from each store console, with the change since the entry before.</p></div><span className="occ-tag">Owner-entered</span></div>
       <StoreSummary rows={rows} />
-      <div className="occ-segmented" role="group" aria-label="Trend">{[['downloads', 'Downloads'], ['rating', 'Rating'], ['ratings', 'Ratings'], ['reviews', 'Reviews']].map(([id, name]) =>
+      <div className="occ-segmented" ref={metricRow} role="group" aria-label="Trend">{[['downloads', 'Downloads'], ['rating', 'Rating'], ['ratings', 'Ratings'], ['reviews', 'Reviews']].map(([id, name]) =>
         <button type="button" key={id} aria-pressed={metric === id} className={metric === id ? 'selected' : ''} onClick={() => setMetric(id)}>{name}</button>)}</div>
       <Trend rows={rows} field={metric} label={{ downloads: 'Downloads', rating: 'Rating', ratings: 'Ratings', reviews: 'Reviews' }[metric]} />
     </section>
@@ -130,7 +133,7 @@ export default function OwnerStores({ payload, request, refresh }) {
     </section>
     <section className="occ-card occ-studio-card">
       <div className="occ-heading"><div><h3>History</h3><p>{rows.length} {rows.length === 1 ? 'entry' : 'entries'} · newest first</p></div>
-        <div className="occ-segmented" role="group" aria-label="Store filter">{[['all', 'All'], ['apple', 'App Store'], ['google', 'Google Play']].map(([id, name]) =>
+        <div className="occ-segmented" ref={filterRow} role="group" aria-label="Store filter">{[['all', 'All'], ['apple', 'App Store'], ['google', 'Google Play']].map(([id, name]) =>
           <button type="button" key={id} aria-pressed={filter === id} className={filter === id ? 'selected' : ''} onClick={() => setFilter(id)}>{name}</button>)}</div></div>
       <div className="occ-table-scroll"><table className="occ-records"><thead><tr><th scope="col">Date</th><th scope="col">Store</th><th scope="col">Downloads</th><th scope="col">Rating</th><th scope="col">Ratings</th><th scope="col">Reviews</th><th scope="col">Note</th><th scope="col">Manage</th></tr></thead><tbody>
         {visible.map(r => <tr key={r.id}><td data-label="Date"><strong>{pretty(r.day)}</strong></td><td data-label="Store">{STORES[r.platform]?.name}</td><td data-label="Downloads">{fmt(r.downloads)}</td><td data-label="Rating">{r.rating == null ? '—' : Number(r.rating).toFixed(2)}</td><td data-label="Ratings">{fmt(r.ratings)}</td><td data-label="Reviews">{fmt(r.reviews)}</td><td data-label="Note"><small>{r.note || '—'}</small></td>

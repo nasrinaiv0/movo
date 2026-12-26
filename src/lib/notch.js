@@ -21,5 +21,8 @@ export function notchPath(w, h, nw, nh, { R = 22, f = 14, rn = 26 } = {}) {
 }
 
 /** CSS mask value (an inline SVG) that shows the box everywhere except the notch. */
-export const notchMask = (w, h, nw, nh, opts) =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${notchPath(w, h, nw, nh, opts)}"/></svg>`)}")`;
+export function notchMask(w, h, nw, nh, opts) {
+  const mirror = opts?.rtl ? ' transform="translate(' + w + ' 0) scale(-1 1)"' : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path${mirror} d="${notchPath(w, h, nw, nh, opts)}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}

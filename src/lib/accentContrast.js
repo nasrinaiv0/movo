@@ -22,3 +22,7 @@ export function contrastTextForAccent(hex) {
   const blackContrast = (luminance + 0.05) / 0.05;
   return blackContrast >= whiteContrast ? '#000000' : '#ffffff';
 }
+/** Colour channels that shade an accent surface: away from its text, so the text never loses contrast. */
+export function shadeForAccent(hex) {
+  return contrastTextForAccent(hex) === '#000000' ? '255, 255, 255' : '0, 0, 0';
+}

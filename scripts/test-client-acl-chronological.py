@@ -94,7 +94,10 @@ try:
                 raise RuntimeError("Unexpected candidate catalog delta")
             sql((ROOT/"supabase/tests/client_database_permission_hardening.test.sql").read_text(),label+" fictional ACL regression",name)
             report[label]["acl_regression"]="passed"
-            for p in later: sql(p.read_text(),label+" post-candidate: "+p.name,name)
+            for p in later:
+                if p.name == "20261220220000_live_sessions_and_sync.sql":
+                    sql((ROOT/"supabase/tests/live_sessions_fixture.sql").read_text(),label+" provider fixture",name)
+                sql(p.read_text(),label+" post-candidate: "+p.name,name)
             report[label]["post_candidate"]=[p.name for p in later]
         except Exception as exc:
             report["errors"].append(label+": "+str(exc))

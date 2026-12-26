@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  document.querySelectorAll('.code-success').forEach(node => node.remove());
   jest.clearAllMocks();
 });
 
@@ -66,6 +67,7 @@ test('sends an existing-account OTP, verifies the user and requires a confirmed 
     email:'owner@example.com',token:'123456',type:'email'
   });
   expect(supabase.auth.getUser).toHaveBeenCalled();
+  expect(document.querySelector('.code-success')).not.toBeNull();
   expect(recovered).not.toHaveBeenCalled();
   await fill('movo-recovery-pin','482913');
   await fill('movo-recovery-confirm','482914');
@@ -85,6 +87,7 @@ test('rejects invalid OTP and mismatched verified user without changing lock or 
   await fill('movo-recovery-otp','123456');
   await submit(get('movo-recovery-otp').closest('form'));
   expect(container.textContent).toContain('could not be verified');
+  expect(document.querySelector('.code-success')).toBeNull();
   expect(setPasscode).not.toHaveBeenCalled();
   expect(recovered).not.toHaveBeenCalled();
   expect(get('movo-recovery-pin')).toBeNull();

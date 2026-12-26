@@ -1,6 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { renderService } = require('./render-cloud-run-service.cjs');
 const input = { project: 'movo-example-project', region: 'asia-southeast1',
   image: 'asia-southeast1-docker.pkg.dev/movo-example-project/movo/movo@sha256:' + 'a'.repeat(64),
@@ -28,4 +30,14 @@ test('Cloud Run preparation rejects unspecified projects, mutable/foreign images
     { project: input.project + '\n' }, { serviceKeyVersion: 'latest' }]) {
     assert.throws(() => renderService({ ...input, ...patch }));
   }
+});
+
+test('The runtime image receives every script its own install step runs', () => {
+  const root = path.resolve(__dirname, '..');
+  const { postinstall } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
+  // The glob repair is for build tools, and a production install skips it when they are absent.
+  const needed = [...postinstall.matchAll(/require\('\.\/(scripts\/[^']+)'\)/g)].map(match => match[1]).filter(file => !file.startsWith('scripts/security/'));
+  assert.deepEqual(needed, ['scripts/liquid-glass-finish.cjs']);
+  const copied = fs.readFileSync(path.join(root, 'Dockerfile.cloud-run'), 'utf8').match(/cp (scripts\/.+) \/runtime\/scripts\//)[1].split(' ');
+  for (const file of needed) assert.ok(copied.includes(file), `${file} is missing from the runtime image`);
 });

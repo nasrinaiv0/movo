@@ -1,0 +1,96 @@
+name: Check Production Readiness
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        type: choice
+        description: Which store should we check?
+        options: [both, apple, google]
+        default: both
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  public:
+    name: Check main and public support
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require the official main branch
+        if: github.repository != 'nasrinaiv0/movo' || github.ref != 'refs/heads/main'
+        run: |
+          echo 'Select main in nasrinaiv0/movo. No protected settings checked.' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - name: Verify the live support page and contact link
+        run: node scripts/production-readiness.cjs support
+
+  apple:
+    name: Check Apple settings
+    if: github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' && (inputs.store == 'both' || inputs.store == 'apple')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: apple-app-store-release
+    steps:
+      - *checkout
+      - *node
+      - name: Check protected main and current CI
+        id: ci
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" apple-app-store-release
+      - name: Inspect Apple configuration without signing
+        if: always() && !cancelled() && (steps.ci.outcome == 'success' || steps.ci.outcome == 'failure')
+        env:
+          CI_RESULT: ${{ steps.ci.outcome }}
+          HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          HAS_APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID != '' }}
+          HAS_APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
+          HAS_APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY != '' }}
+          HAS_MOVO_DISTRIBUTION_KEY: ${{ secrets.MOVO_DISTRIBUTION_KEY != '' }}
+          HAS_APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 != '' }}
+          HAS_APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD != '' }}
+          TESTFLIGHT_ENABLED: ${{ vars.MOVO_TESTFLIGHT_ENABLED == 'true' }}
+        run: node scripts/production-readiness.cjs apple
+
+  google:
+    name: Check Play settings
+    if: github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' && (inputs.store == 'both' || inputs.store == 'google')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: google-play-release
+    steps:
+      - *checkout
+      - *node
+      - name: Check protected main and current CI
+        id: ci
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
+      - name: Inspect Google configuration without signing
+        if: always() && !cancelled() && (steps.ci.outcome == 'success' || steps.ci.outcome == 'failure')
+        env:
+          CI_RESULT: ${{ steps.ci.outcome }}
+          HAS_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 != '' }}
+          HAS_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS != '' }}
+          HAS_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD != '' }}
+          HAS_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD != '' }}
+          HAS_REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL != '' }}
+          HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
+        run: node scripts/production-readiness.cjs google

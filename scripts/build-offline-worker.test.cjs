@@ -12,8 +12,10 @@ const publicFiles = {
   '/index.html': 'text/html', '/splash.js': 'application/javascript', '/manifest.json': 'application/json',
   '/favicon.png': 'image/png', '/shadow/color-mark.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/icon-192.png': 'image/png',
   '/icon-512.png': 'image/png', '/movo-christmas-full.webp': 'image/webp', '/movo-christmas-full-tall.webp': 'image/webp',
+  '/movo-welcome-v1.webp': 'image/webp', '/movo-welcome-v1.mp4': 'video/mp4',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
   '/scrollbars.css': 'text/css', '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
+  '/static/media/atlas_pisces.abcdef01.webp': 'image/webp',
   '/static/media/galaxy-pisces.01234567.webp': 'image/webp', '/static/media/pisces.98765432.webp': 'image/webp',
   '/wallpapers/card.webp': 'image/webp', '/ocr/lang/eng.traineddata.gz': 'application/octet-stream',
 };
@@ -29,7 +31,7 @@ function fixture(t) {
   fs.copyFileSync(path.join(__dirname, '../public/sw.js'), path.join(root, 'public/sw.js'));
   const appFile = name => path.join(root, 'build', name);
   fs.writeFileSync(appFile('asset-manifest.json'), JSON.stringify({
-    files: { main: fixtureName, 'static/media/galaxy-pisces.webp': '/static/media/galaxy-pisces.01234567.webp',
+    files: { main: fixtureName, 'static/media/atlas_pisces.webp': '/static/media/atlas_pisces.abcdef01.webp', 'static/media/galaxy-pisces.webp': '/static/media/galaxy-pisces.01234567.webp',
       'static/media/pisces.webp': '/static/media/pisces.98765432.webp', 'movo-owner.js': '/static/js/movo-owner.fixture.chunk.js' },
   }));
   for (const name of Object.keys(publicFiles)) fs.writeFileSync(appFile(name), name);
@@ -225,6 +227,14 @@ test('activation accepts the exact waiting revision from one customer tab and cl
   ].sort());
 });
 
+test('the welcome still works offline without requiring a video download at install', async t => {
+  const { cache, dispatch, revision } = fixture(t);
+  await dispatch('install');
+  const shell = cache('movo-web-shell-' + revision);
+  assert.ok(shell.has('/movo-welcome-v1.webp'));
+  assert.ok(!shell.has('/movo-welcome-v1.mp4'));
+});
+
 test('Galaxy has unique manifest names and uses the verified on-demand artwork cache, including offline reuse', async t => {
   const art = path.join(__dirname, '../src/assets/galaxy-zodiac');
   const files = fs.readdirSync(art).filter(name => name.endsWith('.webp'));
@@ -235,6 +245,10 @@ test('Galaxy has unique manifest names and uses the verified on-demand artwork c
   const shell = cache('movo-web-shell-' + revision);
   assert.ok(shell.has('/static/media/pisces.98765432.webp'));
   assert.equal(shell.has(name), false);
+  const atlas='/static/media/atlas_pisces.abcdef01.webp';
+  assert.equal(shell.has(atlas),false);
+  assert.equal(await (await request(atlas)).text(),atlas);
+  assert.ok(cache('movo-web-art-' + revision).has(atlas));
   assert.ok(files.every(file => /^galaxy-[a-z-]+\.webp$/.test(file)), 'Galaxy names must not collide with Plush in the CRA manifest');
   assert.equal(request(name + '?private=1'), undefined);
   assert.equal(request(name, { headers: new Headers({ Authorization: 'Bearer fixture' }) }), undefined);

@@ -1,0 +1,111 @@
+/* Four designs (owner, 2026-12-25), chosen by deviceKind() in lib/layout.js: desktop, tablet, fold phone, and the
+   iPhone Duo of DuoLayout.css, whose two panes the others share. */
+
+/* ---------- Two panes beside a rail or sidebar ---------- */
+.movo-app.has-columns:is(.layout-tablet, .layout-desktop) { --columns-left: var(--side-w); }
+.movo-app.has-columns:is(.layout-tablet, .layout-desktop)[dir="rtl"] { --columns-left: env(safe-area-inset-left, 0px); --columns-right: var(--side-w); }
+.movo-app.has-columns.has-columns:is(.layout-tablet, .layout-desktop) > .app-shell { padding-inline-start: var(--side-w); }
+/* Over a picture both panes are one page. */
+.movo-app.movo-app.has-scenery.has-columns :is(.detail-column, .list-column) { background: transparent; }
+
+/* ---------- Tablet ---------- */
+.movo-app.narrow-page main.screen { --workspace-gutter: 18px; }
+.movo-app.movo-app.narrow-page :is(main.screen, .list-column) > .screen-header.root h1 { font-size: 23px; }
+/* Upright and small, a record slides in from the far side and its list stays in place. */
+.movo-app.movo-app.movo-app.side-panels > .sheet-backdrop:has(> :is(.tx-detail-sheet, .account-hub-sheet)) {
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+}
+.movo-app.movo-app.movo-app.side-panels > .sheet-backdrop > :is(.tx-detail-sheet, .account-hub-sheet).sheet {
+  width: min(420px, 62vw);
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  margin-inline-start: auto;
+  padding-block: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
+  border-radius: 0;
+  border-start-start-radius: 28px;
+  border-end-start-radius: 28px;
+  animation: side-panel-in .32s cubic-bezier(.22, .61, .36, 1);
+}
+.movo-app.movo-app.movo-app.side-panels > .sheet-backdrop.closing > :is(.tx-detail-sheet, .account-hub-sheet).sheet { animation: side-panel-out .2s ease-in both; }
+.movo-app.side-panels { --panel-from: 100%; }
+.movo-app.side-panels[dir="rtl"] { --panel-from: -100%; }
+@keyframes side-panel-in { from { transform: translateX(var(--panel-from)); } }
+@keyframes side-panel-out { to { transform: translateX(var(--panel-from)); } }
+
+/* ---------- Fold phone ---------- */
+/* Equal halves with the crease in the gap between them. */
+.movo-app.device-fold.layout-expanded .screen:is([data-view="Home"], [data-view="Wallet"]) { --home-gap: 24px; column-gap: 24px; }
+.movo-app.movo-app.device-fold .bottom-nav { width: min(440px, calc(100% - 40px)); }
+/* Half-folded, the bar moves off the crease, under the first half. */
+.movo-app.movo-app.movo-app.device-fold.has-fold .bottom-nav { left: 25vw; right: auto; width: min(440px, calc(50vw - 28px)); }
+.movo-app.movo-app.movo-app.device-fold.has-fold[dir="rtl"] .bottom-nav { left: 75vw; }
+.movo-app.movo-app.device-fold.has-fold .movo-ai-chat .movo-ai-composer { left: 75vw; width: calc(50vw - 32px); }
+.movo-app.movo-app.device-fold.has-fold[dir="rtl"] .movo-ai-chat .movo-ai-composer { left: 25vw; }
+.movo-app.two-halves .home-hero-block > .box-slot { width: calc(50% - 12px); }
+
+/* An open phone is wider than the 767px that App.css fills, and its picture has to fill it too. */
+.movo-app:is(.device-fold, .layout-expanded, .has-columns) > .scenery { max-width: none; }
+
+/* One column on an open phone (its text is large): the composer is as wide as the conversation. */
+@media (min-width: 600px) and (max-width: 767px) {
+  .movo-app.layout-phone:not(.layout-expanded, .layout-right-rail, .layout-pane) .movo-ai-chat .movo-ai-composer { width: calc(100% - 70px); }
+}
+
+/* Where a Menu tile is a row, its title starts right after the icon, so the badge sits on the icon's outer corner. */
+.movo-app:is(.layout-cover, .layout-expanded) .screen .menu-tile-icon i,
+.movo-app:is(.layout-tablet, .layout-desktop) [data-view="Menu"] .menu-tile-icon i { right: auto; left: auto; inset-inline-start: -5px; }
+
+/* Halves of about 300px (an upright fold phone or iPhone Duo): short month, one-line header, names on two lines. */
+@media (min-width: 600px) and (max-width: 720px) {
+  .movo-app .home-period-filter.in-notch .home-period-current .period-long { display: none; }
+  .movo-app .home-period-filter.in-notch .home-period-current .period-short { display: inline; }
+  .movo-app.movo-app .home-period-filter.in-notch .home-period-icon { display: none; }
+  .movo-app.movo-app .home-period-filter.in-notch { padding-inline-start: 12px; }
+  .movo-app.movo-app.movo-app.has-columns .screen > .screen-header.root { flex-wrap: nowrap; gap: 4px; }
+  .movo-app.movo-app.movo-app.has-columns .screen > .screen-header.root > .title-block { flex: 1 1 0; }
+  .movo-app.movo-app.movo-app.has-columns .screen > .screen-header.root > .title-block h1 { font-size: 22px; }
+  .movo-app.movo-app.movo-app.has-columns .screen > .screen-header.root > .header-actions { flex: none; gap: 0; }
+  .movo-app.movo-app .screen .tx-row .tx-main strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* ---------- Desktop ---------- */
+.movo-app.layout-desktop { --side-w: calc(228px + var(--safe-start)); --detail-w: clamp(380px, 30vw, 460px); }
+.movo-app.layout-desktop.detail-last { --split: calc(100vw - var(--detail-w)); }
+.movo-app.layout-desktop.detail-last[dir="rtl"] { --split: var(--detail-w); }
+.movo-app.layout-desktop.list-first { --split: calc(var(--side-w) + 360px); }
+.movo-app.layout-desktop.list-first[dir="rtl"] { --split: calc(100vw - var(--side-w) - 360px); }
+/* A window with a classic scrollbar is narrower than 100vw, so the page fills what its list leaves. */
+.movo-app.has-columns.has-columns.has-columns.layout-desktop.list-first main.screen { width: auto; margin-inline: 360px 0; }
+
+.movo-app.movo-app .desktop-sidebar { gap: 6px; overflow: hidden; padding: 16px 12px 12px; padding-inline-start: calc(12px + var(--safe-start)); }
+.movo-app .desktop-sidebar .side-brand { margin-block-end: 4px; }
+.movo-app .desktop-sidebar .side-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-inline: -4px; padding: 0 4px 18px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.movo-app .desktop-sidebar h2 { margin: 12px 12px 3px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.movo-app.movo-app .desktop-sidebar .side-item { width: 100%; min-height: 34px; gap: 10px; padding: 4px 10px; border-radius: 11px; }
+.movo-app .desktop-sidebar .side-icon { width: 24px; height: 24px; }
+.movo-app .desktop-sidebar .side-label { font-size: 13.5px; line-height: 1.25; text-align: start; }
+.movo-app.movo-app .desktop-sidebar .side-add { min-height: 44px; margin: 0 0 6px; border-radius: 13px; color: var(--on-accent); }
+.movo-app .desktop-sidebar .side-foot { padding-block-start: 6px; }
+.movo-app .desktop-sidebar .side-person .avatar { flex: none; width: 26px; height: 26px; font-size: 12px; }
+.movo-app .desktop-sidebar .side-person .side-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) { .movo-app.movo-app .desktop-sidebar .side-item { min-height: 44px; } }
+
+/* Beside a record, the summary's three amounts are full-size rows next to the green card, not three slivers. */
+.movo-app.movo-app.layout-desktop.has-columns .adaptive-transaction-summary > .stat-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.movo-app.movo-app.movo-app.layout-desktop.has-columns .adaptive-transaction-summary .stat-card { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 5px; min-height: 44px; padding: 8px 14px; }
+.movo-app.movo-app.layout-desktop.has-columns .adaptive-transaction-summary .stat-card > * { align-self: center; margin: 0; }
+.movo-app.movo-app.layout-desktop.has-columns .adaptive-transaction-summary .stat-card > strong { margin-inline-start: auto; }
+/* The comparison wraps inside its own half, clear of the chart's first date. */
+.movo-app.has-columns .total-card.billing-cycle-summary .billing-cycle-summary-compare { max-width: 100%; white-space: normal; }
+
+.movo-app.movo-app.layout-desktop.is-wide .home-columns { grid-template-columns: 1.15fr 1fr 1fr; }
+.movo-app.layout-desktop.is-wide { --workspace-width: 1560px; }
+@media (prefers-reduced-motion: reduce) {
+  .movo-app.movo-app.movo-app.side-panels > .sheet-backdrop > :is(.tx-detail-sheet, .account-hub-sheet).sheet { animation: none; }
+}
+.ios-reduce-motion .movo-app.movo-app.movo-app.side-panels > .sheet-backdrop > :is(.tx-detail-sheet, .account-hub-sheet).sheet { animation: none; }
