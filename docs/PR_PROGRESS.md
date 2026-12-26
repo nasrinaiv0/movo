@@ -1,3 +1,7 @@
+## 2026-12-27 — Read-only Gold Monthly Product ID lookup
+
+Codex · `diagnostic/apple-gold-monthly-20261227` · [Scope, tests, security and rollback](engineering/updates/2026-12-27-apple-product-id-lookup.md). Owner reports Apple rejects the original Gold Monthly identifier. Added separate exact-ID inventory diagnostic using existing owner/current-main and protected Apple API controls. Four isolated Node tests and Python workflow safety assertions passed; no live Apple queries, store changes or releases. Hosted checks and independent review pending. Open PR #531 remains separate; no overlapping files in the diagnostic implementation.
+
 ## 2026-12-26 — Claude Code guide for a missing TestFlight build
 
 Codex · `docs/claude-testflight-recovery-20261226` · [Scope, checks and rollback](engineering/updates/2026-12-26-claude-testflight.md). The manual `/movo-testflight` command starts with read-only checks. It distinguishes signing from delivery and Apple acceptance from tester access. No new upload. Updated after [#529](https://github.com/nasrinaiv0/movo/pull/529) for the `distribution` choice and the renamed delivery job.
