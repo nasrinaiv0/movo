@@ -82,6 +82,20 @@ test('a held public upload reports both reviews and the source fingerprint, then
     assert.ok(first.summary.includes(key), key);
   }
   assert.doesNotMatch(first.summary, /google|signedDeviceAndLiveBackend|StorePurchaseLifecycle/i);
+  // Exercise the signing job's initial gate, with an intentionally untrusted ref so
+  // the separate provenance check cannot contact GitHub during this offline test.
+  const report = path.join(root, '.git', 'initial-summary');
+  function initial(mode) {
+    fs.writeFileSync(report, '');
+    const result = spawnSync(process.execPath, [require.resolve('./preflight.cjs')], {
+      cwd:root, encoding:'utf8', env:{...process.env, GITHUB_REF:'refs/heads/fixture', MOVO_DISTRIBUTION:mode,
+        UPLOAD_REQUESTED:'true', GITHUB_STEP_SUMMARY:report},
+    });
+    assert.equal(result.status,1);
+    return fs.readFileSync(report,'utf8');
+  }
+  assert.match(initial('App Store Production Build'),/Public App Store upload held[\s\S]*nameAndTrademark[\s\S]*candidate identity/);
+  assert.doesNotMatch(initial('TestFlight Internal Build'),/Public App Store upload held|nameAndTrademark/);
   const held = check();
   assert.equal(held.status, 0, held.log);
   assert.equal(held.out, 'ready=false');
@@ -113,6 +127,7 @@ test('a held public upload reports both reviews and the source fingerprint, then
   write(storeFile, records);
   save();
   assert.equal(deliveryReadiness(root).ready, true);
+  assert.doesNotMatch(initial('App Store Production Build'),/Public App Store upload held/);
   const clear = check();
   assert.equal(clear.status, 0, clear.log);
   assert.equal(clear.out, 'ready=true');

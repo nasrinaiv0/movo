@@ -208,7 +208,7 @@ async function run(env,mode) {
   requireOK(matches(cert,id,Date.now()),'Certificate expired or no longer matches the private key.');
   const {p12,password} = packageIdentity(id,cert,env.RUNNER_TEMP);
   const child = Object.fromEntries(['HOME','PATH','LANG','DEVELOPER_DIR','RUNNER_TEMP','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY',
-    'GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','VERSION','BUILD_NUMBER','UPLOAD_REQUESTED','APPLE_TEAM_ID']
+    'GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','VERSION','BUILD_NUMBER','UPLOAD_REQUESTED','MOVO_DISTRIBUTION','APPLE_TEAM_ID']
     .map(k=>[k,env[k]]));
   const signed = spawnSync('python3',['scripts/apple-release/release.py','sign'],{stdio:'inherit',env:{
     ...child, APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:password,

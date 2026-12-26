@@ -222,23 +222,28 @@ class Contract(unittest.TestCase):
     def test_installed_xcode_supports_internal_testing_only(self):
         release.require_internal_export_tool()
 
-    def test_export_options_are_manual_and_internal_only_for_a_requested_delivery(self):
+    def test_manual_exports_distinguish_delivery_from_audience(self):
         for target in (signing.PHONE_ONLY, signing.COMBINED):
             profiles = dict.fromkeys(signing.ipa_bundles(target), UUID)
-            for requested in ('false', 'true'):
-                options = signing.export_options(TEAM, FINGERPRINT, profiles, requested)
-                self.assertIs(options.get('testFlightInternalTestingOnly', False), requested == 'true')
+            for mode in ('App Store Production Build', 'TestFlight Internal Build', 'Download IPA only'):
+                options = signing.export_options(TEAM, FINGERPRINT, profiles, mode)
+                self.assertIs(options['testFlightInternalTestingOnly'], mode == 'TestFlight Internal Build')
                 self.assertEqual(options['method'], 'app-store-connect')
                 self.assertEqual(options['destination'], 'export')
                 self.assertEqual(options['provisioningProfiles'], profiles)
                 self.assertEqual(options['signingStyle'], 'manual')
                 self.assertIs(options['manageAppVersionAndBuildNumber'], False)
                 self.assertIs(options['uploadSymbols'], False)
-            for bad in ('yes', 'True', None):
+            for bad in ('yes', 'True', 'true', 'false', None, ''):
                 with self.assertRaises(Held):
                     signing.export_options(TEAM, FINGERPRINT, profiles, bad)
 
     def test_internal_export_cannot_downgrade_to_app_store_eligible(self):
+        base = {'method':'app-store-connect','destination':'export'}
+        for invalid in [base, *[{**base, 'testFlightInternalTestingOnly': v} for v in (True, 'false', None, 0)]]:
+            with self.assertRaises(Held):
+                release.verify_export(invalid, False)
+        self.assertIs(release.verify_export({**base, 'testFlightInternalTestingOnly': False}, False), False)
         self.assertTrue(release.verify_export({'testFlightInternalTestingOnly': True,
                                               'method':'app-store-connect','destination':'export'}, True))
         for value in (False, 'true', None, 1):
@@ -264,7 +269,7 @@ class Contract(unittest.TestCase):
                 for key, value in {**files, **(changes or {})}.items():
                     archive.writestr(key,value)
             notices = hashlib.sha256(files[phone+'public/third-party-notices.txt']).hexdigest()
-            release.check_internal_payload(ipa, target, '1.0', '1000.1.1', notices)
+            release.check_delivery_payload(ipa, target, '1.0', '1000.1.1', notices)
 
         check()
         watch = {phone+'Watch/MOVOWatch.app/Info.plist':plistlib.dumps(info(WATCH))}
@@ -301,27 +306,40 @@ class Contract(unittest.TestCase):
             archive.write(generated, phone+'public/third-party-notices.txt')
         out = self.temp / 'movo-ipa'
         env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a'*40, GITHUB_RUN_ID='1',
-                   GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='true', MOVO_BUILD_TARGET=signing.PHONE_ONLY)
+                   GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='true', MOVO_DISTRIBUTION=signing.INTERNAL, MOVO_BUILD_TARGET=signing.PHONE_ONLY)
         with patch.object(release, 'NOTICE_SOURCE', generated):
             digest = release.evidence(source, out, env, {}, 1, internal_only=True)
         receipt = out / 'manifest.json'
         delivery = {**env, 'VERIFIED_SHA256': digest}
+        # Equal bytes cannot move between audiences.
+        production = {**delivery, 'MOVO_DISTRIBUTION':signing.PRODUCTION}
+        with patch.dict(os.environ, production, clear=True), self.assertRaisesRegex(Held, 'audience'):
+            release.verify_delivery(self.temp)
+        internal_record = receipt.read_bytes()
+        production_record = {**json.loads(internal_record), 'distributionMode': signing.PRODUCTION,
+                             'testFlightInternalTestingOnly':False}
+        receipt.write_text(json.dumps(production_record))
+        with patch.dict(os.environ, production, clear=True):
+            release.verify_delivery(self.temp)
+        with patch.dict(os.environ, delivery, clear=True), self.assertRaisesRegex(Held, 'audience'):
+            release.verify_delivery(self.temp)
+        receipt.write_bytes(internal_record)
         # The runner's widget selection must reject a package with no extension.
         with patch.dict(os.environ, delivery), self.assertRaisesRegex(Held, 'Home Screen widgets option'):
-            release.verify_internal(self.temp)
+            release.verify_delivery(self.temp)
         # Check the producer's notices using only the settings that created this package.
         with patch.dict(os.environ, delivery, clear=True):
-            release.verify_internal(self.temp)
+            release.verify_delivery(self.temp)
             self.assertEqual((out/'MOVO.ipa').read_bytes(), source.read_bytes())
             manifest = json.loads(receipt.read_text())
             for bad in (hashlib.sha256(local).hexdigest(), None, ''):
                 manifest['compliance']['licenseNoticesSha256'] = bad
                 receipt.write_text(json.dumps(manifest))
                 with self.assertRaisesRegex(Held, 'license notices'):
-                    release.verify_internal(self.temp)
+                    release.verify_delivery(self.temp)
             (out/'MOVO.ipa').write_bytes(b'tampered')
             with self.assertRaisesRegex(Held, 'differs from the verified build'):
-                release.verify_internal(self.temp)
+                release.verify_delivery(self.temp)
 
     def test_certificate_team_expiry_and_empty_identity(self):
         values = {signing.CERT: b'synthetic', signing.PASSWORD: 'synthetic', 'APPLE_TEAM_ID': TEAM}
@@ -338,7 +356,7 @@ class Contract(unittest.TestCase):
         work = self.temp / 'movo-signing'
         env = dict.fromkeys(signing.SECRET_NAMES, base64.b64encode(b'fictional').decode())
         env['APPLE_TEAM_ID'] = TEAM
-        env['UPLOAD_REQUESTED'] = 'true'
+        env.update(UPLOAD_REQUESTED='true', MOVO_DISTRIBUTION=signing.INTERNAL)
         identifiers = {APP: UUID, WATCH: UUID.replace('1234', '5678')}
 
         def decode(_, bundle):
@@ -364,6 +382,7 @@ class Contract(unittest.TestCase):
         directory, work = self.temp / 'profiles', self.temp / 'movo-signing'
         env = dict.fromkeys(signing.SECRET_NAMES, base64.b64encode(b'fictional').decode())
         env['APPLE_TEAM_ID'] = TEAM
+        env.update(UPLOAD_REQUESTED='true', MOVO_DISTRIBUTION=signing.PRODUCTION)
         env.pop(signing.PROFILE_KEYS[WATCH])
         with self.assertRaisesRegex(Held, 'APPLE_WATCH_PROVISIONING_PROFILE_BASE64'):
             signing.take_secrets(env.copy())
@@ -484,7 +503,7 @@ class Contract(unittest.TestCase):
         source.write_bytes(b'fixture only')
         out = self.temp / 'artifact'
         env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a' * 40, GITHUB_RUN_ID='1',
-                   GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='false', APPLE_TEAM_ID='do-not-print')
+                   GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='false', MOVO_DISTRIBUTION=signing.DOWNLOAD, APPLE_TEAM_ID='do-not-print')
         digest = release.evidence(source, out, env, {'xcode': '27.2'}, 3)
         self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
         self.assertEqual((out / 'MOVO.ipa.sha256').read_text(), digest + '  MOVO.ipa\n')
@@ -499,14 +518,25 @@ class Contract(unittest.TestCase):
         self.assertFalse(manifest['uploadRequested'])
         self.assertIs(manifest['testFlightInternalTestingOnly'], False)
         self.assertEqual(manifest['compliance']['internalOnlyExport'], 'not requested')
+        production = self.temp / 'store'
+        store = {**env, 'UPLOAD_REQUESTED':'true', 'MOVO_DISTRIBUTION':signing.PRODUCTION}
+        release.evidence(source, production, store, {}, 3)
+        record = json.loads((production / 'manifest.json').read_text())
+        self.assertEqual(record['distributionMode'], signing.PRODUCTION)
+        self.assertIs(record['testFlightInternalTestingOnly'], False)
+        self.assertIs(record['uploadRequested'], True)
+        for invalid in ({'MOVO_DISTRIBUTION':None}, {'MOVO_DISTRIBUTION':signing.DOWNLOAD},
+                        {'UPLOAD_REQUESTED':'false'}, {'UPLOAD_REQUESTED':True}):
+            with self.assertRaises(Held):
+                release.evidence(source, self.temp / 'bad', {**store, **invalid}, {}, 3)
         internal = self.temp / 'internal'
-        release.evidence(source, internal, {**env, 'UPLOAD_REQUESTED':'true'}, {'xcode':'27.2'}, 3, internal_only=True)
+        release.evidence(source, internal, {**env, 'UPLOAD_REQUESTED':'true', 'MOVO_DISTRIBUTION':signing.INTERNAL}, {'xcode':'27.2'}, 3, internal_only=True)
         internal_receipt = json.loads((internal / 'manifest.json').read_text())
         self.assertIs(internal_receipt['testFlightInternalTestingOnly'], True)
         self.assertEqual(internal_receipt['compliance']['internalOnlyExport'], 'confirmed')
         self.assertEqual(internal_receipt['sha256'], digest)
         with self.assertRaises(Held):
-            release.evidence(source, self.temp / 'unconfirmed', {**env, 'UPLOAD_REQUESTED':'true'}, {}, 3)
+            release.evidence(source, self.temp / 'unconfirmed', {**env, 'UPLOAD_REQUESTED':'true', 'MOVO_DISTRIBUTION':signing.INTERNAL}, {}, 3)
         self.assertNotIn('do-not-print', json.dumps(manifest))
         phone = self.temp / 'phone'
         release.evidence(source, phone, {**env, 'MOVO_BUILD_TARGET': 'iPhone + iPad + Duo'}, {'xcode':'27.2'}, 3)
@@ -521,10 +551,15 @@ class Contract(unittest.TestCase):
     def test_summary_never_confuses_artifact_with_apple_acceptance(self):
         env = dict(GITHUB_SHA='a' * 40, STATUS='failure', GITHUB_RUN_ID='1', ARTIFACT='https://example.invalid',
                    SIGNING='success', ASSETS='success', STEPS_JSON='{"upload":{"outcome":"failure"}}',
-                   UPLOAD_REQUESTED='true', DELIVERY='failure')
+                   UPLOAD_REQUESTED='true', MOVO_DISTRIBUTION=signing.INTERNAL, DELIVERY='failure')
         waiting = summary({**env, 'STATUS': 'success', 'DELIVERY': 'pending', 'STEPS_JSON': '{}'})
         self.assertIn('Upload requested', waiting)
         self.assertIn('TestFlight Internal Only', waiting)
+        production = summary({**env, 'STATUS':'success', 'DELIVERY':'pending', 'STEPS_JSON':'{}',
+                              'MOVO_DISTRIBUTION':signing.PRODUCTION})
+        self.assertIn('App Store production', production)
+        self.assertNotIn('TestFlight Internal Only', production)
+        self.assertNotIn('Accepted by Apple', production)
         self.assertNotIn('dispatch reviewed main again', waiting)
         self.assertNotIn('Accepted by Apple', waiting)
         self.assertNotIn('store reviews for upload', waiting)
@@ -632,13 +667,14 @@ class HomeScreenWidgets(unittest.TestCase):
         unused = env.copy()
         self.assertNotIn(signing.PROFILE_KEYS[WIDGET], signing.take_secrets(unused))
         self.assertFalse(unused)
+        env.update(UPLOAD_REQUESTED='false', MOVO_DISTRIBUTION=signing.DOWNLOAD)
         with patch.dict(os.environ, env, clear=True), patch.object(signing, 'PROFILE_DIR', directory), \
                 patch.object(signing, 'install_identity', return_value=FINGERPRINT), \
                 patch.object(signing, 'read_profile', side_effect=lambda _, bundle:
                              {**self.profile(bundle, [GROUP]), 'UUID': identifiers[bundle]}):
             _, _, installed = signing.install(work, signing.PHONE_ONLY, True)
             self.assertEqual(installed, identifiers)
-            self.assertFalse(os.environ)
+            self.assertEqual(set(os.environ), {"UPLOAD_REQUESTED", "MOVO_DISTRIBUTION"})
             options = plistlib.loads((work / 'ExportOptions.plist').read_bytes())
             self.assertEqual(options['provisioningProfiles'], identifiers)
             self.assertEqual(len(list(directory.iterdir())), 2)
@@ -742,7 +778,7 @@ class HomeScreenWidgets(unittest.TestCase):
             with zipfile.ZipFile(self.temp / 'MOVO.ipa', 'w') as archive:
                 for name, value in {**files, **contents}.items():
                     archive.writestr(name, value)
-            release.check_internal_payload(self.temp / 'MOVO.ipa', signing.PHONE_ONLY, '1.0', '1000.1.1', notices, widgets)
+            release.check_delivery_payload(self.temp / 'MOVO.ipa', signing.PHONE_ONLY, '1.0', '1000.1.1', notices, widgets)
 
         check(app(False), False)
         check({**app(True), **extension}, True)
@@ -757,7 +793,7 @@ class HomeScreenWidgets(unittest.TestCase):
         source = self.temp / 'bytes'
         source.write_bytes(b'fixture only')
         env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a' * 40, GITHUB_RUN_ID='1', GITHUB_RUN_ATTEMPT='1',
-                   UPLOAD_REQUESTED='true', MOVO_BUILD_TARGET=signing.COMBINED)
+                   UPLOAD_REQUESTED='true', MOVO_DISTRIBUTION=signing.INTERNAL, MOVO_BUILD_TARGET=signing.COMBINED)
         out = self.temp / 'movo-ipa'
         digest = release.evidence(source, out, {**env, 'MOVO_INCLUDE_WIDGETS': 'true'}, {}, 3, internal_only=True)
         manifest = json.loads((out / 'manifest.json').read_text())
@@ -766,16 +802,16 @@ class HomeScreenWidgets(unittest.TestCase):
         self.assertEqual(manifest['signing']['verified'], [APP, WATCH, WIDGET])
         for value, widgets in [('true', True), ('false', False), (None, False)]:
             chosen = {**env, 'VERIFIED_SHA256': digest, **({'MOVO_INCLUDE_WIDGETS': value} if value else {})}
-            with patch.dict(os.environ, chosen, clear=True), patch.object(release, 'check_internal_payload') as check:
+            with patch.dict(os.environ, chosen, clear=True), patch.object(release, 'check_delivery_payload') as check:
                 if widgets:
-                    release.verify_internal(self.temp)
+                    release.verify_delivery(self.temp)
                     self.assertIs(check.call_args.args[-1], True)
                 else:
                     with self.assertRaisesRegex(Held, 'widgets option'):
-                        release.verify_internal(self.temp)
+                        release.verify_delivery(self.temp)
                     check.assert_not_called()
         text = dict(GITHUB_SHA='a' * 40, STATUS='success', GITHUB_RUN_ID='1', STEPS_JSON='{}', SIGNING='success', ASSETS='success',
-                    UPLOAD_REQUESTED='false', DELIVERY='pending', ARTIFACT='https://example.invalid', MOVO_BUILD_TARGET=signing.PHONE_ONLY)
+                    UPLOAD_REQUESTED='false', MOVO_DISTRIBUTION=signing.DOWNLOAD, DELIVERY='pending', ARTIFACT='https://example.invalid', MOVO_BUILD_TARGET=signing.PHONE_ONLY)
         self.assertIn('Build target — iPhone + iPad + Duo with Home Screen widgets\n', summary({**text, 'MOVO_INCLUDE_WIDGETS': 'true'}))
         self.assertNotIn('widgets', summary({**text, 'MOVO_INCLUDE_WIDGETS': 'false'}))
 
@@ -962,9 +998,9 @@ class ExportVerification(unittest.TestCase):
     def test_failed_inspection_cleans_up_and_produces_no_ipa_evidence(self):
         signing_dir = self.work / 'movo-signing'
         signing_dir.mkdir()
-        options = signing.export_options(TEAM, FINGERPRINT, self.profiles, 'true')
+        options = signing.export_options(TEAM, FINGERPRINT, self.profiles, signing.INTERNAL)
         (signing_dir / 'ExportOptions.plist').write_bytes(plistlib.dumps(options))
-        with patch.dict(os.environ, BUILD_NUMBER='1000.1.1', VERSION='1.0', UPLOAD_REQUESTED='true'), \
+        with patch.dict(os.environ, BUILD_NUMBER='1000.1.1', VERSION='1.0', UPLOAD_REQUESTED='true', MOVO_DISTRIBUTION=signing.INTERNAL), \
                 patch.object(release, 'install', return_value=(TEAM, FINGERPRINT, self.profiles)), \
                 patch.object(release, 'tools'), patch.object(release, 'archive'), \
                 patch.object(release, 'inspect_ipa', side_effect=Held('Watch companion verification failed')), \
