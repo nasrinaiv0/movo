@@ -201,19 +201,31 @@ def install_identity(work, values):
     return fingerprint
 
 
-def export_options(team, fingerprint, profiles, requested):
-    require(requested in ('true', 'false'), 'Unknown Apple distribution audience.')
+DOWNLOAD = 'Download IPA only'
+INTERNAL = 'TestFlight Internal Build'
+PRODUCTION = 'App Store Production Build'
+
+
+def distribution(env):
+    mode = env.get('MOVO_DISTRIBUTION')
+    require(mode in (DOWNLOAD, INTERNAL, PRODUCTION), 'Unknown Apple distribution audience.')
+    require(env.get('UPLOAD_REQUESTED') == ('false' if mode == DOWNLOAD else 'true'),
+            'Apple distribution does not match the delivery request.')
+    return mode
+
+
+def export_options(team, fingerprint, profiles, mode):
+    require(mode in (DOWNLOAD, INTERNAL, PRODUCTION), 'Unknown Apple distribution audience.')
     # Xcode marks the build during export. The next job can only transport the
     # verified bytes, so setting a tester group at upload time would be too late.
-    options = dict(method='app-store-connect', destination='export', signingStyle='manual',
-                   teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,
-                   manageAppVersionAndBuildNumber=False, uploadSymbols=False)
-    if requested == 'true':
-        options['testFlightInternalTestingOnly'] = True
-    return options
+    return dict(method='app-store-connect', destination='export', signingStyle='manual',
+                teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,
+                testFlightInternalTestingOnly=mode == INTERNAL,
+                manageAppVersionAndBuildNumber=False, uploadSymbols=False)
 
 
 def install(work, target=COMBINED, widgets=False):
+    mode = distribution(os.environ)
     values = take_secrets(os.environ, target, widgets)
     work.mkdir(mode=0o700)
     team = values['APPLE_TEAM_ID']
@@ -231,7 +243,7 @@ def install(work, target=COMBINED, widgets=False):
         with destination.open('xb') as installed:
             installed.write(values[key])
         profiles[bundle] = uuid
-    options = export_options(team, fingerprint, profiles, os.environ.get('UPLOAD_REQUESTED', 'false'))
+    options = export_options(team, fingerprint, profiles, mode)
     (work / 'ExportOptions.plist').write_bytes(plistlib.dumps(options))
     return team, fingerprint, profiles
 

@@ -1,7 +1,7 @@
 """Summarize only public run facts, including partial and failed deliveries."""
 import json
 import os
-from signing import COMBINED, PHONE_ONLY
+from signing import COMBINED, PHONE_ONLY, PRODUCTION
 
 
 def summary(env):
@@ -13,6 +13,7 @@ def summary(env):
     run = f"https://github.com/nasrinaiv0/movo/actions/runs/{env['GITHUB_RUN_ID']}"
     artifact = env.get('ARTIFACT')
     requested = env.get('UPLOAD_REQUESTED') == 'true'
+    production = env.get('MOVO_DISTRIBUTION') == PRODUCTION
     accepted = requested and env.get('ACCEPTED') == 'true' and env.get('DELIVERY') == 'success'
     delivery = 'Disabled'
     if requested:
@@ -27,11 +28,12 @@ def summary(env):
     blockers = ', '.join(failed) or 'incomplete run'
     if requested and env.get('DELIVERY') == 'pending' and artifact and env['STATUS'] == 'success':
         success = True
-        delivery = 'Prepared for TestFlight Internal Only. Upload requested. See the TestFlight job for the final outcome.'
-        action = 'Check the TestFlight job for Apple acceptance before starting another upload.'
+        audience = 'App Store production' if production else 'TestFlight Internal Only'
+        delivery = f'Prepared for {audience}. Upload requested. See the delivery job for the final outcome.'
+        action = 'Check the delivery job for Apple acceptance before starting another upload.'
     elif success:
-        action = ('Check processing, encryption questions and internal testers in TestFlight.' if accepted
-                  else 'Extract MOVO.ipa within seven days and verify MOVO.ipa.sha256. For internal testing, select TestFlight Internal Only in a fresh run.')
+        action = ('Check processing, the build audience and encryption questions in App Store Connect.' if accepted
+                  else 'Extract MOVO.ipa within seven days and verify MOVO.ipa.sha256. For delivery, select the intended distribution in a fresh run.')
     else:
         action = 'Review the failed step and blockers above, correct the issue and dispatch reviewed main again.'
         if requested and env.get('DELIVERY') in ('failure', 'cancelled'):
@@ -44,7 +46,7 @@ def summary(env):
         f"- Archive, signing and IPA verification — {env['SIGNING']}",
         f"- Assets and native configuration — {env['ASSETS']} · Review store declarations and applicable rights before upload.",
         '- IPA — ' + (f'[Download MOVO-iOS-Signed-IPA]({artifact})' if artifact else 'unavailable'),
-        '- TestFlight — ' + delivery,
+        '- App Store Connect — ' + delivery,
         '- Blockers — ' + ('none for this operation' if success else blockers),
         '- Next — ' + action,
         '- Public submission remains separate. Signed device, live backend and purchase lifecycle evidence are still required.',

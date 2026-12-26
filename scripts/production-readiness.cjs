@@ -22,7 +22,7 @@ function inspect(store, env, root = process.cwd()) {
   if (store === 'apple') {
     try { checkRepository(root); } catch { issues.push('Check iOS and Watch identity, icons and privacy declarations.'); }
     notes.push('The build selects a number automatically and verifies the signing identity.');
-    if (env.TESTFLIGHT_ENABLED === 'true') notes.push('The owner can select Upload to App Store Connect on a new combined build. Delivery is off by default.');
+    if (env.TESTFLIGHT_ENABLED === 'true') notes.push('The owner can choose TestFlight Internal Build or App Store Production Build on either signed target. Public uploads require current review records. Delivery is off by default.');
   } else {
     notes.push('The build selects a number and checks the signed AAB against the existing upload key.');
     notes.push('Before upload, confirm the registered certificate and unused version in Play Console.');

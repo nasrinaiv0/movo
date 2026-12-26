@@ -14,7 +14,7 @@ from pathlib import Path
 from intent_metadata import check_intents
 from signing import (APP, WATCH, WIDGET, GROUP, COMBINED, Held, cleanup, decode_dict, install, ipa_bundles,
                      read_profile, require, run, target_name, validate_entitlements, validate_profile,
-                     widgets_selected)
+                     widgets_selected, distribution, INTERNAL, PRODUCTION, DOWNLOAD)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ios_toolchain
@@ -51,7 +51,7 @@ def require_internal_export_tool():
 
 def verify_export(options, internal_only):
     require(options.get('method') == 'app-store-connect' and options.get('destination') == 'export'
-            and options.get('testFlightInternalTestingOnly', False) is internal_only,
+            and options.get('testFlightInternalTestingOnly') is internal_only,
             'Xcode distribution or TestFlight audience mismatch.')
     return internal_only
 
@@ -291,7 +291,7 @@ def check_disclosures(info, read, notices_sha256):
             'Missing or changed license notices in the verified build.')
 
 
-def check_internal_payload(ipa, target, version, number, notices_sha256, widgets=False):
+def check_delivery_payload(ipa, target, version, number, notices_sha256, widgets=False):
     """Read the signed ZIP in place. Never unpack, re-sign or rewrite it during delivery."""
     phone = 'Payload/App.app/'
     watch = phone + 'Watch/MOVOWatch.app/'
@@ -331,27 +331,30 @@ def file_sha256(path):
     return checksum.hexdigest()
 
 
-def verify_internal(temp):
+def verify_delivery(temp):
     env = os.environ
+    mode = distribution(env)
     ipa = temp / 'movo-ipa/MOVO.ipa'
-    require(env.get('UPLOAD_REQUESTED') == 'true' and ipa.is_file() and not ipa.is_symlink(),
-            'Expected the original internal TestFlight artifact.')
+    require(mode != DOWNLOAD and ipa.is_file() and not ipa.is_symlink(),
+            'Expected the original signed delivery artifact.')
     require(file_sha256(ipa) == env.get('VERIFIED_SHA256'), 'Downloaded IPA differs from the verified build.')
     receipt = ipa.with_name('manifest.json')
     require(receipt.is_file() and not receipt.is_symlink(), 'Missing build manifest.')
     manifest = json.loads(receipt.read_bytes())
-    require(manifest.get('sha256') == env['VERIFIED_SHA256'] and manifest.get('testFlightInternalTestingOnly') is True,
-            'Expected the verified internal TestFlight export.')
+    require(manifest.get('sha256') == env['VERIFIED_SHA256'] and manifest.get('distributionMode') == mode
+            and manifest.get('distribution') == 'app-store-connect' and manifest.get('uploadRequested') is True
+            and manifest.get('testFlightInternalTestingOnly') is (mode == INTERNAL),
+            'Verified export does not match the requested audience.')
     widgets = widgets_selected(env)
     require(manifest.get('widgetBundleId') == (WIDGET if widgets else None),
             'The verified build does not match the Home Screen widgets option.')
-    check_internal_payload(ipa, env['MOVO_BUILD_TARGET'], env['VERSION'], env['BUILD_NUMBER'],
+    check_delivery_payload(ipa, env['MOVO_BUILD_TARGET'], env['VERSION'], env['BUILD_NUMBER'],
                            manifest.get('compliance', {}).get('licenseNoticesSha256'), widgets)
 
 
 def evidence(ipa, out, env, versions, count, *, internal_only=False):
-    require(env.get('UPLOAD_REQUESTED') == ('true' if internal_only else 'false'),
-            'Export audience does not match delivery request.')
+    mode = distribution(env)
+    require(internal_only is (mode == INTERNAL), 'Export audience does not match delivery request.')
     build_target = env.get('MOVO_BUILD_TARGET', COMBINED)
     bundles = ipa_bundles(build_target, widgets_selected(env))
     out.mkdir(mode=0o700)
@@ -365,9 +368,10 @@ def evidence(ipa, out, env, versions, count, *, internal_only=False):
         **({'widgetBundleId': WIDGET, 'appGroup': GROUP} if WIDGET in bundles else {}),
         'build': env['BUILD_NUMBER'], 'commit': env['GITHUB_SHA'], 'sha256': digest,
         'run': env['GITHUB_RUN_ID'], 'attempt': env['GITHUB_RUN_ATTEMPT'], 'toolchain': versions,
-        'distribution': 'app-store-connect', 'testFlightInternalTestingOnly': internal_only, 'signing': {
+        'distribution': 'app-store-connect', 'distributionMode': mode,
+        'testFlightInternalTestingOnly': internal_only, 'signing': {
             'verified': list(bundles), 'profiles': 'matched', 'entitlements': 'verified', 'appAttest': 'production'},
-        'compliance': {'stage': 'apple build', 'records': 'not evaluated',
+        'compliance': {'stage': 'apple build', 'records': 'upload preflight passed' if mode == PRODUCTION else 'not evaluated',
                        'internalOnlyExport': 'confirmed' if internal_only else 'not requested',
                        'licenseNoticesSha256': file_sha256(NOTICE_SOURCE),
                        'assets': 'original-only passed', 'upload': 'not evaluated',
@@ -392,16 +396,18 @@ def sign(temp):
         widgets = widgets_selected(env)
         team, fingerprint, profiles = install(work, target, widgets)
         versions = tools(target)
-        internal_only = env['UPLOAD_REQUESTED'] == 'true'
+        mode = distribution(env)
+        internal_only = mode == INTERNAL
         verify_export(plistlib.loads((work / 'ExportOptions.plist').read_bytes()), internal_only)
         ipa = archive(temp / 'movo-native', work, team, profiles, number, target, widgets)
         receipt = work / 'export/ExportOptions.plist'
-        if internal_only and receipt.exists():
-            require(plistlib.loads(receipt.read_bytes()).get('testFlightInternalTestingOnly') is True,
-                    'Xcode did not confirm TestFlight Internal Only in the export receipt.')
+        if receipt.exists():
+            # Xcode may omit a default-false key from its output receipt.
+            require(plistlib.loads(receipt.read_bytes()).get('testFlightInternalTestingOnly', False) is internal_only,
+                    'Xcode export receipt does not match the selected distribution audience.')
         count = inspect_ipa(ipa, work, team, fingerprint, profiles, version, number, target, widgets)
-        if internal_only:
-            check_internal_payload(ipa, target, version, number, file_sha256(NOTICE_SOURCE), widgets)
+        if mode != DOWNLOAD:
+            check_delivery_payload(ipa, target, version, number, file_sha256(NOTICE_SOURCE), widgets)
         digest = evidence(ipa, temp / 'movo-ipa', env, versions, count, internal_only=internal_only)
         with open(env['GITHUB_OUTPUT'], 'a') as output:
             print('sha256=' + digest, file=output)
@@ -418,7 +424,7 @@ if __name__ == '__main__':
                 require_internal_export_tool()
             print(json.dumps(tools(os.environ.get('MOVO_BUILD_TARGET', COMBINED))))
         else:
-            {'resolve': resolve, 'sign': sign, 'verify-internal': verify_internal, 'cleanup': cleanup}[command](Path(os.environ['RUNNER_TEMP']))
+            {'resolve': resolve, 'sign': sign, 'verify-delivery': verify_delivery, 'cleanup': cleanup}[command](Path(os.environ['RUNNER_TEMP']))
     except Held as exc:
         if os.getenv('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:

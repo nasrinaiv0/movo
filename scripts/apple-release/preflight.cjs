@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { checkReleaseCI, INITIAL_CI_WAIT } = require('../check-movo-release-ci.cjs');
 const { run, readRegister, reviewStatus } = require('../check-store-compliance.cjs');
+const { distribution, production } = require('./targets.cjs');
 
 async function provenance(env, head, { waitForCI = false } = {}) {
   const sha = env.GITHUB_SHA;
@@ -83,8 +84,8 @@ async function allocate(env, request=fetch) {
       !/^[1-9][0-9]{0,7}$/.test(env.GITHUB_RUN_NUMBER)) throw Error('Missing or invalid build history.');
   // Apple's dotted components have widths 4, 2 and 2. Carry into the next
   // component rather than producing an invalid .100 suffix.
-  // Rejected builds can disappear from both histories. Build 1.0.25 already reached TestFlight.
-  const start = Math.max(numeric('1.0.26'), 10000 + run - 1, highest + 1);
+  // Rejected builds can disappear from both histories. Build 1.0.33 already reached TestFlight.
+  const start = Math.max(numeric('1.0.34'), 10000 + run - 1, highest + 1);
   for (let n = start; n < start + 50 && n <= 99999999; n++) {
     const number = requested([Math.floor(n/10000), Math.floor(n/100)%100, n%100].join('.'), highest);
     try {
@@ -125,7 +126,16 @@ async function main() {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const initial = process.argv[2] !== '--recheck';
   if (initial) {
-    errors.push(...blockers(run, env.UPLOAD_REQUESTED === 'true'));
+    const { mode, upload, internalOnly } = distribution(env);
+    if (String(upload) !== env.UPLOAD_REQUESTED) throw Error('Apple delivery selection mismatch.');
+    errors.push(...blockers(run, internalOnly));
+    if (mode === production && !errors.length) {
+      const review = deliveryReadiness(process.cwd());
+      if (!review.ready) {
+        fs.appendFileSync(env.GITHUB_STEP_SUMMARY, review.summary);
+        errors.push('Public App Store upload held. Complete both sets of reviews for this candidate.');
+      }
+    }
     const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
   }

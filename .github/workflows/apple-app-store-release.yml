@@ -1,4 +1,5 @@
 name: Build Apple Production IPA
+run-name: MOVO iOS · ${{ inputs.distribution }} · ${{ inputs.build_target }}
 
 on:
   workflow_dispatch:
@@ -21,13 +22,18 @@ on:
         type: boolean
         required: false
         default: false
-      upload_to_app_store_connect:
-        description: Upload to App Store Connect (TestFlight Internal Only)
-        type: boolean
-        required: false
-        default: false
+      distribution:
+        description: Both Build options upload to Apple. No submission for review.
+        type: choice
+        required: true
+        default: Download IPA only
+        options:
+          - Download IPA only
+          - TestFlight Internal Build
+          - App Store Production Build
+          - Check latest Apple build
       reuse_only:
-        description: Reuse existing signing only. No certificate or profile creation or TestFlight delivery.
+        description: Reuse existing signing only. No certificate or profile creation or upload.
         type: boolean
         required: false
         default: false
@@ -46,7 +52,9 @@ jobs:
   reject:
     if: >-
       github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo' ||
-      (inputs.upload_to_app_store_connect && (contains(inputs.build_target, 'test only') || inputs.reuse_only)) ||
+      !contains(fromJSON('["Download IPA only","TestFlight Internal Build","App Store Production Build","Check latest Apple build"]'), inputs.distribution) ||
+      (inputs.distribution != 'Download IPA only' && contains(inputs.build_target, 'test only')) ||
+      (inputs.reuse_only && (inputs.distribution == 'TestFlight Internal Build' || inputs.distribution == 'App Store Production Build')) ||
       (inputs.include_widgets && contains(inputs.build_target, 'test only')) ||
       !contains(fromJSON('["iPhone + iPad + Duo + Apple Watch","iPhone + iPad + Duo","iPhone + iPad + Duo + Apple Watch (test only)","iPhone (test only)","iPad (test only)","Duo (test only)","Apple Watch (test only)"]'), inputs.build_target)
     runs-on: ubuntu-latest
@@ -54,14 +62,14 @@ jobs:
     steps:
       - name: Reject untrusted source or unknown target without requesting credentials
         run: |
-          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Home Screen widgets and Internal TestFlight require a signed target, not a test, with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo. Use Download IPA only and disable widgets for simulator tests. Uploads require a signed target with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   watch-test:
     name: Apple Watch (test-only companion for MOVO on iPhone)
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
-      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch (test only)' && !inputs.upload_to_app_store_connect &&
+      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch (test only)' && inputs.distribution == 'Download IPA only' &&
       !inputs.include_widgets
     runs-on: xcode-27
     permissions:
@@ -90,7 +98,7 @@ jobs:
     name: Simulator test
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
-      github.ref == 'refs/heads/main' && !inputs.upload_to_app_store_connect && !inputs.include_widgets &&
+      github.ref == 'refs/heads/main' && inputs.distribution == 'Download IPA only' && !inputs.include_widgets &&
       contains(fromJSON('["iPhone + iPad + Duo + Apple Watch (test only)","iPhone (test only)","iPad (test only)","Duo (test only)"]'), inputs.build_target)
     permissions:
       contents: read
@@ -105,7 +113,8 @@ jobs:
   release:
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
-      (!inputs.upload_to_app_store_connect || !inputs.reuse_only) &&
+      (inputs.distribution == 'Download IPA only' ||
+       (!inputs.reuse_only && (inputs.distribution == 'TestFlight Internal Build' || inputs.distribution == 'App Store Production Build'))) &&
       (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo')
     runs-on: xcode-27
     environment: apple-app-store-release
@@ -119,6 +128,7 @@ jobs:
       requested: ${{ steps.identity.outputs.requested }}
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}
+      MOVO_DISTRIBUTION: ${{ inputs.distribution }}
       MOVO_INCLUDE_WIDGETS: ${{ inputs.include_widgets }}
       CI: 'true'
       REACT_APP_MOVO_SEASONAL_BRANDING: 'false'
@@ -144,21 +154,20 @@ jobs:
         id: identity
         env:
           ENABLED: ${{ vars.MOVO_TESTFLIGHT_ENABLED }}
-          UPLOAD_SELECTED: ${{ inputs.upload_to_app_store_connect }}
           MOVO_REUSE_ONLY: ${{ inputs.reuse_only }}
           OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
         run: |
           node scripts/check-ios-release-readiness.cjs
           node <<'JS'
           const fs = require('node:fs');
-          const {ipaBundles, widgetsSelected} = require('./scripts/apple-release/targets.cjs');
+          const {ipaBundles, widgetsSelected, distribution, version} = require('./scripts/apple-release/targets.cjs');
           ipaBundles(process.env.MOVO_BUILD_TARGET, widgetsSelected(process.env));
           if (process.env.GITHUB_RUN_ATTEMPT !== '1') throw Error('Start a fresh production workflow.');
           const project = fs.readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
           const versions = [...project.matchAll(/MARKETING_VERSION = (\d+(?:\.\d+){1,2});/g)];
-          if (versions.length !== 4 || new Set(versions.map(m => m[1])).size !== 1) throw Error('Check phone and Watch versions');
+          if (versions.length !== 4 || versions.some(m => m[1] !== version)) throw Error('Check phone and Watch versions');
           fs.appendFileSync(process.env.GITHUB_ENV, 'VERSION=' + versions[0][1] + '\n');
-          const enabled = process.env.UPLOAD_SELECTED === 'true';
+          const enabled = distribution(process.env).upload;
           if (enabled) require('./scripts/apple-release/authorize.cjs').checkUpload(process.env);
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + versions[0][1] + '\nrequested=' + enabled + '\n');
           fs.appendFileSync(process.env.GITHUB_ENV, 'UPLOAD_REQUESTED=' + enabled + '\n');
@@ -245,7 +254,11 @@ jobs:
           node scripts/check-bundled-cloud-config.cjs build
           npm exec --offline -- cap sync ios
           node scripts/check-ios-release-readiness.cjs
-          node scripts/check-app-store-rights.cjs
+          if [[ "$MOVO_DISTRIBUTION" == "App Store Production Build" ]]; then
+            node scripts/check-app-store-rights.cjs --upload
+          else
+            node scripts/check-app-store-rights.cjs
+          fi
           node scripts/check-store-compliance.cjs apple build
           # Capacitor regenerates CapApp-SPM/Package.swift. Reviewed project,
           # source, gates and lockfiles must remain identical to the dispatch.
@@ -324,18 +337,21 @@ jobs:
             echo "[Run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) checkout failed for $GITHUB_SHA. Check repository access and retry from main. No signed build or delivery." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  testflight:
+  delivery:
+    name: Deliver verified IPA · ${{ inputs.distribution }}
     needs: release
     if: >-
-      inputs.upload_to_app_store_connect && needs.release.outputs.requested == 'true' &&
+      (inputs.distribution == 'TestFlight Internal Build' || inputs.distribution == 'App Store Production Build') &&
+      needs.release.outputs.requested == 'true' &&
       needs.release.outputs.artifact != '' && needs.release.outputs.digest != '' &&
       (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo') &&
       !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-app-store-release
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}
+      MOVO_DISTRIBUTION: ${{ inputs.distribution }}
       MOVO_INCLUDE_WIDGETS: ${{ inputs.include_widgets }}
       VERSION: ${{ needs.release.outputs.version }}
       BUILD_NUMBER: ${{ needs.release.outputs.number }}
@@ -363,16 +379,24 @@ jobs:
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
           ENABLED: ${{ vars.MOVO_TESTFLIGHT_ENABLED }}
-          UPLOAD_SELECTED: ${{ inputs.upload_to_app_store_connect }}
           MOVO_REUSE_ONLY: ${{ inputs.reuse_only }}
           OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
         run: |
           node scripts/apple-release/preflight.cjs --recheck
           node scripts/apple-release/authorize.cjs
-      - name: Verify internal TestFlight scope, privacy, licenses and export declarations
+      - name: Recheck selected audience, privacy, licensing and export declarations
         run: |
-          node scripts/check-store-compliance.cjs apple testflight
-          python3 scripts/apple-release/release.py verify-internal
+          case "$MOVO_DISTRIBUTION" in
+            "TestFlight Internal Build")
+              node scripts/check-store-compliance.cjs apple testflight
+              ;;
+            "App Store Production Build")
+              node scripts/check-store-compliance.cjs apple upload
+              node scripts/apple-release/preflight.cjs --delivery-rights
+              ;;
+            *) exit 1 ;;
+          esac
+          python3 scripts/apple-release/release.py verify-delivery
       - name: Recheck build history and validate the original bytes before delivery
         id: upload
         env:
@@ -381,13 +405,25 @@ jobs:
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
           APPROVED_RUN: ${{ steps.permission.outputs.authorized }}
         run: node scripts/apple-release/connect.cjs upload
+      - name: Verify Apple processing, App Store audience and iOS 1.0 selection
+        id: eligibility
+        if: inputs.distribution == 'App Store Production Build' && steps.upload.outputs.accepted == 'true'
+        timeout-minutes: 35
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: node scripts/apple-release/eligibility.cjs uploaded
       - name: Clean up and report acceptance
         if: always()
         env:
           ACCEPTED: ${{ steps.upload.outputs.accepted }}
           UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          ELIGIBILITY: ${{ steps.eligibility.outcome }}
         run: |
-          if [[ "$ACCEPTED" == true ]]; then
+          if [[ "$ACCEPTED" == true && "$MOVO_DISTRIBUTION" == "App Store Production Build" ]]; then
+            echo "Apple accepted build $BUILD_NUMBER. App Store eligibility check — $ELIGIBILITY. [Check iOS 1.0 and any export questions](https://appstoreconnect.apple.com/apps/$APP_ID/distribution/ios/version/inflight). No build was attached or submitted for review. If processing is pending, use Check latest Apple build before another upload." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$ACCEPTED" == true ]]; then
             echo "Apple accepted build $BUILD_NUMBER for internal testing. [Check processing, the Internal indicator and any encryption questions in TestFlight](https://appstoreconnect.apple.com/apps/$APP_ID/testflight/ios). No public submission or tester groups were requested." >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$UPLOAD_OUTCOME" == skipped ]]; then
             echo "No upload was attempted. Check the failed step before starting a fresh run." >> "$GITHUB_STEP_SUMMARY"
@@ -395,3 +431,35 @@ jobs:
             echo "Delivery unconfirmed. Check Apple's delivery history before a new run." >> "$GITHUB_STEP_SUMMARY"
           fi
           if test -f scripts/apple-release/release.py; then python3 scripts/apple-release/release.py cleanup; fi
+
+  inspect:
+    name: Check latest Apple build without signing or uploading
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
+      github.ref == 'refs/heads/main' && inputs.distribution == 'Check latest Apple build' &&
+      (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo')
+    runs-on: ubuntu-latest
+    environment: apple-app-store-release
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - name: Verify current main and owner before using the Apple API
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+          OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
+        run: |
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 && "$OWNER_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_ACTOR_ID" == "$OWNER_ID" ]]
+          node scripts/apple-release/preflight.cjs --recheck
+      - name: Read latest iOS 1.0 build, audience and export state
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: node scripts/apple-release/eligibility.cjs latest
