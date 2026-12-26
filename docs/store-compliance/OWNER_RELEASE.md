@@ -1,6 +1,6 @@
 # Build and download MOVO
 
-Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) or [Apple](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml). Choose **Run workflow** on **main**, then **Download** in the successful run summary. Tap the ZIP in Files within seven days. Both select the number automatically. No setup is needed when the existing credentials and public app settings are in place. Leave TestFlight disabled for build only.
+Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) or [Apple](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml). Choose **Run workflow** on **main**, then **Download** in the successful run summary. Tap the ZIP in Files within seven days. Both select the number automatically. No setup is needed when the existing credentials and public app settings are in place. For an Apple download, keep **Download IPA only** selected.
 
 [All builds](../../README.md#build-for-apple-or-android) · [Optional diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml)
 
@@ -8,7 +8,7 @@ Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-p
 
 Both production builds have defaults. On Apple, [Build target](../app-store/GITHUB_IPA_RELEASE.md#each-release) defaults to **iPhone + iPad + Duo + Apple Watch**. **iPhone + iPad + Duo** needs just the iOS app profile. The **(test only)** choices check the selected devices on the simulator without a signing environment or a downloadable IPA.
 
-For either iPhone choice, **Reuse existing signing only** prevents certificate or profile creation and TestFlight delivery for that run. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
+For either iPhone choice, **Reuse existing signing only** prevents certificate or profile creation and both Apple uploads for that run. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
 
 Before upload, review two topics with the people responsible for the release.
 
@@ -43,11 +43,11 @@ Compare the **upload certificate** SHA-256 in the download summary with the corr
 
 ## Internal TestFlight
 
-From a new owner dispatch on main, choose **iPhone + iPad + Duo** or **iPhone + iPad + Duo + Apple Watch**. Check **Upload to App Store Connect (TestFlight Internal Only)** and leave **Reuse existing signing only** unchecked. Check applicable rights, privacy and export obligations. The separate TestFlight job verifies and delivers the exact IPA. Apple may require encryption answers or documents before testing. See [delivery review](../app-store/GITHUB_IPA_RELEASE.md#delivery-review).
+From a new owner dispatch on main, choose **iPhone + iPad + Duo** or **iPhone + iPad + Duo + Apple Watch**. Choose **TestFlight Internal Build** and leave **Reuse existing signing only** unchecked. Check applicable rights, privacy and export obligations. The separate delivery job verifies and delivers the exact IPA. Apple may require encryption answers or documents before testing. See [delivery review](../app-store/GITHUB_IPA_RELEASE.md#delivery-review).
 
 ## Before delivery or submission
 
-The following records govern public distribution. An internal-only export cannot be submitted for public review.
+For an Apple upload eligible for iOS 1.0, select **App Store Production Build** after completing the records below. The owner and main restrictions still apply. **Check latest Apple build** reads processing, audience and export status. No option submits a build to App Review. An internal-only export requires a new production build.
 
 1. Follow the [record instructions](IPHONE_REVIEW.md) for the exact candidate. Check the eight common topics and two for each target store in [evidence.json](evidence.json). Schema 3 contains the substantive store checks only. Preserve any existing evidence privately and review it against the current candidate before reusing it. The Phase 1 worksheet starts pending.
 2. Complete the [Apple public distribution checks](../app-store/GITHUB_IPA_RELEASE.md#public-distribution) before sending an App Store eligible IPA. For a manual Play upload, run `node scripts/check-store-compliance.cjs google upload` on the clean reviewed candidate and obtain separate authorization.

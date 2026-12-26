@@ -11,11 +11,11 @@ After the approved release PR merges, open a production build below. Select **Ru
 
 On Apple, the device list defaults to **iPhone + iPad + Duo + Apple Watch**. Select **iPhone + iPad + Duo** for the same iOS app without the companion or a Watch profile. MOVO is one app for all three, so there is no signed build for a single device. The **(test only)** choices check one device or all of them in the simulator, without signing. MOVOWatch depends on MOVO for iPhone. Check the run summary for the test result. There is no Watch IPA.
 
-For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), **Reuse existing signing only** prevents certificate or profile creation and disables TestFlight delivery for that run.
+For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), leave **Download IPA only** selected to save a signed artifact. **Reuse existing signing only** prevents profile or certificate creation and disables both uploads.
 
-For [internal TestFlight](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review), select either iPhone target on a fresh run. The configured owner checks **Upload to App Store Connect (TestFlight Internal Only)** and leaves **Reuse existing signing only** unchecked. GitHub signs once. The delivery job downloads the same verified artifact, checks the hash and sends it to Apple. Check processing and encryption questions in App Store Connect.
+For delivery, the configured owner starts a fresh run on reviewed main. Choose [TestFlight Internal Build](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review) for employees or [App Store Production Build](docs/app-store/GITHUB_IPA_RELEASE.md#public-distribution) for an App Store eligible build. Both upload the same IPA verified by that run. Production requires current public review records. **Check latest Apple build** reads the latest iOS 1.0 audience, processing and export state without delivery. No option submits to App Review. Internal builds cannot be promoted.
 
-For public distribution, leave the Apple upload checkbox off. Complete the [public release checks](docs/app-store/GITHUB_IPA_RELEASE.md#public-distribution) before an authorized delivery with [Transporter](https://apps.apple.com/app/transporter/id1450874784). Internal-only builds cannot be promoted to the App Store. Upload the Android AAB in [Play Console](https://play.google.com/console) after authorization.
+Upload the Android AAB in [Play Console](https://play.google.com/console) only after separate authorization and applicable checks.
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
 

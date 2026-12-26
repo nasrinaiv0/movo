@@ -515,7 +515,8 @@ def verify_friend_workspace_concurrency():
         sql(f"""do $$ begin
           if exists(select 1 from public.movo_friend_requests where id='{request}')
             or (select count(*) from public.movo_friend_connections where member_low='{a}' and member_high='{b}')<>{expected}
-            or exists(select 1 from public.movo_friend_reports where message_id='{message}')
+            or exists(select 1 from public.movo_friend_messages where id='{message}')
+            or (select count(*) from public.movo_friend_reports where message_id='{message}' and message_text='Synthetic report ordering')<>{1 if mode == "report_first" else 0}
           then raise exception 'workspace ordering violated'; end if;
         end $$;""", "ordered workspace result: " + mode)
 
@@ -682,7 +683,7 @@ def main():
         upgrade_versions = ("20261111133000", "20261111133100", "20261111133200")
         # Rehearse the pending chat/import/loan/workspace capabilities and forward grant fixes.
         # This is a repository-derived approximation, not a production dump.
-        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712", "20261219220000", "20261226020000")
+        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712", "20261219220000", "20261226020000", "20261226060000")
         pending = [migration for migration in migrations if migration.name[:14] in pending_versions]
         if tuple(migration.name[:14] for migration in pending) != pending_versions:
             raise RuntimeError("Unexpected pending friend/loan/workspace/withdrawal migration sequence")
@@ -811,7 +812,9 @@ def main():
         sql((ROOT / "supabase/tests/friend_workspace.test.sql").read_text(),
             "owner-scoped outgoing requests, message report references and erasure")
         sql((ROOT / "supabase/tests/friend_report_review.test.sql").read_text(),
-            "friend report desk: no own cases, one message at a time, recorded decisions and account deletion")
+            "friend report desk: no own cases, one message at a time, recorded decisions, copies that survive blocking and account deletion")
+        sql((ROOT / "supabase/tests/friend_report_copy.test.sql").read_text(),
+            "reported texts outlive block and removal by either side, until the case is closed or an account is deleted")
         sql((ROOT / "supabase/tests/loan_payment_accounts.test.sql").read_text(),
             "loan payment account isolation, currency and single-ledger posting")
         sql((ROOT / "supabase/tests/atomic_loan_disbursement.test.sql").read_text(),

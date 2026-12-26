@@ -65,7 +65,7 @@ jobs:
         run: |
           MOVO_UI_QA_ENTRY=safety NODE_ENV=development node scripts/ui-qa/build.cjs
           NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui/safety" node scripts/ui-qa/safety.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: movo-friend-import-rendered${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}

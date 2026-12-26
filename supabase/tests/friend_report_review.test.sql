@@ -16,6 +16,8 @@ do $$ begin
    or has_table_privilege('service_role','public.movo_friend_reports','DELETE')
    or has_column_privilege('service_role','public.movo_friend_reports','reason','UPDATE')
    or has_column_privilege('service_role','public.movo_friend_reports','reported','UPDATE')
+   or has_column_privilege('service_role','public.movo_friend_reports','message_text','UPDATE')
+   or has_column_privilege('service_role','public.movo_friend_reports','message_kind','UPDATE')
  then raise exception 'friend review privileges too wide'; end if;
  if not (select relrowsecurity from pg_class where oid='public.movo_friend_report_access'::regclass) then raise exception 'access log without row security'; end if;
 end $$;
@@ -72,13 +74,17 @@ begin
    or public.movo_friend_moderation_action(moderator,'dismissed',report,'escalated')->>'error' is distinct from 'report_changed'
    or public.movo_friend_moderation_action(moderator,'inspect',report)->>'error' is distinct from 'report_unavailable' then raise exception 'decision order'; end if;
  if not exists(select 1 from public.movo_friend_reports where id=report and status='reviewed' and reviewed_by=moderator and reviewed_at is not null) then raise exception 'decision not stored'; end if;
+ -- Closing the case removes the copy, for good.
+ if exists(select 1 from public.movo_friend_reports where id=report and message_text is not null) then raise exception 'closed case kept the text'; end if;
+ if exists(select 1 from public.movo_friend_reports where id=card_report and message_text is not null)
+   or (select to_jsonb(r)::text from public.movo_friend_reports r where id=card_report) like '%123%' then raise exception 'card copied'; end if;
  if (select string_agg(action,',' order by action) from public.movo_friend_report_access where report_id=report) is distinct from 'escalated,inspect,reviewed' then raise exception 'access log incomplete'; end if;
 
  -- Pages: 51 more reports with one timestamp, no repeats.
  insert into public.movo_friend_messages(id,connection_id,sender_id,client_id,kind,body)
    select gen_random_uuid(),conn,b,gen_random_uuid(),'text','Synthetic page' from generate_series(1,51);
- insert into public.movo_friend_reports(reporter,reported,reason,connection_id,message_id,created_at)
-   select a,b,'message',conn,id,'2026-01-01T00:00:00Z' from public.movo_friend_messages where body='Synthetic page';
+ insert into public.movo_friend_reports(reporter,reported,reason,connection_id,message_id,created_at,message_kind,message_text,message_sent_at)
+   select a,b,'message',conn,id,'2026-01-01T00:00:00Z','text',body,created_at from public.movo_friend_messages where body='Synthetic page';
  result := public.movo_friend_moderation_action(moderator,'list');
  page := public.movo_friend_moderation_action(moderator,'list',(result->>'nextCursor')::uuid);
  if jsonb_array_length(result->'reports')<>50 or jsonb_array_length(page->'reports')<>3 or page->>'nextCursor' is not null

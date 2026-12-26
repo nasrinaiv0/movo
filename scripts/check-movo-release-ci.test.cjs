@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { readFileSync, readdirSync } = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { load, JSON_SCHEMA } = require('js-yaml');
@@ -16,6 +16,31 @@ const workflowFor = filename => load(
   readFileSync(path.join(__dirname, '../.github/workflows', filename), 'utf8'),
   { schema: JSON_SCHEMA },
 );
+
+test('workflows pin external actions and do not leave checkout credentials for later steps', () => {
+  const directory = path.join(__dirname, '../.github/workflows');
+  const files = readdirSync(directory).filter(file => /\.ya?ml$/.test(file));
+  const issues = [];
+  for (const file of files) {
+    for (const [jobId, job] of Object.entries(workflowFor(file).jobs)) {
+      for (const step of [job, ...(job.steps || [])]) {
+        const action = step.uses;
+        if (!action || action.startsWith('./')) continue;
+        if (!/@[0-9a-f]{40}$/.test(action)) issues.push(file + ' / ' + jobId + ' needs a fixed revision for ' + action);
+        if (action.startsWith('actions/checkout@') && step.with?.['persist-credentials'] !== false) {
+          issues.push(file + ' / ' + jobId + ' must discard checkout credentials');
+        }
+      }
+    }
+  }
+  assert.deepEqual(issues, []);
+});
+
+test('the sandbox source bundle needs only repository read permission', () => {
+  const workflow = workflowFor('movo-sandbox-source.yml');
+  const job = workflow.jobs['package-source'];
+  assert.deepEqual(job.permissions ?? workflow.permissions, { contents: 'read' });
+});
 
 test('a push of any exact main revision schedules both native release checks', () => {
   for (const filename of ['android-build.yml', 'ios-build.yml']) {
@@ -634,7 +659,7 @@ test('production builds require no manual input and link to the signed artifact 
       assert.equal(link.if,"steps.bundle.outcome == 'success'");
     } else {
       const options = workflow.on.workflow_dispatch.inputs;
-      assert.deepEqual(Object.keys(options), ['build_target', 'include_widgets', 'upload_to_app_store_connect', 'reuse_only']);
+      assert.deepEqual(Object.keys(options), ['build_target', 'include_widgets', 'distribution', 'reuse_only']);
       assert.equal(options.build_target.default, 'iPhone + iPad + Duo + Apple Watch');
       assert.equal(options.build_target.required, false);
       assert.equal(options.reuse_only.required, false);

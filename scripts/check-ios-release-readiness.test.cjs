@@ -11,6 +11,7 @@ function fixture() {
   return {
     capacitor: JSON.parse(read('capacitor.config.json')),
     project: read('ios/App/App.xcodeproj/project.pbxproj'),
+    swift: read('ios/App/CapApp-SPM/Package.swift'),
     info: read('ios/App/App/Info.plist'),
     icon: JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')),
     codemagic: read('codemagic.yaml'),
@@ -19,6 +20,17 @@ function fixture() {
 
 test('current source-controlled native packaging contract is complete', () => {
   assert.equal(checkRepository(root), true);
+});
+
+test('Xcode links the local App Attest and Native Purchases packages before sync', () => {
+  const source = fixture();
+  assert.equal(checkReleaseContract(source), true);
+  for (const plugin of ['CapgoCapacitorAppAttest','CapgoNativePurchases']) {
+    for (const entry of ['package','product']) {
+      const swift = source.swift.replace('.' + entry + '(name: "' + plugin + '"', '.disabled(');
+      assert.throws(() => checkReleaseContract({...source,swift}), new RegExp(plugin));
+    }
+  }
 });
 
 test('rejects phone-only targets and a portrait-only native interface', () => {

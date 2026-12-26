@@ -15,7 +15,7 @@ function assert(condition, description) {
   if (!condition) throw new Error('ios_release_gate: ' + description);
 }
 
-function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
+function checkReleaseContract({ capacitor, project, swift, info, icon, codemagic }) {
   assert(capacitor && typeof capacitor === 'object', 'Capacitor config missing');
   assert(capacitor.appId === BUNDLE_ID, 'Capacitor bundle ID changed');
   assert(capacitor.appName === 'MOVO', 'Capacitor app name changed');
@@ -23,6 +23,12 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
   assert(!capacitor.server?.url, 'remote web server URL is forbidden in the release app');
   assert(capacitor.plugins?.NativePurchases?.autoFinishTransactions === false,
     'StoreKit transactions must be finished only after server verification');
+  for (const [product, dependency] of [['CapgoCapacitorAppAttest', 'capacitor-app-attest'],
+    ['CapgoNativePurchases', 'native-purchases']]) {
+    assert(swift?.includes(`.package(name: "${product}", path: "../../../node_modules/@capgo/${dependency}")`)
+      && swift.includes(`.product(name: "${product}", package: "${product}")`),
+      `Missing Swift dependency or product for ${product}. Regenerate with Capacitor sync.`);
+  }
 
   assert(typeof project === 'string' && typeof info === 'string', 'native project missing');
   const resources = project.match(/\/\* Begin PBXResourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXResourcesBuildPhase section \*\//)?.[1];
@@ -144,6 +150,7 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
   checkReleaseContract({
     capacitor: JSON.parse(read('capacitor.config.json')),
     project: read('ios/App/App.xcodeproj/project.pbxproj'),
+    swift: read('ios/App/CapApp-SPM/Package.swift'),
     info: read('ios/App/App/Info.plist'),
     icon: JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')),
     codemagic: read('codemagic.yaml'),

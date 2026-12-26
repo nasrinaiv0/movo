@@ -101,7 +101,7 @@ CI (`.github/workflows/phase1-ci.yml`, job `verify`) runs install → tests → 
 
 ## Internal TestFlight
 
-Use the [MOVO TestFlight guide](.claude/skills/movo-testflight/SKILL.md) for IPA delivery questions. In Claude Code, `/movo-testflight` starts a read-only diagnosis. Check `release` and `testflight` separately. Only an explicit owner request for the intended build allows an internal upload through the [protected workflow](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review).
+Use the [MOVO TestFlight guide](.claude/skills/movo-testflight/SKILL.md) for IPA delivery questions. In Claude Code, `/movo-testflight` starts a read-only diagnosis. Check the `release` job and the **Deliver verified IPA** job separately. Only an explicit owner request for the intended build allows an internal upload through the [protected workflow](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review).
 
 ## Git and PR workflow
 - One branch per change (`feat/…`, `fix/…`, `ui/…`, `docs/…`); never force-push; never commit to `main` directly. Commit and push all task changes to the corresponding PR branches and verify their remote heads before handoff or merge ([PR workflow](docs/PR_WORKFLOW.md)).
