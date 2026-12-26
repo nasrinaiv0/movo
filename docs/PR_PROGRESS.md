@@ -1,6 +1,6 @@
 ## 2026-12-26 — A reported friend message is kept until its case is closed
 
-Claude · branch `feat/keep-reported-message-20261226` · [What changed, the owner's choices, checks and rollback](engineering/updates/2026-12-26-reported-message-copy.md). Blocking or removing a friend no longer deletes a message report. The Privacy Policy says so from 26 December, and everyone accepts it again. The database update `20261226060000` is included and not applied. `20261226020000` from #526 is live since 26 December, with the review screens on for the owner account only. The Report button on messages stays off.
+Claude · branch `feat/keep-reported-message-20261226` · [What changed, the owner's choices, checks and rollback](engineering/updates/2026-12-26-reported-message-copy.md). Blocking or removing a friend no longer deletes a message report. The Privacy Policy says so from 26 December, and everyone accepts it again. The database update `20261226060000` was applied on 26 December with the owner's approval. `20261226020000` from #526 is live since the same day, with the review screens on for the owner account only. The Report button on messages stays off.
 
 ## 2026-12-26 — Owner console: read and close reports about friends
 

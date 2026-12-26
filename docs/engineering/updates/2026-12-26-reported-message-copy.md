@@ -4,7 +4,7 @@ The owner asked for two things: keep a copy of reported messages, and update the
 
 ## What changed
 
-- **Database, `20261226060000_movo_friend_report_copy.sql`.** A new message report stores the text, the kind of message and the time it was sent. The connection and message ids stay as plain values, so removing the thread no longer removes the report. **Not applied to the live database yet.**
+- **Database, `20261226060000_movo_friend_report_copy.sql`.** A new message report stores the text, the kind of message and the time it was sent. The connection and message ids stay as plain values, so removing the thread no longer removes the report. **Applied to the live database on 26 December at 06:59 UTC**, with the owner's approval and after the PostgreSQL 17.11 and 18 checks of this pull request passed.
 - **When the copy goes.** Closing a case, by "Mark reviewed" or "Dismiss report", deletes the text. Escalating keeps it. Deleting either account deletes the report with its copy. The server role cannot change the stored text.
 - **What is never copied.** A shared transaction card is noted as a card, without its details. Other messages in the thread are not touched.
 - **Owner console.** The note above the friend reports says that the stored text is deleted when a report is closed.
@@ -28,11 +28,15 @@ The Report button on messages stays hidden while `MOVO_FRIEND_MESSAGE_REPORTS_EN
 - Two tests expected a removal to delete the report. They now expect the report to stay and the thread to go, which is the change the owner asked for.
 - A report and a removal at the same moment, tried with two connections: the report that comes first survives with its text; a report after the removal is refused. CI repeats this on PostgreSQL 17.11 and 18.
 
+## On the live database
+
+The three functions match the tested file. A trial with a made-up message, rolled back afterwards, reported it, removed the friend, opened the report and closed it: the text stayed readable after the removal and was gone after closing. Both existing reports are unchanged, no client gained access and the server role cannot rewrite the text.
+
 ## Order of release
 
 The switch for the Report button is on the server, but the policy is part of each iPhone and Android build. Turning the switch on early would show the button in installed apps that still carry the old policy. The order is:
 
-1. The database update.
+1. The database update (done).
 2. The website with the new policy.
 3. New iPhone and Android builds from this commit or later, in people's hands.
 4. `MOVO_FRIEND_MESSAGE_REPORTS_ENABLED`, with the owner's separate approval.
@@ -41,6 +45,6 @@ The current website works with or without the database update.
 
 ## Rollback
 
-Revert the pull request; the added columns can stay. If the database update is live by then, the report function still copies the text while the reverted policy says that it does not. The Report switch must stay off in that state.
+Revert the pull request; the added columns can stay. The database update is live, so the report function still copies the text while the reverted policy would say that it does not. The Report switch must stay off in that state.
 
 If the merge happens after 26 December, move the policy date and `LEGAL_VERSION` to the day of publication first.
