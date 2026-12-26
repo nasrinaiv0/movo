@@ -682,7 +682,7 @@ def main():
         upgrade_versions = ("20261111133000", "20261111133100", "20261111133200")
         # Rehearse the pending chat/import/loan/workspace capabilities and forward grant fixes.
         # This is a repository-derived approximation, not a production dump.
-        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712", "20261219220000")
+        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712", "20261219220000", "20261226020000")
         pending = [migration for migration in migrations if migration.name[:14] in pending_versions]
         if tuple(migration.name[:14] for migration in pending) != pending_versions:
             raise RuntimeError("Unexpected pending friend/loan/workspace/withdrawal migration sequence")
@@ -810,6 +810,8 @@ def main():
             "recipient consent, immutable import receipt, account mapping and cascade")
         sql((ROOT / "supabase/tests/friend_workspace.test.sql").read_text(),
             "owner-scoped outgoing requests, message report references and erasure")
+        sql((ROOT / "supabase/tests/friend_report_review.test.sql").read_text(),
+            "friend report desk: no own cases, one message at a time, recorded decisions and account deletion")
         sql((ROOT / "supabase/tests/loan_payment_accounts.test.sql").read_text(),
             "loan payment account isolation, currency and single-ledger posting")
         sql((ROOT / "supabase/tests/atomic_loan_disbursement.test.sql").read_text(),

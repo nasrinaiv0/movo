@@ -38,3 +38,7 @@ The [canonical migration](../../supabase/migrations/20261217164638_movo_ai_repor
 3. Require MFA and a separately authorized moderator list, case coverage, escalation, data protection and lawful retention decisions. Resolved reports must never return response text. Reports use stored message references. Do not paste chat text in review artifacts.
 4. Verify signed iOS and Android report submission, blocked-provider behavior, consent withdrawal, deletion and moderator review with two synthetic accounts before separately approving activation. Revocation cannot undo a provider request already sent. The final consent read and database write occur in separate requests.
 5. On failure keep reporting disabled, pause rollout and preserve cases. Revert the application change if needed. Review any database correction separately without dropping audit or financial data.
+
+## December 26: reports about friends
+
+The [friend review update](../../supabase/migrations/20261226020000_movo_friend_report_review.sql) gives reported friends and messages the same review desk, reviewer list and access log as AI reports. It is not applied to the hosted database and `MOVO_FRIEND_MESSAGE_REPORTS_ENABLED` stays off. The [implementation record](../engineering/updates/2026-12-26-friend-report-review.md) lists what the owner still has to decide: the reviewer, the retention period, the privacy wording and, first of all, that either person can delete a message report and its access log by blocking or removing the other.

@@ -31,6 +31,14 @@ function configuration() {
 }
 const moderatorAllowed = actor => process.env.MOVO_AI_MODERATION_ENABLED==='true'
   && String(process.env.MOVO_MODERATOR_USER_IDS||'').split(',').map(v=>v.trim().toLowerCase()).filter(v=>UUID.test(v)).includes(actor.toLowerCase());
+// One review desk, two sources: reported AI answers and reported friends. Same list of people, same checks.
+const REVIEW_RPC = { ai_moderation:'movo_ai_moderation_action', friend_moderation:'movo_friend_moderation_action' };
+async function openReports(admin,actor,rpc) {
+  if(!moderatorAllowed(actor))return {available:false,reports:[],next:null};
+  const {data,error}=await admin.rpc(rpc,{p_actor:actor,p_action:'list',p_report:null,p_expected:null});
+  const available=!error&&Array.isArray(data?.reports);
+  return {available,reports:available?data.reports:[],next:available?data.nextCursor||null:null};
+}
 const safeError = e => String(e?.code || 'unavailable').slice(0,40);
 async function collect(admin) {
   const count = async (table,field,eq) => {
@@ -100,20 +108,20 @@ async function handler(req,res) {
       const action=body.action,target=body.userId,tier=body.tier;
       if(typeof action==='string'&&action.startsWith('withdrawal_'))return await ownerWithdrawals(req,res,admin,reply,body,actor);
       if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
-      if(action==='ai_moderation_page'){
+      if(action==='ai_moderation_page'||action==='friend_moderation_page'){
         if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
         if(body.cursor!==null&&(typeof body.cursor!=='string'||!UUID.test(body.cursor)))return reply(res,400,{error:'invalid_cursor'});
-        const {data,error}=await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:'list',p_report:body.cursor,p_expected:null});
+        const {data,error}=await admin.rpc(REVIEW_RPC[action.slice(0,-'_page'.length)],{p_actor:actor,p_action:'list',p_report:body.cursor,p_expected:null});
         if(error||!data)throw Error('moderation_unavailable');
         if(data.error)return reply(res,409,{error:'cursor_unavailable'});
         if(!Array.isArray(data.reports)||data.reports.length>50||(data.nextCursor!=null&&(typeof data.nextCursor!=='string'||!UUID.test(data.nextCursor))))throw Error('moderation_unavailable');
         return reply(res,200,{reports:data.reports,nextCursor:data.nextCursor||null});
       }
-      if(action==='ai_moderation'){
+      if(typeof action==='string'&&Object.hasOwn(REVIEW_RPC,action)){
         if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
         if(typeof body.reportId!=='string'||!UUID.test(body.reportId)||!['inspect','reviewed','dismissed','escalated'].includes(body.decision)
           ||(body.decision!=='inspect'&&!['pending','escalated'].includes(body.expectedStatus)))return reply(res,400,{error:'invalid_moderation_action'});
-        const {data,error}=await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:body.decision,p_report:body.reportId,p_expected:body.decision==='inspect'?null:body.expectedStatus});
+        const {data,error}=await admin.rpc(REVIEW_RPC[action],{p_actor:actor,p_action:body.decision,p_report:body.reportId,p_expected:body.decision==='inspect'?null:body.expectedStatus});
         if(error||!data)throw Error('moderation_unavailable');
         return reply(res,data.error?(data.error==='report_changed'?409:404):200,data);
       }
@@ -242,10 +250,10 @@ async function handler(req,res) {
       if(view==='support'){
         const {data:reports,error}=await admin.from('movo_friend_reports').select('id,reason,reported,created_at')
           .order('created_at',{ascending:false}).limit(100);
-        const moderation=moderatorAllowed(actor)?await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:'list',p_report:null,p_expected:null}):null;
+        const [ai,friends]=await Promise.all([openReports(admin,actor,REVIEW_RPC.ai_moderation),openReports(admin,actor,REVIEW_RPC.friend_moderation)]);
         return reply(res,200,{items:items||[],reports:reports||[],reportsAvailable:!error,limitedTo:100,status:'ready',externalIntegration:'not_integrated',
-          aiModerationAvailable:!!moderation&&!moderation.error&&Array.isArray(moderation.data?.reports),
-          aiReports: Array.isArray(moderation?.data?.reports)?moderation.data.reports:[],aiNextCursor:moderation?.data?.nextCursor||null});
+          aiModerationAvailable:ai.available,aiReports:ai.reports,aiNextCursor:ai.next,
+          friendModerationAvailable:friends.available,friendReports:friends.reports,friendNextCursor:friends.next});
       }
       if(view==='health'){
         const {error}=await admin.from('movo_plan_grants').select('user_id',{head:true,count:'exact'}).limit(1);

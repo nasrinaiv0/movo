@@ -21,6 +21,7 @@ const ERROR_MESSAGES = {
   automation_service_unavailable: 'MOVO automation is unavailable right now. Add this payment in the app.',
   invalid_registration: 'This device could not be registered. Open MOVO and try again.',
   sign_in_required: 'Sign in to MOVO to register this device.',
+  pro_plus_required: 'Automatic logging is part of MOVO Platinum. Check your plan in MOVO, or add this payment in the app.',
   key_already_registered: 'This device key belongs to another MOVO account. Reset the key in MOVO.',
   invalid_revocation: 'That device key could not be revoked.',
   invalid_action: 'MOVO did not recognise that request.',

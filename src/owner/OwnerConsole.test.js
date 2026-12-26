@@ -242,3 +242,36 @@ test('a grant without server confirmation leaves the popup open and clears conse
   expect(dialog.querySelector('[type=submit]').disabled).toBe(true);
   expect(node.querySelector('.occ-success')).toBeNull();
 });
+
+test('Support shows a reported friend message to a reviewer and records the decision', async () => {
+  localStorage.setItem('movo.owner.landing.v1', 'support');
+  const report = { id: 'report-1', reason: 'message', status: 'pending', reported: 'account-1', created_at: '2026-12-20T00:00:00Z' };
+  const support = { items: [], reportsAvailable: true, reports: [report], friendModerationAvailable: true, friendReports: [report] };
+  global.fetch.mockResolvedValueOnce(reply(200, support))
+    .mockResolvedValueOnce(reply(200, { id: 'report-1', reason: 'message', status: 'pending', reported: 'account-1', messageKind: 'text', message: 'Synthetic words' }))
+    .mockResolvedValueOnce(reply(200, { ok: true }))
+    .mockResolvedValueOnce(reply(200, { ...support, friendReports: [] }));
+  await render();
+  expect(node.querySelector('.occ-records').textContent).toContain('Friend message');
+  expect(node.textContent).not.toContain('Synthetic words');
+  await click('.occ-ai-report-row button');
+  expect(node.querySelector('[aria-label="Reported message"]').textContent).toContain('Synthetic words');
+  await click('.occ-ai-report-detail button');
+  expect(global.fetch.mock.calls.slice(1, 3).map(([, options]) => JSON.parse(options.body))).toEqual([
+    { action: 'friend_moderation', reportId: 'report-1', decision: 'inspect', expectedStatus: null },
+    { action: 'friend_moderation', reportId: 'report-1', decision: 'reviewed', expectedStatus: 'pending' }]);
+  expect(node.textContent).toContain('No open friend reports.');
+});
+
+test.each([
+  ['transaction', 'A shared transaction card was reported.'],
+  [null, 'This report is about the person, not a message.'],
+])('a report with message kind %s explains itself', async (messageKind, text) => {
+  localStorage.setItem('movo.owner.landing.v1', 'support');
+  const report = { id: 'report-1', reason: messageKind ? 'message' : 'summary', status: 'escalated', created_at: '2026-12-20T00:00:00Z' };
+  global.fetch.mockResolvedValueOnce(reply(200, { items: [], reports: [], friendModerationAvailable: true, friendReports: [report] }))
+    .mockResolvedValueOnce(reply(200, { ...report, messageKind, message: null }));
+  await render();
+  await click('.occ-ai-report-row button');
+  expect(node.querySelector('.occ-ai-report-detail').textContent).toContain(text);
+});

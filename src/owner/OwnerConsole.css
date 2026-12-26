@@ -109,3 +109,6 @@
 /* Scoped preflight text meets the normal-text AA contrast threshold in both schemes. */
 .occ-play-preflight{--occ-preflight-muted:#586960}.occ-play-preflight p,.occ-play-version-details dt{color:var(--occ-preflight-muted)}
 @media(prefers-color-scheme:dark){.occ-play-preflight{--occ-preflight-muted:var(--occ-muted)}}
+/* Review desk (2026-12-26): sentence-case names, and room between the reported account and the decisions. */
+.occ-ai-moderation .occ-ai-report-reason{display:block;text-transform:none}.occ-ai-moderation .occ-ai-report-reason::first-letter{text-transform:uppercase}
+.occ-ai-report-detail>h4{margin:0 0 8px}.occ-ai-report-detail>p{margin:0 0 12px}
