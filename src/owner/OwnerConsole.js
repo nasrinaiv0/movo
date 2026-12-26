@@ -63,7 +63,7 @@ const FRIEND_REPORTS={message:'Friend message',summary:'Friend or shared summary
 const REVIEW_COPY={
   ai:{action:'ai_moderation',title:'AI safety review',note:'Restricted review of reported responses. No financial context or prompt is copied into the queue.',
     empty:'No pending AI reports.',open:'Review response',detail:'Reported response'},
-  friend:{action:'friend_moderation',title:'Friend report review',note:'Restricted review of reported friends and messages. Opening a report is recorded. Reports you are part of cannot be opened or decided here.',
+  friend:{action:'friend_moderation',title:'Friend report review',note:'Restricted review of reported friends and messages. Opening a report is recorded. The stored text is deleted when you mark a report reviewed or dismiss it. Reports you are part of cannot be opened or decided here.',
     empty:'No open friend reports.',open:'Open report',detail:'Reported message'},
 };
 // What the reviewer reads: the AI answer, the one reported message, or a note when the report has no message.

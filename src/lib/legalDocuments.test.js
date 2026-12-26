@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 describe('public app-store legal documents', () => {
-  for (const [route, date] of [['terms', 'December 22, 2026'], ['privacy', 'December 25, 2026']]) {
+  for (const [route, date] of [['terms', 'December 22, 2026'], ['privacy', 'December 26, 2026']]) {
     test(route + ' is a standalone HTML legal page rather than the SPA shell', () => {
       const html = fs.readFileSync(path.join(process.cwd(), 'public', route + '.html'), 'utf8');
       expect(html).toMatch(/<!doctype html>/i);
@@ -55,6 +55,12 @@ test('Terms and Privacy agree on cloud sticker copies and Friends disclosures', 
   expect(legalCore.privacyArtworkBullet.join(' ')).toContain('cloud account');
   expect(legalSupplement.privacy.find(s => s.heading === '20. Private friend invites').paragraphs.join(' ')).toContain('selected financial fields');
   expect(legalSupplement.terms.find(s => s.heading === '18. Sharing with friends').paragraphs.join(' ')).toContain('nonconsensual intimate imagery');
+});
+
+test('the Privacy Policy says what a message report copies, who reads it and when the copy goes', () => {
+  const friends = legalSupplement.privacy.find(s => s.heading === '20. Private friend invites').paragraphs.join(' ');
+  for (const part of ['a copy of its text', 'even if either person later blocks or removes the other', 'An authorized MOVO reviewer who is not part of the case can read the copy',
+    'deleted when the case is closed', 'does not copy its details', 'Deleting either account also deletes the report']) expect(friends).toContain(part);
 });
 
 test('proposed referral 2.0 withdrawal terms match the canonical privacy disclosure',()=>{
