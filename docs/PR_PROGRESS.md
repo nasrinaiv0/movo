@@ -1,6 +1,10 @@
+## 2026-12-26 — Claude Code guide for a missing TestFlight build
+
+Codex · `docs/claude-testflight-recovery-20261226` · [Scope, checks and rollback](engineering/updates/2026-12-26-claude-testflight.md). The manual `/movo-testflight` command starts with read-only checks. It distinguishes signing from delivery and Apple acceptance from tester access. No new upload. Updated after [#529](https://github.com/nasrinaiv0/movo/pull/529) for the `distribution` choice and the renamed delivery job.
+
 ## 2026-12-26 — Pin GitHub Actions used in release verification
 
-Codex · `security/pin-movo-ci-actions-20261226` · [Scope, action revisions, audit and rollback](engineering/updates/2026-12-26-action-pins.md). Replaced 22 mutable v4 references with the commits already used in CI, disabled credential persistence for three checkouts and restricted the sandbox source bundle to read access. The two new regression tests failed before the changes and passed after them. All 177 targeted Node tests, 47 portable Apple tests and workflow syntax checks passed. The offline scan retains 15 low findings. Both protected signing workflows are unchanged. This PR needs its own checks and merge decision. [#527](https://github.com/nasrinaiv0/movo/pull/527) remains separate.
+Codex · `security/pin-movo-ci-actions-20261226` · [Scope, action revisions, audit and rollback](engineering/updates/2026-12-26-action-pins.md). Replaced 22 mutable v4 references with the commits already used in CI, disabled credential persistence for three checkouts and restricted the sandbox source bundle to read access. The two new regression tests failed before the changes and passed after them. All 177 targeted Node tests, 47 portable Apple tests and workflow syntax checks passed. The offline scan retains 15 low findings. Both protected signing workflows are unchanged. Merged as [#530](https://github.com/nasrinaiv0/movo/pull/530) ([54be829](https://github.com/nasrinaiv0/movo/commit/54be829d3e772e05d8c83052b3f20ce50248792a)) with the owner’s approval.
 
 ### Distribution audit disposition
 
