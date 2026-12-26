@@ -110,7 +110,7 @@ Export a separate App Store eligible build by leaving the upload option unchecke
 
 ## Troubleshooting and rollback
 
-- **Queued or no runner** — Check GitHub macOS capacity. If no steps started, signing was never attempted.
+- **Queued or no runner** — Identify the affected job in the [TestFlight checks](../../.claude/skills/movo-testflight/SKILL.md#find-the-affected-job). Wait for an active run. If `release` never started, no signing ran. If `release` succeeded and `testflight` ended with zero steps, the signed IPA exists but that delivery job made no upload. Check the job’s annotations for a runner assignment failure. Check for later deliveries before requesting a fresh owner dispatch.
 - **Main held** — Open the failed step. Wait for exact-main CI and verify branch rules.
 - **Internal upload blocked** — Check the selected owner, main commit, first attempt, target, export audience and artifact hash. If Apple has received a build, check processing before retrying. Public evidence records have no role in a TestFlight Internal Only run.
 - **Apple 401/403** — Check team key, issuer, original multiline .p8, Apple roles, access and agreements. Confirm the right environment. Never print the token.

@@ -1,3 +1,7 @@
+## 2026-12-26 — Claude Code guide for a missing TestFlight build
+
+Codex · `docs/claude-testflight-recovery-20261226` · [Scope, checks and rollback](engineering/updates/2026-12-26-claude-testflight.md). The manual `/movo-testflight` command starts with read-only checks. It distinguishes signing from delivery and Apple acceptance from tester access. No new upload.
+
 ## 2026-12-26 — Owner console: read and close reports about friends
 
 Claude · branch `feat/friend-report-review-20261226` · [What changed, what is needed before activation, checks and rollback](engineering/updates/2026-12-26-friend-report-review.md). Reported friend messages can be opened one at a time and marked as handled by a listed reviewer. The database update `20261226020000` is included and not applied; every reporting switch stays off. #493 was merged as a91756cc.

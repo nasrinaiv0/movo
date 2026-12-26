@@ -99,6 +99,10 @@ CI (`.github/workflows/phase1-ci.yml`, job `verify`) runs install → tests → 
 - NasrinAI chat sends only the user's message plus a limited user-scoped snapshot, after explicit consent.
 - Legal pages are final (owner, 2026-11-03): the operator is "the MOVO service team" reachable at support@nasrinai.com. Do not invent a legal name, address, retention periods or providers; when behaviour changes, update the matching legal text and bump its effective date.
 
+## Internal TestFlight
+
+Use the [MOVO TestFlight guide](.claude/skills/movo-testflight/SKILL.md) for IPA delivery questions. In Claude Code, `/movo-testflight` starts a read-only diagnosis. Check `release` and `testflight` separately. Only an explicit owner request for the intended build allows an internal upload through the [protected workflow](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review).
+
 ## Git and PR workflow
 - One branch per change (`feat/…`, `fix/…`, `ui/…`, `docs/…`); never force-push; never commit to `main` directly. Commit and push all task changes to the corresponding PR branches and verify their remote heads before handoff or merge ([PR workflow](docs/PR_WORKFLOW.md)).
 - Use `.github/PULL_REQUEST_TEMPLATE.md`. Report validation for the **current head SHA** (tests, typecheck, strict build, Vercel preview). Skipped or cancelled checks are not passes.
