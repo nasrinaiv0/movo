@@ -1,3 +1,7 @@
+## 2026-12-26 — Owner console: read and close reports about friends
+
+Claude · branch `feat/friend-report-review-20261226` · [What changed, what is needed before activation, checks and rollback](engineering/updates/2026-12-26-friend-report-review.md). Reported friend messages can be opened one at a time and marked as handled by a listed reviewer. The database update `20261226020000` is included and not applied; every reporting switch stays off. #493 was merged as a91756cc.
+
 ## 2026-12-26 — Store review packet of 18 December kept as a dated snapshot (#493)
 
 Claude · branch `docs/mobile-review-packet-20261218`. Main was merged into the branch. Both evidence registers stay exactly as they are on main, with the owner decisions of 20 December. The packet and its notes say that they describe commit 26d01f9 of 18 December. #525 was merged as 537b0c74 on 25 December and is live on movo.nasrinai.com.

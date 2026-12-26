@@ -59,7 +59,23 @@ function Bars({metrics}) {
 }
 function Empty({title,desc}) {return <div className="occ-empty"><div className="occ-empty-glyph"><Icon name="layers" size={24}/></div><strong>{title}</strong><p>{desc}</p></div>;}
 function Tag({children,tone=''}) {return <span className={'occ-tag '+tone}>{children}</span>;}
-export function AIModerationQueue({session, request = (...args) => api(session,...args), reports, refresh, nextCursor=null}) {
+const FRIEND_REPORTS={message:'Friend message',summary:'Friend or shared summary',request:'Friend request'};
+const REVIEW_COPY={
+  ai:{action:'ai_moderation',title:'AI safety review',note:'Restricted review of reported responses. No financial context or prompt is copied into the queue.',
+    empty:'No pending AI reports.',open:'Review response',detail:'Reported response'},
+  friend:{action:'friend_moderation',title:'Friend report review',note:'Restricted review of reported friends and messages. Opening a report is recorded. Reports you are part of cannot be opened or decided here.',
+    empty:'No open friend reports.',open:'Open report',detail:'Reported message'},
+};
+// What the reviewer reads: the AI answer, the one reported message, or a note when the report has no message.
+function reviewText(kind,detail){
+  if(kind==='ai')return detail.response;
+  if(detail.messageKind==='text')return detail.message;
+  if(detail.messageKind==='transaction')return 'A shared transaction card was reported. Its amounts are not shown here.';
+  return 'This report is about the person, not a message.';
+}
+export function AIModerationQueue(props){return <ReviewQueue kind="ai" {...props}/>;}
+export function ReviewQueue({kind,session, request = (...args) => api(session,...args), reports, refresh, nextCursor=null}) {
+  const copy=REVIEW_COPY[kind];
   const [page,setPage]=useState(null);
   const visible=page?.reports??reports;
   const cursor=page?page.nextCursor:nextCursor;
@@ -71,7 +87,7 @@ export function AIModerationQueue({session, request = (...args) => api(session,.
     if(lock.current)return;
     lock.current=true;const epoch=++generation.current;setBusy(true);setError('');setDetail(null);
     try{
-      const data=await request('support',{}, {action:'ai_moderation_page',cursor:after});
+      const data=await request('support',{}, {action:copy.action+'_page',cursor:after});
       if(epoch===generation.current)setPage({reports:data.reports,nextCursor:data.nextCursor,after});
     }catch{if(epoch===generation.current)setError('Page unavailable. Return to the first page or retry.');}
     finally{if(epoch===generation.current){lock.current=false;setBusy(false);}}
@@ -80,22 +96,23 @@ export function AIModerationQueue({session, request = (...args) => api(session,.
     if(lock.current)return;
     lock.current=true;const epoch=++generation.current;setBusy(true);setError('');
     try{
-      const data=await request('support',{}, {action:'ai_moderation',reportId,decision,expectedStatus});
+      const data=await request('support',{}, {action:copy.action,reportId,decision,expectedStatus});
       if(epoch!==generation.current)return;
       if(decision==='inspect')setDetail(data);else{setDetail(null);setPage(null);refresh();}
     }catch{if(epoch===generation.current){setDetail(null);setError('Moderation request failed. Refresh and retry.');}}
     finally{if(epoch===generation.current){lock.current=false;setBusy(false);}}
   }
   return <Surface className="occ-ai-moderation">
-    <div className="occ-heading"><div><h3>AI safety review</h3><p>Restricted review of reported responses. No financial context or prompt is copied into the queue.</p></div><Tag>Restricted</Tag></div>
+    <div className="occ-heading"><div><h3>{copy.title}</h3><p>{copy.note}</p></div><Tag>Restricted</Tag></div>
     {error&&<p role="alert">{error}</p>}
-    {!visible.length?<p>No pending AI reports.</p>:<div className="occ-ai-report-list">{visible.map(report=><div key={report.id} className="occ-ai-report-row"><div><strong className="occ-ai-report-reason">{report.reason}</strong><small><span className="occ-ai-report-status" data-status={report.status}>{report.status}</span> · {date(report.created_at)}</small></div><button type="button" disabled={busy} onClick={()=>{setDetail(null);actOn(report.id,'inspect',null);}}>Review response</button></div>)}</div>}
+    {!visible.length?<p>{copy.empty}</p>:<div className="occ-ai-report-list">{visible.map(report=><div key={report.id} className="occ-ai-report-row"><div><strong className="occ-ai-report-reason">{kind==='friend'?FRIEND_REPORTS[report.reason]||report.reason:report.reason}</strong><small><span className="occ-ai-report-status" data-status={report.status}>{report.status}</span> · {date(report.created_at)}</small></div><button type="button" disabled={busy} onClick={()=>{setDetail(null);actOn(report.id,'inspect',null);}}>{copy.open}</button></div>)}</div>}
     {(page||cursor)&&<nav className="occ-ai-report-pagination" aria-label="Moderation report pages">
       <span role="status" aria-live="polite">{visible.length} {visible.length===1?'report':'reports'} on this page</span>
       {(page?.after||error)&&<button type="button" disabled={busy} onClick={()=>loadPage(null)}>First page</button>}
       {cursor&&<button type="button" disabled={busy} onClick={()=>loadPage(cursor)}>Next page</button>}
     </nav>}
-    {detail&&<section className="occ-ai-report-detail" aria-label="Reported AI response"><h4>Reported response</h4><p dir="auto">{detail.response}</p><div className="occ-ai-report-actions">
+    {detail&&<section className="occ-ai-report-detail" aria-label={copy.detail}><h4>{copy.detail}</h4><p dir="auto">{reviewText(kind,detail)}</p>
+      {detail.reported&&<p><small>Reported account <code>{detail.reported}</code></small></p>}<div className="occ-ai-report-actions">
       {['reviewed','dismissed','escalated'].filter(v=>v!==detail.status).map(decision=><button type="button" key={decision} disabled={busy} onClick={()=>actOn(detail.id,decision,detail.status)}>{{reviewed:'Mark reviewed',dismissed:'Dismiss report',escalated:'Escalate report'}[decision]}</button>)}
       <button type="button" disabled={busy} onClick={()=>setDetail(null)}>Close</button>
     </div></section>}
@@ -299,10 +316,11 @@ function OwnerContent({session,deny,signOut}) {
     {view==='health'&&<div className="occ-two-col"><Surface><h3>Backend reachability</h3><div className="occ-health-rows">{[['Admin API',payload?.server||'Unavailable'],['Supabase',payload?.database||'Unavailable'],['Schema verification','Requires verification'],['Deployment feed','Not connected']].map(([k,v])=><div key={k} className="occ-health-row"><span>{k}</span><Tag tone={v==='reachable'?'occ-good':''}>{v}</Tag></div>)}</div></Surface><Surface><h3>Operational safeguards</h3><p>Owner actions require signed-in identity, verified MFA, allowlisted UID, scoped RPC permissions, and immutable audit records.</p><Tag>Fail closed</Tag></Surface></div>}
     {['sync','support','compliance','promotions'].includes(view)&&<Surface className="occ-integration-note"><div className="occ-heading"><div><h3>Integration status</h3><p>Owner workflow is available; external provider telemetry is not yet connected.</p></div><Tag>Provider pending</Tag></div><p>Track operational tasks below. These records do not automatically change MOVO subscriptions, customer records, app-store listings or production flags.</p></Surface>}
     {view==='support'&&payload?.aiModerationAvailable&&<AIModerationQueue session={session} request={request} reports={payload.aiReports||[]} nextCursor={payload.aiNextCursor||null} refresh={reload}/>}
+    {view==='support'&&payload?.friendModerationAvailable&&<ReviewQueue kind="friend" session={session} request={request} reports={payload.friendReports} nextCursor={payload.friendNextCursor||null} refresh={reload}/>}
     {view==='support'&&payload?.reportsAvailable&&<Surface>
       <div className="occ-heading"><div><h3>Friends reports</h3><p>Latest reports submitted by MOVO members.</p></div><Tag>Owner only</Tag></div>
       {payload.reports.length ? <div className="occ-table-scroll"><table className="occ-records"><thead><tr><th scope="col">Report</th><th scope="col">Reported account</th><th scope="col">Received</th></tr></thead><tbody>
-        {payload.reports.map(item=><tr key={item.id}><td data-label="Report">{item.reason==='summary'?'Shared summary':'Friend request'}</td><td data-label="Reported account"><code>{item.reported}</code></td><td data-label="Received">{date(item.created_at)}</td></tr>)}
+        {payload.reports.map(item=><tr key={item.id}><td data-label="Report">{FRIEND_REPORTS[item.reason]||item.reason}</td><td data-label="Reported account"><code>{item.reported}</code></td><td data-label="Received">{date(item.created_at)}</td></tr>)}
       </tbody></table></div> : <p>No Friends reports received.</p>}
     </Surface>}
     {['sync','support','compliance','promotions','settings','health'].includes(view)&&payload?.items&&

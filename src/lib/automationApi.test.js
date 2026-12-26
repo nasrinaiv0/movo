@@ -190,6 +190,7 @@ describe('POST /api/log handler', () => {
     const response = await call(load(), { amount: 100, merchant: 'Test', source: 'applepay' });
     expect(response.statusCode).toBe(403);
     expect(response.body.error).toBe('pro_plus_required');
+    expect(response.body.message).toContain('MOVO Platinum');
     expect(calls).toEqual([]);
   });
 

@@ -279,3 +279,40 @@ test('App experience view returns each public setting with its version, defaults
   expect(body.settings.announcement.updatedAt).toBeNull();
   expect(body.settings.owner_dashboard).toBeUndefined();
 });
+
+describe('review desk for reported friends',()=>{
+  const saved={};
+  beforeEach(()=>{for(const k of ['MOVO_AI_MODERATION_ENABLED','MOVO_MODERATOR_USER_IDS'])saved[k]=process.env[k];
+    process.env.MOVO_AI_MODERATION_ENABLED='true';process.env.MOVO_MODERATOR_USER_IDS=OWNER;});
+  afterEach(()=>{for(const [k,v] of Object.entries(saved)){if(v===undefined)delete process.env[k];else process.env[k]=v;}});
+  const post=async(a,body)=>{createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    const response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body},response);return response;};
+
+  test('needs the separate reviewer list, also for an owner with two-step sign-in',async()=>{
+    process.env.MOVO_MODERATOR_USER_IDS=OTHER;
+    for(const body of [{action:'friend_moderation',reportId:OTHER,decision:'inspect'},{action:'friend_moderation_page',cursor:null}]){
+      const a=admin();expect((await post(a,body)).status).toHaveBeenCalledWith(403);expect(a.rpc).not.toHaveBeenCalled();
+    }
+  });
+  test('opens and decides a friend report with its own database rule and the signed-in reviewer',async()=>{
+    const a=admin();a.rpc.mockResolvedValue({data:{ok:true},error:null});
+    const response=await post(a,{action:'friend_moderation',reportId:OTHER,decision:'reviewed',expectedStatus:'pending',actor:OTHER});
+    expect(a.rpc).toHaveBeenCalledWith('movo_friend_moderation_action',{p_actor:OWNER,p_action:'reviewed',p_report:OTHER,p_expected:'pending'});
+    expect(response.status).toHaveBeenCalledWith(200);
+    const b=admin();b.rpc.mockResolvedValue({data:{reports:[],nextCursor:null},error:null});
+    await post(b,{action:'friend_moderation_page',cursor:OTHER});
+    expect(b.rpc).toHaveBeenCalledWith('movo_friend_moderation_action',{p_actor:OWNER,p_action:'list',p_report:OTHER,p_expected:null});
+  });
+  test.each([[{decision:'delete',expectedStatus:'pending'}],[{decision:'reviewed'}],[{decision:'inspect',reportId:'x'}]])('refuses %j before the database',async body=>{
+    const a=admin();expect((await post(a,{action:'friend_moderation',reportId:OTHER,...body})).status).toHaveBeenCalledWith(400);expect(a.rpc).not.toHaveBeenCalled();
+  });
+  test('Support still loads while the database update is missing, and says the desk is unavailable',async()=>{
+    const a=admin();a.rpc.mockImplementation(async name=>name==='movo_friend_moderation_action'
+      ?{data:null,error:{code:'PGRST202'}}:{data:{reports:[{id:OTHER}],nextCursor:null},error:null});
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'support'}},response);
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith(expect.objectContaining({aiModerationAvailable:true,aiReports:[{id:OTHER}],
+      friendModerationAvailable:false,friendReports:[],friendNextCursor:null}));
+  });
+});
