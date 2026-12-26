@@ -118,6 +118,8 @@ Owner-preference isolation is being hardened in `fix/owner-preference-isolation`
 
 Either agent can take any task from design through verification. Start with the [MOVO 2.0 implementation plan](docs/MOVO_2_PLAN.md), [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
+For a missing iOS build, run `/movo-testflight` in Claude Code or follow the [read-only checks](.claude/skills/movo-testflight/SKILL.md#find-the-affected-job). An upload requires a separate explicit owner request.
+
 ### Local development
 ```sh
 npm install
