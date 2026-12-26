@@ -26,3 +26,7 @@ The owner record covers 1.0.20 on different source. On 84443a2 the two public va
 Check the PR head and obtain merge approval separately. Complete the [independent records](../../store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) on the final source. Any change to this workflow or the Apple rights register changes the fingerprint. The configured owner can then start a fresh production run. Apple processing, audience, export questions, physical devices and subscription behavior still require verification. App Review is a separate decision.
 
 To roll back, revert this change through a reviewed PR. That restores the previous timing and messages. Keep the protected checks and existing records in place.
+
+## Update after #532
+
+Claude merged main after [#532](https://github.com/nasrinaiv0/movo/pull/532) with the owner’s request to merge. Only the progress register conflicted, and both entries are kept. The product lookup from #532 and this request check change different files. The code in this PR is unchanged.
