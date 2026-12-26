@@ -260,9 +260,8 @@ jobs:
             node scripts/check-app-store-rights.cjs
           fi
           node scripts/check-store-compliance.cjs apple build
-          # Capacitor regenerates CapApp-SPM/Package.swift. Reviewed project,
-          # source, gates and lockfiles must remain identical to the dispatch.
-          git diff --quiet HEAD -- scripts .github/workflows package.json package-lock.json ios/App/App.xcodeproj ios/App/App ios/App/MOVOWatch ios/App/MOVOWidgets src/assets/widget docs/app-store docs/store-compliance || {
+          # Require the regenerated Swift dependencies to match the reviewed checkout.
+          git diff --quiet HEAD -- scripts .github/workflows package.json package-lock.json ios/App/CapApp-SPM/Package.swift ios/App/App.xcodeproj ios/App/App ios/App/MOVOWatch ios/App/MOVOWidgets src/assets/widget docs/app-store docs/store-compliance || {
             echo "::error::Reviewed release inputs changed during build or sync."
             exit 1
           }

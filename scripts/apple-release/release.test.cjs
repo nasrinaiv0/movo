@@ -267,6 +267,10 @@ test('Watch only runs a separate test job without distribution secrets, iPhone a
     assert(!step['continue-on-error']);
   }
   const ci = load(fs.readFileSync('.github/workflows/ios-build.yml','utf8'), {schema:JSON_SCHEMA});
+  for (const job of [release,ci.jobs.simulators]) {
+    const sync = job.steps.find(step=>step.run?.includes('cap sync ios'));
+    assert.match(sync.run,/cap sync ios[\s\S]*git diff [^\n]*ios\/App\/CapApp-SPM\/Package\.swift/);
+  }
   for (const job of [watch,ci.jobs.simulators]) {
     assert(job.steps.some(s=>s.run?.includes('python3 scripts/apple-release/check_targets.py watch')));
     assert(job.steps.some(s=>s.run?.includes('python3 scripts/test-wearable-contract.py')));

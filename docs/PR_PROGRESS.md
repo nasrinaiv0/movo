@@ -1,5 +1,7 @@
 ## 2026-12-26 — Apple distribution and Android bundle audit ([#529](https://github.com/nasrinaiv0/movo/pull/529))
 
+The checked-in Swift package now matches Capacitor’s App Attest and Native Purchases products. The simulator and signing paths check the regenerated file. After integrating main, all three modes passed 115 Node checks and 47 portable Python checks each. The three remaining Python checks run on macOS.
+
 Codex · `fix/apple-production-distribution-20261226` · [Cause, changes, tests, remaining evidence and rollback](engineering/updates/2026-12-26-apple-distribution.md). Split internal and production export audiences, retained the verified IPA and added a read-only Apple check. All five workflows passed on `79ea1b0`, including [iOS](https://github.com/nasrinaiv0/movo/actions/runs/51918250294) and [Android test v115](https://github.com/nasrinaiv0/movo/actions/runs/51918250137). Integrated main after [#528](https://github.com/nasrinaiv0/movo/pull/528) and kept its privacy and reporting changes intact. Recheck the new head before merge. Public upload requires current independent records. [#527](https://github.com/nasrinaiv0/movo/pull/527) remains a separate Claude guidance PR.
 
 ## 2026-12-26 — A reported friend message is kept until its case is closed
