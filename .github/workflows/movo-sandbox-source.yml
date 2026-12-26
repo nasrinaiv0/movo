@@ -5,17 +5,22 @@ on:
     branches:
       - feat/plan-funding-account-management
 
+permissions:
+  contents: read
+
 jobs:
   package-source:
     # Updated source snapshot for the current PR QA pass
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Package source for isolated sandbox testing
         run: tar -czf /tmp/movo-source.tar.gz --exclude=.git --exclude=node_modules --exclude=.vercel --exclude=./public/wallpapers --exclude=./public/ocr .
       - name: Upload source bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: movo-sandbox-source
           path: /tmp/movo-source.tar.gz
