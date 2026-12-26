@@ -33,7 +33,7 @@ jobs:
         uses: ./.github/actions/svg-candidate-acceptance
         with:
           head: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
       - name: Install locked application dependencies
@@ -48,7 +48,7 @@ jobs:
           MOVO_UI_QA_ENTRY=loan NODE_ENV=development node scripts/ui-qa/build.cjs
           find /tmp/movo-ui-qa -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
           NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-loan-ui" node scripts/ui-qa/loan-form.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: movo-loan-form-rendered${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
