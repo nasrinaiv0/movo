@@ -2,6 +2,10 @@
 
 Codex · `diagnostic/apple-gold-monthly-20261227` · [Scope, tests, security and rollback](engineering/updates/2026-12-27-apple-product-id-lookup.md). Owner reports Apple rejects the original Gold Monthly identifier. Added separate exact-ID inventory diagnostic using existing owner/current-main and protected Apple API controls. Four isolated Node tests and Python workflow safety assertions passed; no live Apple queries, store changes or releases. Hosted checks and independent review pending. Open PR #531 remains separate; no overlapping files in the diagnostic implementation.
 
+## 2026-12-27 — Isolate checkout readiness tests
+
+Codex · `fix/isolate-billing-readiness` · [Failure evidence and rollback](engineering/updates/2026-12-27-billing-readiness-isolation.md). Reproduced Vercel failure with fictional settings. Eight populated-environment tests and 59 targeted tests passed. No runtime changes. Hosted checks and review pending. Separate from #533 and #534.
+
 ## 2026-12-26 — Report IPA review holds before signing
 
 Codex · `fix/ipa-review-preflight-20261226` · [Cause, change, validation and rollback](engineering/updates/2026-12-26-ipa-review-preflight.md). [Run 36](https://github.com/nasrinaiv0/movo/actions/runs/51999482860) passed source checks and stopped before signing. A read-only job now checks the selected operation before the Mac and reports both review lists in the log and summary. The signed download remains separate. All 126 Node tests and 47 portable Python tests passed for each distribution. Public delivery still needs independent evidence for the final source.
