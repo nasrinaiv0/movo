@@ -65,6 +65,18 @@ export function armBackGuard(win = typeof window === 'undefined' ? null : window
   try { win.history.pushState({ ...(win.history.state || {}), movoBackGuard: true }, ''); return true; } catch { return false; }
 }
 
+const LOG_LINK = /^#\/?log\?/;
+/**
+ * True once for a MOVO payment link that has just arrived in the address (lib/autoLog.js reads it). The entry is marked,
+ * so returning to it later is Back: the link stays in the address while a signed-in person has no open workspace.
+ */
+function linkArrived(win) {
+  const state = win.history.state || {};
+  if (!LOG_LINK.test(win.location?.hash || '') || state.movoLinkSeen) return false;
+  try { win.history.replaceState({ ...state, movoLinkSeen: true }, ''); } catch { return false; }
+  return true;
+}
+
 /**
  * Listen for device Back. `onBack()` returns true when it handled the press (something closed or the screen
  * changed), false when there was nothing to go back to. Returns a function that stops listening.
@@ -72,13 +84,18 @@ export function armBackGuard(win = typeof window === 'undefined' ? null : window
 export function listenForDeviceBack(onBack, win = typeof window === 'undefined' ? null : window) {
   if (!win?.addEventListener || !win.history?.pushState) return () => {};
   armBackGuard(win);
-  // Opening a link that only changes the part after "#" (a MOVO log link) also fires `popstate`, followed at once by
-  // `hashchange`. That is a move forward, not Back: wait one tick, and if the address changed, only re-arm the guard.
+  // Opening a link that only changes the part after "#" also fires `popstate`, followed by `hashchange`. That is a move
+  // forward, not Back: wait one tick, and if the address changed, only re-arm the guard.
+  // The tick is not enough for a payment link: WebKit queues `hashchange` separately, and on a busy phone the timer can
+  // run first. Its address is known at once, so it is recognised here. Its own history entry sits above the guard
+  // already; copying it would keep the link in the history, where a later Back would open it again.
   let timer = null; let linked = false;
   const onHash = () => { linked = true; };
   const handle = () => {
     linked = false;
     clearTimeout(timer);
+    timer = null;
+    if (linkArrived(win)) return;
     timer = setTimeout(() => {
       timer = null;
       if (linked) { armBackGuard(win); return; }

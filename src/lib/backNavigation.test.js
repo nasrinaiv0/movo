@@ -63,3 +63,57 @@ test('open sheets close innermost first, and a closed sheet no longer answers Ba
   leaveOuter();
   expect(closeTopBackLayer()).toBe(false);
 });
+
+// WebKit fires `popstate` at once and queues `hashchange` as a later task, so on a busy phone the zero-delay timer can
+// run between them. The payment link was then taken for Back and closed the sheet it had just opened (iPad run 52023594018).
+describe('a payment link whose hashchange arrives late', () => {
+  const setup = onBack => {
+    const pushed = []; const listeners = {};
+    const win = { location: { hash: '' }, history: { state: null, pushState: state => { pushed.push(state); }, replaceState(state) { this.state = state; } },
+      addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener: name => { delete listeners[name]; } };
+    const stop = listenForDeviceBack(onBack, win);
+    return { win, pushed, listeners, stop };
+  };
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test.each(['#/log?amount=12.34', '#log?amount=12.34'])('%s is never taken for Back', hash => {
+    const onBack = jest.fn(() => true);
+    const { win, pushed, listeners, stop } = setup(onBack);
+    win.location.hash = hash;
+    listeners.popstate();
+    win.location.hash = '';          // the app read the link and cleaned the address
+    jest.runAllTimers();
+    listeners.hashchange();
+    jest.runAllTimers();
+    expect(onBack).not.toHaveBeenCalled();
+    // The link's own history entry already sits above the guard. Another copy could keep the link in the history.
+    expect(pushed).toHaveLength(1);
+    stop();
+  });
+
+  test('Back still closes what is open right after the link', () => {
+    const onBack = jest.fn(() => true);
+    const { win, pushed, listeners, stop } = setup(onBack);
+    win.location.hash = '#/log?amount=12.34';
+    listeners.popstate(); listeners.hashchange();
+    win.location.hash = '';
+    jest.runAllTimers();
+    listeners.popstate();
+    jest.runAllTimers();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(pushed).toHaveLength(2);
+    stop();
+  });
+
+  test('returning to an address that still holds the link is Back', () => {
+    const onBack = jest.fn(() => true);
+    const { win, listeners, stop } = setup(onBack);
+    win.location.hash = '#/log?amount=12.34';
+    listeners.popstate(); listeners.hashchange(); jest.runAllTimers();
+    expect(onBack).not.toHaveBeenCalled();
+    listeners.popstate(); jest.runAllTimers();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    stop();
+  });
+});

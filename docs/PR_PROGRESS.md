@@ -1,3 +1,7 @@
+## 2026-12-27 — A payment link's sheet no longer closes itself at launch
+
+Claude · branch `fix/log-link-back-race-20261227` · [Cause, changes, checks and rollback](engineering/updates/2026-12-27-payment-link-back.md). Found by the iPad test of `main` at c05071c2. When MOVO was opened from closed by a payment link, the link could be taken for Back and close the sheet it had just opened. Hosted checks pending.
+
 ## 2026-12-27 — Read-only Gold Monthly Product ID lookup
 
 Codex · `diagnostic/apple-gold-monthly-20261227` · [Scope, tests, security and rollback](engineering/updates/2026-12-27-apple-product-id-lookup.md). Owner reports Apple rejects the original Gold Monthly identifier. Added separate exact-ID inventory diagnostic using existing owner/current-main and protected Apple API controls. Four isolated Node tests and Python workflow safety assertions passed; no live Apple queries, store changes or releases. Hosted checks and independent review pending. Open PR #531 remains separate; no overlapping files in the diagnostic implementation.

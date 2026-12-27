@@ -138,7 +138,7 @@ export function readAppUrl(url) {
 export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
   if (!isNativeApp()) return () => {};
   let active = true;
-  let lastAuthCode = null, lastWidget = null;
+  let lastAuthCode = null, lastWidget = null, lastLog = null;
   const handle = ({ url }) => {
     if (!active) return;
     const link = readAppUrl(url);
@@ -154,7 +154,13 @@ export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
       if (nativePlatform() !== 'android') Browser.close().catch(() => {});
       onAuth?.(link);
     }
-    if (link.kind === 'log') window.location.hash = link.hash;
+    if (link.kind === 'log') {
+      // A cold start delivers the same link through both appUrlOpen and getLaunchUrl. Handle it once.
+      const at = Date.now();
+      if (lastLog?.hash === link.hash && at - lastLog.at < 2000) return;
+      lastLog = { hash: link.hash, at };
+      window.location.hash = link.hash;
+    }
     if (link.kind === 'widget') {
       const at=Date.now();
       if (lastWidget?.key===link.key && lastWidget.category===link.category && at-lastWidget.at<2000) return;

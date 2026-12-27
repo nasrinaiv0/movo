@@ -98,3 +98,29 @@ test('removed listeners cannot exchange late launch URLs', async () => {
   await Promise.resolve();
   expect(onAuth).not.toHaveBeenCalled();
 });
+
+test('a payment link is handled once although a cold start delivers it twice', async () => {
+  jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
+  const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+  const url = 'movo://log?src=siri_shortcut&amount=12.34&merchant=Shop';
+  CapApp.getLaunchUrl.mockResolvedValue({ url });
+  const clean = () => window.history.replaceState({}, '', window.location.pathname);
+  const stop = listenForAppUrls({});
+  activeHandler({ url });
+  expect(window.location.hash).toBe('#/log?src=siri_shortcut&amount=12.34&merchant=Shop');
+  clean();                                    // the app read it
+  await Promise.resolve(); await Promise.resolve();
+  expect(window.location.hash).toBe('');      // the launch copy does not bring it back
+  // Another payment, and the same one opened again later, still arrive.
+  activeHandler({ url: 'movo://log?amount=50' });
+  expect(window.location.hash).toBe('#/log?amount=50');
+  clean();
+  activeHandler({ url });
+  expect(window.location.hash).toContain('amount=12.34');
+  clean();
+  now.mockReturnValue(4000);
+  activeHandler({ url });
+  expect(window.location.hash).toContain('amount=12.34');
+  clean();
+  stop();
+});
