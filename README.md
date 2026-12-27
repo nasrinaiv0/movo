@@ -13,7 +13,7 @@ On Apple, the device list defaults to **iPhone + iPad + Duo + Apple Watch**. Sel
 
 For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), leave **Download IPA only** selected to save a signed artifact. **Reuse existing signing only** prevents profile or certificate creation and disables both uploads.
 
-For delivery, the configured owner starts a fresh run on reviewed main. Choose [TestFlight Internal Build](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review) for employees or [App Store Production Build](docs/app-store/GITHUB_IPA_RELEASE.md#public-distribution) for an App Store eligible build. Both upload the same IPA verified by that run. Production requires current public review records. **Check latest Apple build** reads the latest iOS 1.0 audience, processing and export state without delivery. No option submits to App Review. Internal builds cannot be promoted.
+For a build you can test and later submit to Apple, the configured owner selects **App Store Production Build** on a fresh run of `main` and leaves **Reuse existing signing only** off. This signs once, uploads that exact IPA to [TestFlight](https://appstoreconnect.apple.com/apps/6848014802/testflight/ios) and checks Apple’s processing and App Store eligibility. [TestFlight Internal Build](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review) is restricted to internal testing. Apple cannot promote it. **Check latest Apple build** is read-only. [Public distribution and submission](docs/app-store/GITHUB_IPA_RELEASE.md#public-distribution) remain separate. No option submits to App Review.
 
 Upload the Android AAB in [Play Console](https://play.google.com/console) only after separate authorization and applicable checks.
 

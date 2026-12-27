@@ -47,10 +47,12 @@ From a new owner dispatch on main, choose **iPhone + iPad + Duo** or **iPhone + 
 
 ## Before delivery or submission
 
-For an Apple upload eligible for iOS 1.0, select **App Store Production Build** after completing the records below. The owner and main restrictions still apply. **Check latest Apple build** reads processing, audience and export status. No option submits a build to App Review. An internal-only export requires a new production build.
+For TestFlight and later App Store selection, the configured owner selects **App Store Production Build** on current `main` and leaves **Reuse existing signing only** off. This uploads the verified signed IPA to Apple. **Check latest Apple build** reads processing, audience and export status. No option submits to App Review. An internal-only export requires a new production build.
+
+The records below apply before public distribution or submission. They do not gate the protected TestFlight upload.
 
 1. Follow the [record instructions](IPHONE_REVIEW.md) for the exact candidate. Check the eight common topics and two for each target store in [evidence.json](evidence.json). Schema 3 contains the substantive store checks only. Preserve any existing evidence privately and review it against the current candidate before reusing it. The Phase 1 worksheet starts pending.
-2. Complete the [Apple public distribution checks](../app-store/GITHUB_IPA_RELEASE.md#public-distribution) before sending an App Store eligible IPA. For a manual Play upload, run `node scripts/check-store-compliance.cjs google upload` on the clean reviewed candidate and obtain separate authorization.
+2. Complete the [Apple public distribution checks](../app-store/GITHUB_IPA_RELEASE.md#public-distribution) before submitting the App Store eligible IPA for review. For a manual Play upload, run `node scripts/check-store-compliance.cjs google upload` on the clean reviewed candidate and obtain separate authorization.
 3. Verify the store-signed app on devices. Complete purchase, restore, deletion, backend and applicable wearable checks. Run `node scripts/check-store-compliance.cjs apple submission` or `node scripts/check-store-compliance.cjs google submission` for the relevant store. Retain all other store and legal approvals.
 
 A file hash detects changed bytes. It cannot establish who reviewed a record or whether its contents are accurate. Check the reviewer and underlying sources in the PR. Stop for uncertain custody, rights or disclosures. Never replace an Apple or Google key to resolve a records issue. Signed artifacts are visible to signed-in readers of this public repository.

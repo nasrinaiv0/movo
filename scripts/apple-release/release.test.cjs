@@ -93,6 +93,8 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   const option = inputs.distribution;
   assert.equal(option.type,'choice');
   assert.equal(option.default,downloadOnly);
+  assert.match(option.description,/App Store Production Build.*TestFlight/);
+  assert.doesNotMatch(option.description,/requires reviewed records/);
   assert.deepEqual(option.options,[downloadOnly,internalBuild,production,inspect]);
   for (const job of [release, workflow.jobs.delivery]) {
     assert.equal(job.env.MOVO_DISTRIBUTION, '${{ inputs.distribution }}');
@@ -159,12 +161,13 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   assert.equal(steps.at(-1).if, 'always()');
   assert.match(steps.at(-2).run, /release.py cleanup/);
   assert.match(steps.at(-2).if, /always\(\)/);
-  assert.match(steps.find(s => s.id === 'assets').run, /check-app-store-rights\.cjs --upload[\s\S]+check-app-store-rights\.cjs[\s\S]+check-store-compliance\.cjs apple build/);
+  assert.match(steps.find(s => s.id === 'assets').run, /node scripts\/check-app-store-rights\.cjs\n\s*node scripts\/check-store-compliance\.cjs apple build/);
+  assert.doesNotMatch(JSON.stringify(workflow),/--delivery-rights|check-app-store-rights\.cjs --upload|apple upload/);
   assert.doesNotMatch(JSON.stringify(steps),/REVIEW_PUBLIC_KEY/);
   const verify = delivery.steps.findIndex(s=>s.run?.includes('check-store-compliance.cjs apple testflight'));
   assert.ok(verify>delivery.steps.findIndex(s=>s.id==='permission') && verify<delivery.steps.findIndex(s=>s.id==='upload'));
   assert.match(delivery.steps[verify].run,/release\.py verify-delivery/);
-  assert.match(delivery.steps[verify].run,/App Store Production Build[\s\S]*apple upload[\s\S]*--delivery-rights/);
+  assert.match(delivery.steps[verify].run,/App Store Production Build[\s\S]*apple testflight-eligible/);
   const eligibility = delivery.steps.find(s=>s.id==='eligibility');
   assert.match(eligibility.if,/inputs.distribution == 'App Store Production Build' && steps.upload.outputs.accepted == 'true'/);
   assert.match(eligibility.run,/eligibility\.cjs/);
@@ -187,10 +190,9 @@ test('the real delivery step runs each matching policy before opening the IPA an
     input:'node() { echo "$*"; [[ "$*" != "$FAIL" ]]; }\npython3() { echo "$*"; }\n' + script,
     env:{MOVO_DISTRIBUTION:mode, FAIL:fail}, encoding:'utf8',
   });
-  const store = 'scripts/check-store-compliance.cjs apple upload';
-  const rights = 'scripts/apple-release/preflight.cjs --delivery-rights';
+  const store = 'scripts/check-store-compliance.cjs apple testflight-eligible';
   const payload = 'scripts/apple-release/release.py verify-delivery';
-  for (const [mode,expected] of [[production,[store,rights,payload]],
+  for (const [mode,expected] of [[production,[store,payload]],
     [internalBuild,['scripts/check-store-compliance.cjs apple testflight',payload]]]) {
     const result = invoke(mode);
     assert.equal(result.status,0,result.stderr);
@@ -361,6 +363,8 @@ test('refuses non-main dispatch, forks, tags, push events and stale checkout bef
 test('no custom paperwork for the IPA, with metadata and Apple rights checks at the correct stages', () => {
   assert.deepEqual(blockers((_,args)=>assert.deepEqual(args,['apple','build'])),[]);
   assert.deepEqual(blockers(),[]);
+  assert.deepEqual(blockers((_,args)=>assert.deepEqual(args,['apple','testflight-eligible']), 'testflight-eligible'),[]);
+  assert.deepEqual(blockers((_,args)=>assert.deepEqual(args,['apple','testflight']), 'testflight'),[]);
   const message='metadata invalid: identity';
   assert.deepEqual(blockers(()=>{throw Error(message);}),[message]);
   assert.throws(()=>deliveryRights(process.cwd(),{bundleId,reviews:{}}),error =>
