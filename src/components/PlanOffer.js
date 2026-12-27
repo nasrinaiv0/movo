@@ -76,10 +76,6 @@ function PlanTable({ selected }) {
   </table>;
 }
 
-/*
- * One compact panel shows the billing period, plan features, and one action. Live store prices take priority over
- * cached prices and the PHP reference prices.
- */
 export default function PlanOffer({ session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, onOpenPrivacy, cloudMode = true, feature, currency = 'PHP' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -124,7 +120,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     setShowStores(false);
     setError('');
   }, [index, period, session?.user?.id]);
-  const displayed = displayStoreProducts(products);
+  const displayed = displayStoreProducts(products).filter(item => item.priceSource === 'store');
   const productFor = (tier, which) => displayed.find(item => item.tier === tier && item.period === which);
   const retryStore = () => { setError(''); setStoreLoading(true); setProducts([]); setStoreTry(n => n + 1); };
   // Fresh store prices take precedence over cached quotes and the approved PHP reference.
@@ -249,7 +245,6 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
             {v.item.tier === 'pro' && showReferral && <input disabled={busy} className="plan-referral-input" maxLength={24} value={code} onChange={e => setCode(e.target.value)} placeholder={tr('Referral code, e.g. M78038')} aria-label={tr('Referral code')} autoCapitalize="none" autoComplete="off" tabIndex={on ? undefined : -1} />}
             <p className="plan-fine" role={on ? 'status' : undefined}>
               {free ? null : tr('Auto-renews unless canceled.')}
-              {!free && v.price && v.price.priceSource !== 'store' && <> {tr('Prices may vary by store and region.')}</>}
               {!free && <SubscriptionPolicies active={on} termsLabel={tr('Terms apply.')} onOpenTerms={onOpenTerms} onOpenPrivacy={onOpenPrivacy} />}
             </p>
           </div>;

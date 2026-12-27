@@ -1,3 +1,7 @@
+## 2026-12-27 — Store-only subscription pricing
+
+Codex · `fix/store-only-prices` · [Evidence and rollback](engineering/updates/2026-12-27-store-only-prices.md). Removed reference and cached paid amounts. 115 tests passed and mobile web preview inspected. Hosted checks and independent review pending. Apple billing currently disabled. PR #533 remains separate.
+
 ## 2026-12-27 — Read-only Gold Monthly Product ID lookup
 
 Codex · `diagnostic/apple-gold-monthly-20261227` · [Scope, tests, security and rollback](engineering/updates/2026-12-27-apple-product-id-lookup.md). Owner reports Apple rejects the original Gold Monthly identifier. Added separate exact-ID inventory diagnostic using existing owner/current-main and protected Apple API controls. Four isolated Node tests and Python workflow safety assertions passed; no live Apple queries, store changes or releases. Hosted checks and independent review pending. Open PR #531 remains separate; no overlapping files in the diagnostic implementation.

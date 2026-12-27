@@ -91,11 +91,12 @@ test('an expired Play offer on Plan & Usage can refresh without restarting check
   expect(text()).toContain('₱109.00');
 });
 
-test('on the website each plan is one row with both prices, the current plan is marked, and notes stay short', () => {
+test('on the website each plan is one row with both billing periods, the current plan is marked, and notes stay short', () => {
   open({ session: { access_token: 't' }, entitlementReady: true, entitlement: { active: true, tier: 'pro_plus', expiresAt: '2027-11-09T00:00:00Z', source: 'store' } });
   const rows = [...document.querySelectorAll('.plan-tier-prices li')];
   expect(rows.map(row => row.querySelector('strong').textContent)).toEqual(['Gold', 'Platinum']);
   expect(rows.map(row => row.querySelectorAll('.plan-tier-amounts > span').length)).toEqual([2, 2]);
+  expect([...document.querySelectorAll('.plan-tier-amounts b')].map(el => el.textContent)).toEqual(Array(4).fill('Price in app'));
   // Each plan carries its metallic badge (Gold, Platinum), decorative beside the visible name.
   expect(rows.map(row => row.querySelector('.plan-tier-logo .plan-badge-mark').className)).toEqual([expect.stringContaining('tone-gold'), expect.stringContaining('tone-platinum')]);
   expect(rows.every(row => row.querySelector('.plan-tier-logo').getAttribute('aria-hidden') === 'true')).toBe(true);

@@ -272,7 +272,7 @@ export function UsageSheet({ c, onClose }) {
         const trial = action === 'purchase' && liveProduct?.freeMonth === true && tier !== product.tier;
         return <div className="settings-row" key={product.productIdentifier}>
           <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={product.tier} size={32} /></span>
-          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{trial && <>{tr('1 month free')} · </>}{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}{trial && <> · {tr('Auto-renews unless canceled.')}</>}</small></div>
+          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{trial && <>{tr('1 month free')} · </>}{product.priceString || tr('Price in app')} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}{trial && <> · {tr('Auto-renews unless canceled.')}</>}</small></div>
           <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
             onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : trial ? 'Start my free month' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
         </div>;
@@ -285,7 +285,7 @@ export function UsageSheet({ c, onClose }) {
           <span className="plan-tier-label"><strong>{PLAN_LABELS[planTier]}</strong>{tier === planTier && <em>{tr('Current plan')}</em>}</span>
         </span>
         <span className="plan-tier-amounts">{priceRows.filter(product => product.tier === planTier).map(product =>
-          <span key={product.productIdentifier}><b>{product.priceString}</b> {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</span>)}</span>
+          <span key={product.productIdentifier}><b>{product.priceString || tr('Price in app')}</b> {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</span>)}</span>
       </li>)}
     </ul>}
     {priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint plan-usage-fineprint" role="status">{tr('Prices may vary by store and region.')}</p>}

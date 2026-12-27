@@ -1,22 +1,19 @@
-import { annualSavingPercent, displayStoreProducts, cacheStorePrices } from './storeProducts';
+import { annualSavingPercent, displayStoreProducts } from './storeProducts';
 
-test('all four amounts are visible offline and checkout metadata stays separate', () => {
-  localStorage.clear();
-  const prices = displayStoreProducts();
-  expect(prices.map(p => p.price)).toEqual([99, 950, 149, 1788]);
-  expect(prices.every(p => p.priceSource === 'reference')).toBe(true);
-  expect(prices.map(p => p.title)).toEqual(['Gold', 'Gold', 'Platinum', 'Platinum']);
-  cacheStorePrices([{ productIdentifier: prices[0].productIdentifier, price: 2.99, priceString: '$2.99', offerToken: 'secret-offer' }]);
-  expect(displayStoreProducts()[0]).toMatchObject({ title: 'Gold', priceString: '$2.99', priceSource: 'cached' });
-  expect(localStorage.getItem('movo.store-prices.v1')).not.toContain('secret-offer');
-  expect(displayStoreProducts([{ productIdentifier: prices[0].productIdentifier, priceString: '$3.99', title: 'Store listing name' }])[0]).toMatchObject({ title: 'Store listing name', priceString: '$3.99', priceSource: 'store' });
-  localStorage.clear();
-});
-
-test('annual discounts reflect each base plan without assuming promotional eligibility', () => {
-  expect(annualSavingPercent([{ monthly: displayStoreProducts()[2], annual: displayStoreProducts()[3] }])).toBe(0);
-  expect(annualSavingPercent([{ monthly: displayStoreProducts()[0], annual: displayStoreProducts()[1] }])).toBe(20);
-  expect(annualSavingPercent([{ monthly: null, annual: null }, { monthly: { price: 199, currencyCode: 'PHP', priceSource: 'store' } }])).toBe(0);
+test('only current store quotes can supply paid prices or savings', () => {
+  const productIdentifier = 'com.nasrinai.movo.pro.monthly';
+  localStorage.setItem('movo.store-prices.v1', JSON.stringify([{ productIdentifier, priceString: '$2.99' }]));
+  try {
+    const rows = displayStoreProducts([{ productIdentifier, priceString: ' ' }]);
+    expect(rows).toHaveLength(4);
+    expect(rows.every(row => !row.priceString && row.price == null)).toBe(true);
+    expect(annualSavingPercent([{ monthly: rows[0], annual: rows[1] }])).toBe(0);
+    const live = displayStoreProducts([{ productIdentifier, priceString: '$3.99' }]);
+    expect(live[0]).toMatchObject({ priceString: '$3.99', priceSource: 'store' });
+    expect(live.slice(1).every(row => !row.priceString)).toBe(true);
+  } finally {
+    localStorage.removeItem('movo.store-prices.v1');
+  }
 });
 
 test('with store prices the figure comes from them, so the claim matches what the store charges', () => {

@@ -57,7 +57,7 @@ describe('native store purchase lifecycle', () => {
     NativePurchases.getProducts.mockResolvedValue({ products: [goldTrial(platform)] });
     const [offer] = await getStoreProducts();
     expect(offer.freeMonth).toBe(true);
-    expect(localStorage.getItem('movo.store-prices.v1')).not.toMatch(/freeMonth|eligible|introductoryPrice/);
+    expect(localStorage.getItem('movo.store-prices.v1')).toBeNull();
     NativePurchases.purchaseProduct.mockResolvedValue({ productIdentifier: offer.productIdentifier,
       purchaseToken: 'play-token', jwsRepresentation: 'signed-ios', transactionId: '123', needsFinish: true });
     global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) })

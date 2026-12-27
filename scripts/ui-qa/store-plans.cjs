@@ -48,8 +48,7 @@ async function check(browser, origin, width, height, theme) {
     if (!baseline) {
       await link.scrollIntoViewIfNeeded();
       const price = await active.locator('.plan-price').innerText();
-      assert.ok(price.includes(tier === 'pro' ? '₱950.00' : '₱1,788.00'), price);
-      if (tier === 'pro_plus') assert.doesNotMatch(price, /save/i);
+      assert.equal(price.trim(), 'Price in app');
     }
     else await active.locator('.plan-fine').scrollIntoViewIfNeeded();
     const dimensions = await page.locator('.plan-panel').evaluate(sheet => {
