@@ -23,7 +23,7 @@ on:
         required: false
         default: false
       distribution:
-        description: Both Build options upload to Apple. No submission for review.
+        description: Download IPA only saves the signed file. Both Build options upload. App Store requires reviewed records. No review submission.
         type: choice
         required: true
         default: Download IPA only
@@ -110,12 +110,36 @@ jobs:
         inputs.build_target == 'Duo (test only)' && '["Duo"]' || '["iPhone","iPad","Duo"]' }}
       require_duo: ${{ contains(inputs.build_target, 'Duo') }}
 
-  release:
-    if: >-
+  # Report missing records before allocating a Mac or requesting the signing environment.
+  # The protected job still independently validates the checkout, owner, CI and records.
+  request:
+    name: Check IPA request · ${{ inputs.distribution }}
+    if: &signed_request >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
       (inputs.distribution == 'Download IPA only' ||
        (!inputs.reuse_only && (inputs.distribution == 'TestFlight Internal Build' || inputs.distribution == 'App Store Production Build'))) &&
       (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - name: Check the records for the selected distribution
+        env:
+          MOVO_DISTRIBUTION: ${{ inputs.distribution }}
+        run: node scripts/apple-release/preflight.cjs --check-request
+
+  release:
+    needs: request
+    if: *signed_request
     runs-on: xcode-27
     environment: apple-app-store-release
     timeout-minutes: 160
