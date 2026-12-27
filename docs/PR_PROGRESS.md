@@ -1,3 +1,7 @@
+## 2026-12-27 — Recover simulator CI and diagnose mobile release holds
+
+Codex · `fix/mobile-release-ci-20261227` · [Failure evidence, verification and rollback](engineering/updates/2026-12-27-mobile-release-ci.md). [AAB v229](https://github.com/nasrinaiv0/movo/actions/runs/52046599867) stopped after a cancelled iPad job. Retried only that simulator on e5b7f841. Registered the iOS cold URL observer before presenting MOVO and added a failure screenshot. Both releases distinguish an unassigned simulator from an assertion failure. The [public IPA request](https://github.com/nasrinaiv0/movo/actions/runs/52046638381) requires independent records for the final source. No evidence, credentials or delivery settings changed. Local release, simulator tooling, type and store web build checks passed. Hosted PR checks and review pending. No other open PR at the start.
+
 ## 2026-12-27 — Read-only Gold Monthly Product ID lookup
 
 Codex · `diagnostic/apple-gold-monthly-20261227` · [Scope, tests, security and rollback](engineering/updates/2026-12-27-apple-product-id-lookup.md). Owner reports Apple rejects the original Gold Monthly identifier. Added separate exact-ID inventory diagnostic using existing owner/current-main and protected Apple API controls. Four isolated Node tests and Python workflow safety assertions passed; no live Apple queries, store changes or releases. Hosted checks and independent review pending. Open PR #531 remains separate; no overlapping files in the diagnostic implementation.

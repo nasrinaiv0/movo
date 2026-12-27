@@ -41,12 +41,19 @@ function deliveryRights(root, evidence) {
 function deliveryReadiness(root) {
   run(root, ['--lint']);
   const {candidate, gaps} = reviewStatus(root, 'apple', 'upload');
-  const rights = rightsGaps(root, readRegister(root, 'docs/app-store/submission-evidence.json'));
+  const apple = readRegister(root, 'docs/app-store/submission-evidence.json');
+  const rights = rightsGaps(root, apple);
   if (!gaps.length && !rights.length) return {ready:true};
 
   const sha = execFileSync('git', ['rev-parse','HEAD'], {cwd:root, encoding:'utf8'}).trim();
   const docs = 'https://github.com/nasrinaiv0/movo/blob/'+sha+'/docs';
-  const owner = ownerApprovalNote(root, readRegister(root,'docs/store-compliance/evidence.json'), candidate);
+  const store = readRegister(root,'docs/store-compliance/evidence.json');
+  const owner = ownerApprovalNote(root, store, candidate);
+  // Use only validator-defined names. Never print free-form reviewer or evidence fields.
+  const ownerOnly = [
+    ...rights.filter(key => apple.reviews?.[key]?.scope === 'apple-owner-approval'),
+    ...gaps.filter(key => store.reviews?.[key]?.scope === 'apple-owner-approval'),
+  ];
   return {ready:false, summary: [
     '### Public App Store upload held',
     '',
@@ -57,7 +64,13 @@ function deliveryReadiness(root) {
     ...(gaps.length ? ['- [Candidate and store records]('+docs+'/store-compliance/evidence.json) — '+gaps.join(', ')] : []),
     '- Source fingerprint for this revision — `'+candidate+'`',
     '',
-    ...(rights.length ? ['Finish the Apple rights records first. Changes there affect the source fingerprint.'] : []),
+    ...(ownerOnly.length ? ['Owner-only records still need independent review — '+ownerOnly.join(', '), ''] : []),
+    ...(rights.length ? [
+      'Finish the Apple rights records first. Add redacted references under `docs/app-store/evidence/` and update the Apple register. '+
+      'The source fingerprint will change. Keep the earlier owner decision in its historical record.',
+    ] : []),
+    'Open [Phase 1 CI](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for the final source. '+
+    'Use **MOVO-store-review-draft** to check the candidate fingerprint and file hashes. Keep unrelated records intact.',
     'Follow [the review instructions]('+docs+'/store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) '+
     'to record independent reviews for the final source. Start a fresh **App Store Production Build** on reviewed main once both checks pass.',
     '',
