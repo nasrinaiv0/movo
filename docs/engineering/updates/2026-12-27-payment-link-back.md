@@ -23,7 +23,7 @@ No change to accounting, records, sign-in, the plans or the database.
 
 ## Checks
 
-- Five new tests: a late `hashchange` with both link forms, Back right after a link, Back to an address that still holds the link, and the double delivery. All five fail without the change.
+- Five new tests: a late `hashchange` with both link forms, Back right after a link, Back to an address that still holds the link, and the double delivery. Four fail without the change; the one about an address that still holds the link guards behaviour that already worked.
 - In a browser with `hashchange` delayed by 40 ms, the current app lost the sheet 5 times out of 5; with the change it stayed open 5 out of 5, and Back still closed it 5 out of 5.
 - Locally: 2,385 and 1,098 app tests, 33 server tests, 66 script tests, the release and simulator script tests, typecheck and the strict build passed.
 - The iPhone and iPad simulator tests on GitHub are pending.

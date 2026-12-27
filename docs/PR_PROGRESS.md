@@ -1,6 +1,6 @@
 ## 2026-12-27 — A payment link's sheet no longer closes itself at launch
 
-Claude · branch `fix/log-link-back-race-20261227` · [Cause, changes, checks and rollback](engineering/updates/2026-12-27-payment-link-back.md). Found by the iPad test of `main` at c05071c2. When MOVO was opened from closed by a payment link, the link could be taken for Back and close the sheet it had just opened. Hosted checks pending.
+Claude · branch `fix/log-link-back-race-20261227` · [Cause, changes, checks and rollback](engineering/updates/2026-12-27-payment-link-back.md). Found by the iPad test of `main` at c05071c2. When MOVO was opened from closed by a payment link, the link could be taken for Back and close the sheet it had just opened. Local checks passed; the iPhone and iPad tests are pending.
 
 ## 2026-12-27 — Read-only Gold Monthly Product ID lookup
 
