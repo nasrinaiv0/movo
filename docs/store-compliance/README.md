@@ -37,7 +37,8 @@ Run `node --test scripts/check-store-compliance.test.cjs` and `node scripts/chec
 | --- | --- | --- |
 | Download | `node scripts/check-store-compliance.cjs STORE build` | Automatic identity and metadata validation. The optional notes are separate. Review store declarations and applicable rights before uploading. |
 | Internal TestFlight | `node scripts/check-store-compliance.cjs apple testflight` | Clean candidate and disclosure files. The [protected workflow](../app-store/GITHUB_IPA_RELEASE.md#delivery-review) separately verifies the internal-only export, authorization, privacy, licensing, security and original signed artifact. |
-| Public upload | `node scripts/check-store-compliance.cjs STORE upload` | Exact candidate, eight common topics and two platform topics. Apple also requires the four pre-upload rights records. |
+| App Store eligible TestFlight | `node scripts/check-store-compliance.cjs apple testflight-eligible` | Same clean candidate and disclosures. The owner-selected production export must pass signing, payload, icon, audience and Apple validation checks. No review submission. |
+| Public distribution audit | `node scripts/check-store-compliance.cjs STORE upload` | Exact candidate, eight common topics and two platform topics. Apple also requires the four pre-upload rights records. |
 | Submission | `node scripts/check-store-compliance.cjs STORE submission` | Upload requirements plus signed device, live backend and purchase lifecycle evidence. Google also requires Android binary and Wear evidence. Preserve the separate Apple rights and submission requirements. |
 
 The public delivery register uses schema 3. All 17 substantive rows start pending. Recheck earlier worksheets against the current candidate. Use actual dated reviews and nonempty, redacted files with matching SHA-256 hashes. A passing command cannot certify their accuracy or authorize dispatch, delivery or store approval.

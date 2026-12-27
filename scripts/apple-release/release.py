@@ -291,6 +291,23 @@ def check_disclosures(info, read, notices_sha256):
             'Missing or changed license notices in the verified build.')
 
 
+def check_primary_icons(info, archive, phone):
+    """Check the device renditions emitted by the pinned Xcode AppIcon catalog."""
+    for key, stem, suffix, device in (
+            ('CFBundleIcons', 'AppIcon60x60', '@2x.png', 'iPhone'),
+            ('CFBundleIcons~ipad', 'AppIcon76x76', '@2x~ipad.png', 'iPad')):
+        icons = info.get(key)
+        primary = icons.get('CFBundlePrimaryIcon') if isinstance(icons, dict) else None
+        files = primary.get('CFBundleIconFiles') if isinstance(primary, dict) else None
+        message = f'Missing or invalid MOVO primary app icon for {device}.'
+        require(isinstance(files, list) and stem in files and primary.get('CFBundleIconName') == 'AppIcon', message)
+        try:
+            icon = archive.getinfo(phone + stem + suffix)
+        except KeyError:
+            raise Held(message) from None
+        require(32 < icon.file_size <= 4 * 1024 * 1024 and archive.read(icon).startswith(b'\x89PNG\r\n\x1a\n'), message)
+
+
 def check_delivery_payload(ipa, target, version, number, notices_sha256, widgets=False):
     """Read the signed ZIP in place. Never unpack, re-sign or rewrite it during delivery."""
     phone = 'Payload/App.app/'
@@ -307,6 +324,7 @@ def check_delivery_payload(ipa, target, version, number, notices_sha256, widgets
 
         info = decode_dict(read(phone + 'Info.plist'), 'Invalid iPhone Info.plist.')
         check_info(info, APP, version, number)
+        check_primary_icons(info, archive, phone)
         if WATCH in ipa_bundles(target):
             check_info(decode_dict(read(watch + 'Info.plist'), 'Invalid Watch Info.plist.'), WATCH, version, number)
         else:
