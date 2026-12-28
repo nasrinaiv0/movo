@@ -27,7 +27,7 @@ jobs:
           build exact
           python3 scripts/store-capture/watch.py
           build out
-      - run: python3 scripts/store-capture/capture.py watch "$RUNNER_TEMP/w/out/MOVOWatch.app" "$RUNNER_TEMP/shots/watch" small mid ultra
+      - run: python3 scripts/store-capture/capture.py watch "$RUNNER_TEMP/w/out/MOVOWatch.app" "$RUNNER_TEMP/shots/watch" small ultra
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
         with: { name: new-watch, path: "${{ runner.temp }}/shots/watch", retention-days: 5 }

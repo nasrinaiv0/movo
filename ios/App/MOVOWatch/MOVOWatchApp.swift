@@ -112,13 +112,15 @@ private struct HandoffPage: View {
     let handoff: WatchHandoff
     let retry: (WatchPhoneAction) -> Void
     let close: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var height: CGFloat { WKInterfaceDevice.current().screenBounds.height }
+    private var compact: Bool { height < 240 }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
                 // A smaller ring on the shorter watches, so two lines of text and both buttons fit without scrolling.
-                let height = WKInterfaceDevice.current().screenBounds.height
-                let compact = height < 240
                 let side = height * (compact ? 0.22 : 0.3)
                 HandoffRing(handoff: handoff, compact: compact).frame(width: side, height: side)
                 Text(handoff.message)
@@ -126,11 +128,19 @@ private struct HandoffPage: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
-                HStack(spacing: 8) {
-                    pill("Close", fill: .watchQuiet, action: close)
-                    if case .failed(let action, _) = handoff {
+                if case .failed(let action, _) = handoff {
+                    // Side by side, half of a small watch is too narrow for "Try again" in larger text.
+                    if compact, typeSize > .xLarge {
                         pill("Try again", fill: .watchBrand) { retry(action) }
+                        pill("Close", fill: .watchQuiet, action: close)
+                    } else {
+                        HStack(spacing: 8) {
+                            pill("Close", fill: .watchQuiet, action: close)
+                            pill("Try again", fill: .watchBrand) { retry(action) }
+                        }
                     }
+                } else {
+                    pill("Close", fill: .watchQuiet, action: close)
                 }
             }
             .padding(.horizontal, 2)

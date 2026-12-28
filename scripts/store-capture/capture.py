@@ -120,9 +120,9 @@ def watch(app, out):
 
 WATCHES = {'mid': ['Apple Watch Series .*42mm.*', 'Apple Watch Series .*41mm.*', 'Apple Watch SE.*44mm.*'], 'ultra': ['Apple Watch Ultra 3.*', 'Apple Watch Ultra.*'], 'small': ['Apple Watch SE.*40mm.*', 'Apple Watch SE.*', 'Apple Watch Series.*42mm.*'],
            'series': ['Apple Watch Series 11 .46mm.', 'Apple Watch Series.*46mm.', 'Apple Watch Series.*45mm.']}
-ONLY = {'mid': 'home sent no-phone end'.split(), 'ultra': 'home sending sent large end'.split()}
+ONLY = {'small': 'sent no-phone large-sent large-no-phone large-no-phone-end'.split(), 'mid': 'home sent no-phone end'.split(), 'ultra': 'no-phone large-no-phone'.split()}
 WATCH_SHOTS = [('home', []), ('sending', ['--capture-sending']), ('sent', ['--capture-sent']), ('no-phone', ['--capture-tap']), ('end', ['--capture-end']),
-               ('large', ['--capture-large']), ('large-end', ['--capture-large', '--capture-end']), ('large-no-phone', ['--capture-tap', '--capture-large'])]
+               ('large', ['--capture-large']), ('large-end', ['--capture-large', '--capture-end']), ('large-no-phone', ['--capture-tap', '--capture-large']), ('large-sent', ['--capture-sent', '--capture-large']), ('large-no-phone-end', ['--capture-tap', '--capture-large', '--capture-end'])]
 
 
 def watch(app, out, *sizes):
