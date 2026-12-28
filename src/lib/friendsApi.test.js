@@ -127,9 +127,37 @@ test('editing a share receives only the authenticated owner’s saved snapshot',
   expect(result.json).toHaveBeenCalledWith({ sharedWithYou: null, yourShare: true, yourSummary: own });
 });
 
+const noticeHeaders = { authorization: 'Bearer verified-session', 'x-movo-report-notice': 'message-copy-v1' };
+
+test.each([undefined, 'legacy', ['message-copy-v1']])('clients without the copy notice (%j) cannot offer or submit message reports', async notice => {
+  process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED = 'true';
+  try {
+    const headers = { ...noticeHeaders, 'x-movo-report-notice': notice };
+    rpc.mockResolvedValue({ data: { outgoing: [] } });
+    const directory = await call('POST', { action: 'directory' }, headers);
+    expect(directory.json).toHaveBeenCalledWith(expect.objectContaining({ workspaceAvailable: true, messageReportsAvailable: false }));
+    rpc.mockClear();
+    const result = await call('POST', { action: 'report_message', connectionId: id, messageId: id }, headers);
+    expect(result.status).toHaveBeenCalledWith(503);
+    expect(rpc).not.toHaveBeenCalled();
+  } finally { delete process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED; }
+});
+
+test('the notice only enables the button with an available workspace and active rollout', async () => {
+  process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED = 'true';
+  try {
+    rpc.mockResolvedValue({ data: { outgoing: [] } });
+    const directory = await call('POST', { action: 'directory' }, noticeHeaders);
+    expect(directory.json).toHaveBeenCalledWith(expect.objectContaining({ messageReportsAvailable: true }));
+    rpc.mockResolvedValue({ data: {} });
+    const unavailable = await call('POST', { action: 'directory' }, noticeHeaders);
+    expect(unavailable.json).toHaveBeenCalledWith(expect.objectContaining({ messageReportsAvailable: false }));
+  } finally { delete process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED; }
+});
+
 test('message reports remain disabled without an explicit reviewed rollout', async () => {
   delete process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED;
-  const result = await call('POST', { action: 'report_message', connectionId: id, messageId: id });
+  const result = await call('POST', { action: 'report_message', connectionId: id, messageId: id }, noticeHeaders);
   expect(result.status).toHaveBeenCalledWith(503);
   expect(result.json).toHaveBeenCalledWith({ error: 'message_reports_not_configured' });
   expect(rpc).not.toHaveBeenCalled();
@@ -139,7 +167,7 @@ test('message reporting uses the verified actor and identifiers only, never call
   process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED = 'true';
   try {
     const result = await call('POST', { action: 'report_message', connectionId: id, messageId: id,
-      p_actor: 'forged', body: 'Do not copy', accountId: 'private', card: { amount: 1 } });
+      p_actor: 'forged', body: 'Do not copy', accountId: 'private', card: { amount: 1 } }, noticeHeaders);
     expect(result.status).toHaveBeenCalledWith(200);
     expect(rpc).toHaveBeenCalledWith('movo_friend_workspace', { p_actor: id, p_action: 'report_message', p_data: { connectionId: id, messageId: id } });
     expect((await call('POST', { action: 'report_message', connectionId: id, messageId: 'bad' })).status).toHaveBeenCalledWith(404);

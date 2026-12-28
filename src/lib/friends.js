@@ -55,6 +55,8 @@ export function friendDisplayName(value) {
 
 export async function friendsRequest(session, action = 'list', payload = {}, signal) {
   const headers = { Authorization: 'Bearer ' + session.access_token };
+  // Both transports display the copy-retention disclosure before submission.
+  if (action === 'directory' || action === 'report_message') headers['X-MOVO-Report-Notice'] = 'message-copy-v1';
   const options = { headers, cache: 'no-store', signal };
   if (action !== 'list') {
     options.method = 'POST';

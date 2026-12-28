@@ -40,7 +40,11 @@ module.exports = async function handler(req, res) {
   if (req.method === 'POST' && !social && !INVITE_ACTIONS.has(action)) return send(res, 400, { error: 'invalid_action' });
   const payload = social ? socialPayload(action, body) : null;
   if (payload?.error) return send(res, ERRORS[payload.error] || 400, payload);
-  if (action === 'report_message' && process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED !== 'true')
+  // Older installed clients lack the copy-retention notice. This is a UI
+  // compatibility signal only. Authentication and ownership checks still apply.
+  const messageReporting = process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED === 'true'
+    && req.headers['x-movo-report-notice'] === 'message-copy-v1';
+  if (action === 'report_message' && !messageReporting)
     return send(res, 503, { error: 'message_reports_not_configured' });
   const token = action === 'create' ? randomBytes(32).toString('base64url') : body.token;
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -69,7 +73,7 @@ module.exports = async function handler(req, res) {
         const available = !extra.error && Array.isArray(extra.data?.outgoing);
         if (!available) console.warn('[movo-friends] request status unavailable', { code: /^[A-Z0-9]{5,10}$/.test(extra.error?.code || '') ? extra.error.code : 'UNKNOWN' });
         return send(res, 200, { ...data, outgoing: available ? extra.data.outgoing : null, workspaceAvailable: available,
-          messageReportsAvailable: available && process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED === 'true' });
+          messageReportsAvailable: available && messageReporting });
       }
       // The viewing screen only needs the authorized inbound snapshot. Keep
       // the original response for edit requests and older clients.
