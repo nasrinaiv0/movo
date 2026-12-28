@@ -118,8 +118,9 @@ def watch(app, out):
 
 
 
-WATCHES = {'ultra': ['Apple Watch Ultra 3.*', 'Apple Watch Ultra.*'], 'small': ['Apple Watch SE.*40mm.*', 'Apple Watch SE.*', 'Apple Watch Series.*42mm.*'],
+WATCHES = {'mid': ['Apple Watch Series .*42mm.*', 'Apple Watch Series .*41mm.*', 'Apple Watch SE.*44mm.*'], 'ultra': ['Apple Watch Ultra 3.*', 'Apple Watch Ultra.*'], 'small': ['Apple Watch SE.*40mm.*', 'Apple Watch SE.*', 'Apple Watch Series.*42mm.*'],
            'series': ['Apple Watch Series 11 .46mm.', 'Apple Watch Series.*46mm.', 'Apple Watch Series.*45mm.']}
+ONLY = {'mid': 'home sent no-phone end'.split(), 'ultra': 'home sending sent large end'.split()}
 WATCH_SHOTS = [('home', []), ('sending', ['--capture-sending']), ('sent', ['--capture-sent']), ('no-phone', ['--capture-tap']), ('end', ['--capture-end']),
                ('large', ['--capture-large']), ('large-end', ['--capture-large', '--capture-end']), ('large-no-phone', ['--capture-tap', '--capture-large'])]
 
@@ -133,6 +134,7 @@ def watch(app, out, *sizes):
             boot(udid, bar=False)
             run('xcrun', 'simctl', 'install', udid, app, timeout=400)
             for name, args in WATCH_SHOTS:
+                if name not in ONLY.get(size, [name]): continue
                 try:
                     run('xcrun', 'simctl', 'launch', '--terminate-running-process', udid, BUNDLE + '.watchkitapp', *args, timeout=240)
                     run('sudo', 'date', time.strftime('%m%d') + '0941' + time.strftime('%Y'), check=False)  # the Watch shows the Mac's own clock

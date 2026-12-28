@@ -21,15 +21,16 @@ struct MOVOWatchApp: App {
 private struct WatchHome: View {
     @ObservedObject var bridge: WatchQuickLogBridge
     @Environment(\.scenePhase) private var scenePhase
+    @State private var scrolled = false
 
     var body: some View {
         NavigationStack {
             ZStack {
                 if let handoff = bridge.handoff {
-                    HandoffPage(handoff: handoff, retry: bridge.request, close: bridge.close)
+                    HandoffPage(scrolled: $scrolled, handoff: handoff, retry: bridge.request, close: bridge.close)
                         .transition(.opacity)
                 } else {
-                    ActionsPage(open: bridge.request)
+                    ActionsPage(scrolled: $scrolled, open: bridge.request)
                         .transition(.opacity)
                 }
             }
@@ -40,10 +41,14 @@ private struct WatchHome: View {
                     Text("MOVO").font(.caption2.weight(.bold)).foregroundStyle(.white)
                 }
                 .accessibilityElement(children: .combine)
+                // The green mark must never lie on the green button that scrolls up behind it.
+                .opacity(scrolled ? 0 : 1)
+                .animation(.easeOut(duration: 0.15), value: scrolled)
             }
             .navigationBarTitleDisplayMode(.inline)
         }
         .fontDesign(.rounded)
+        .onChange(of: bridge.handoff == nil) { scrolled = false }
         .onChange(of: bridge.handoff) { _, handoff in
             guard let handoff else { return }
             AccessibilityNotification.Announcement(handoff.message).post()
@@ -56,6 +61,7 @@ private struct WatchHome: View {
 }
 
 private struct ActionsPage: View {
+    @Binding var scrolled: Bool
     let open: (WatchPhoneAction) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -87,6 +93,7 @@ private struct ActionsPage: View {
             }
             .padding(.horizontal, 2)
             .padding(.bottom, 10)
+            .reportsScroll(to: $scrolled)
         }
         .scrollIndicators(.hidden)
     }
@@ -101,6 +108,7 @@ private struct ActionsPage: View {
 
 /// Fills the screen, so the answer is seen wherever the tapped button was and nothing moves under a finger.
 private struct HandoffPage: View {
+    @Binding var scrolled: Bool
     let handoff: WatchHandoff
     let retry: (WatchPhoneAction) -> Void
     let close: () -> Void
@@ -108,8 +116,11 @@ private struct HandoffPage: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                let side = WKInterfaceDevice.current().screenBounds.height * 0.3
-                HandoffRing(handoff: handoff).frame(width: side, height: side)
+                // A smaller ring on the shorter watches, so two lines of text and both buttons fit without scrolling.
+                let height = WKInterfaceDevice.current().screenBounds.height
+                let compact = height < 240
+                let side = height * (compact ? 0.22 : 0.3)
+                HandoffRing(handoff: handoff, compact: compact).frame(width: side, height: side)
                 Text(handoff.message)
                     .font(.caption.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -124,6 +135,7 @@ private struct HandoffPage: View {
             }
             .padding(.horizontal, 2)
             .padding(.bottom, 10)
+            .reportsScroll(to: $scrolled)
         }
         .scrollIndicators(.hidden)
     }
@@ -139,6 +151,13 @@ private struct HandoffPage: View {
                 .background(fill, in: Capsule())
         }
         .buttonStyle(SoftPress())
+    }
+}
+
+private extension View {
+    /// Goes on the content of a scroll view: true once that content has moved up from its resting place.
+    func reportsScroll(to scrolled: Binding<Bool>) -> some View {
+        onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < -4 } action: { scrolled.wrappedValue = $0 }
     }
 }
 
@@ -227,10 +246,12 @@ private struct ActionIcon: View {
 /// A short arc travels while the phone is asked, then closes into a full ring around a tick.
 private struct HandoffRing: View {
     let handoff: WatchHandoff
+    let compact: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var isDimmed
 
     private static let turn: TimeInterval = 1.3
+    private var line: CGFloat { compact ? 4.5 : 6 }
     private var travels: Bool { handoff.isSending && !reduceMotion && !isDimmed }
     private var arc: CGFloat {
         switch handoff {
@@ -244,18 +265,18 @@ private struct HandoffRing: View {
         TimelineView(.animation(paused: !travels)) { timeline in
             let progress = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.turn) / Self.turn
             ZStack {
-                Circle().stroke(Color.watchQuiet, lineWidth: 6)
+                Circle().stroke(Color.watchQuiet, lineWidth: line)
                 Circle()
                     .trim(from: 0, to: arc)
-                    .stroke(Color.watchMint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .stroke(Color.watchMint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .opacity(arc > 0 ? 1 : 0)
                     .rotationEffect(.degrees((travels ? progress * 360 : 0) - 90))
                 Image(systemName: handoff.symbol)
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .font(.system(size: compact ? 18 : 28, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
                     .contentTransition(.opacity)
             }
-            .padding(3)
+            .padding(line / 2)
             .animation(.easeOut(duration: reduceMotion ? 0 : 0.4), value: handoff)
         }
         .accessibilityHidden(true)
