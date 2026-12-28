@@ -165,6 +165,30 @@ test('an older success cannot override a failed latest exact-main run', async t 
   await assert.rejects(checkReleaseCI(SHA, TOKEN), /Latest exact-main ios-build.yml run/);
 });
 
+test('release CI distinguishes an unassigned iPad from a failed XCTest and still blocks both', async t => {
+  const { views, env } = playFixture(t);
+  const run = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  const [gate, , ipad] = views.get('/actions/runs/3/jobs').jobs;
+  run.conclusion = gate.conclusion = 'failure';
+  const steps = ipad.steps;
+  Object.assign(ipad, { id: 44, runner_id: 0, runner_name: '', steps: [], conclusion: 'cancelled' });
+  const check = () => checkReleaseCI(SHA, TOKEN, env, { retries: 1, wait: assert.fail });
+  await assert.rejects(check(), error => {
+    assert.match(error.message, /actions\/runs\/3\/job\/44.*iPad.*no runner.*fresh/i);
+    assert.match(error.simulatorDetail, /actions\/runs\/3\/job\/44.*iPad.*no runner.*fresh/i);
+    return true;
+  });
+  ipad.head_sha = 'b'.repeat(40);
+  await assert.rejects(check(), e => /ios-build.yml/.test(e.message) && !/no runner/i.test(e.message));
+  Object.assign(ipad, { head_sha: SHA, runner_id: 9, steps });
+  await assert.rejects(check(), e => /ios-build.yml/.test(e.message) && !e.simulatorDetail);
+  ipad.conclusion = 'failure';
+  steps[1].conclusion = 'failure';
+  await assert.rejects(check(), e => /Assert actual MOVO iPad screens with XCTest/.test(e.message) && !/no runner/i.test(e.message));
+  views.delete('/actions/runs/3/jobs');
+  await assert.rejects(check(), /Latest exact-main ios-build.yml run.*failure.*actions\/runs\/3/);
+});
+
 test('a green pull request run or a run on another commit does not admit main', async t => {
   const { views } = fixture(t);
   const { workflow_runs: runs } = views.get('/actions/workflows/android-build.yml/runs');

@@ -113,6 +113,15 @@ class DuoScreenshotTests(unittest.TestCase):
 
 
 class IosSimulatorSmokeTests(unittest.TestCase):
+    def test_cold_link_observer_is_ready_before_first_appearance(self):
+        # Capacitor defers cold URLs to the first capacitorViewDidAppear notification.
+        scene = (SOURCE.parents[1] / "ios/App/App/SceneDelegate.swift").read_text()
+        connect = scene.split("func scene(_ scene: UIScene, willConnectTo", 1)[1].split("func sceneWillResignActive", 1)[0]
+        observer = "SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)"
+        self.assertEqual(connect.count(observer), 1)
+        self.assertLess(connect.index(observer), connect.index("window?.makeKeyAndVisible()"))
+        self.assertEqual(scene.count("SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)"), 1)
+
     def test_url_prompt_preflight_precedes_launch_and_keeps_entitlement_checks(self):
         # The first WebView query can time out behind the previous simctl openurl dialog.
         # Actual behavior is exercised by MOVOVisualAcceptance on both macOS runners.

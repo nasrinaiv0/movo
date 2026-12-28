@@ -97,8 +97,10 @@ test('the independent public distribution audit stays strict and separate from a
   };
   const storeFile = 'docs/store-compliance/evidence.json';
   const appleFile = 'docs/app-store/submission-evidence.json';
-  const apple = {bundleId:'com.nasrinai.movo', reviews:{}};
+  const oldOwner = {status:'complete',scope:'apple-owner-approval',reviewer:'PRIVATE fixture'};
+  const apple = {bundleId:'com.nasrinai.movo', reviews:{nameAndTrademark:oldOwner}};
   const pending = draft(root, '0'.repeat(64));
+  pending.reviews.identityRights = oldOwner;
   pending.candidate = null;
   git('init', '-q');
   write('docs/store-compliance/metadata.json', require('../../docs/store-compliance/metadata.json'));
@@ -111,6 +113,9 @@ test('the independent public distribution audit stays strict and separate from a
   const first = deliveryReadiness(root);
   assert.equal(first.ready, false);
   const production = () => request(root,'App Store Production Build');
+  assert.match(first.summary,/Owner-only records.*nameAndTrademark.*identityRights/);
+  assert.match(first.summary,/docs\/app-store\/evidence\//);
+  assert.match(first.summary,/fingerprint will change/i);
   const eligible = production();
   assert.equal(eligible.status, 0, eligible.log);
   assert.doesNotMatch(eligible.summary+eligible.log,/nameAndTrademark|PRIVATE|fixture|GITHUB_TOKEN/);
@@ -170,6 +175,8 @@ test('the independent public distribution audit stays strict and separate from a
   save();
   assert.doesNotThrow(() => deliveryRights(root, apple));
   assert.match(deliveryReadiness(root).summary, /candidate identity/);
+  assert.match(deliveryReadiness(root).summary, /MOVO-store-review-draft/);
+  assert.doesNotMatch(deliveryReadiness(root).summary, /Owner-only records|fingerprint will change/i);
   assert.equal(production().status, 0);
   records.candidate = sourceFingerprint(root);
   write(storeFile, records);
