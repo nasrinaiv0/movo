@@ -19,6 +19,14 @@ Checkout requires a live quote from the device’s store. Configure localized pr
 
 Before distributing a build that sells Apple Gold Monthly v2, deploy the matching verifier and check the exact identifier, subscription group, monthly duration and availability for MOVO in App Store Connect. Test the purchase and restore on a signed build. Existing binaries keep the product IDs bundled when they were built.
 
+## Gold introductory trial
+
+The store decides whether a customer gets a trial. For each intended Gold product and territory, use a one-month free introductory offer in App Store Connect or a Play Console acquisition offer with a single free month followed by the regular recurring price. Verify the Play offer belongs to the matching base plan. Set trial eligibility in the store.
+
+MOVO advertises the free month only for a live eligible offer with a renewal quote. The app checks the offer again before checkout. A lost offer stops that checkout. StoreKit applies the eligible introduction and Play requires the selected offer token. A standard paid quote must never be presented as a trial. Test both eligible and returning accounts on each store, including the renewal price, cancellation and restore.
+
+The retired trial endpoint returns HTTP 410. Keep client execution of `claim_movo_trial(text)` revoked. Previously granted access retains its recorded expiration.
+
 ## Required server environment variables
 
 - SUPABASE_URL

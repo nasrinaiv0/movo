@@ -21,3 +21,13 @@ No migrations, authorization changes, real purchases, credentials, store mutatio
 ## Rollback
 
 Before any v2 distribution, revert this PR through review. Once v2 receipts exist, preserve server verification, refunds and restore for both IDs even if new checkout is paused. No data rollback is required.
+
+## Trial checks and CI follow-up · 28 December 2026
+
+Codex · PR #540. The owner reported working live purchases. We checked trial behavior separately. The native store catalog determines eligibility, duration and the recurring quote. Before starting a selected trial MOVO queries the store again. The verified purchase determines access. Read-only hosted database metadata showed that neither guests nor authenticated users can run the old trial claim function. No account data was queried.
+
+- Expanded `src/lib/nativePurchases.test.js` to cover iOS Gold Monthly v2, Play Gold Monthly and both annual subscriptions. The tests check offer refresh, eligible checkout, loss of eligibility and rejection of a free-month flag without a matching store offer.
+- Reproduced the [separate API suite failure](https://github.com/nasrinaiv0/movo/actions/runs/52389319580/job/162049563920). Its old field count omitted the new Apple ID. The owner API test now checks all seven allowed field names and the exact Apple and Play IDs.
+- Passed 181 focused Jest tests in 10 suites plus all 18 owner API tests. See the store setup guide for offer configuration. These fixtures do not establish availability in a specific storefront, account or territory. Confirm the trial and renewal terms in the native confirmation sheet before release.
+
+This follow-up changes tests and documentation only. No runtime, authentication, schema, signing, or store settings changed. Revert the follow-up commit through review if needed. Preserve the store-managed purchase path.
