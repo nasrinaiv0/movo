@@ -86,8 +86,11 @@ def main(family, app, out):
                     if 'CAPTURE-DONE' in line:
                         said = line.split('CAPTURE-DONE', 1)[1].strip()
                         break
-                time.sleep(4)
-                shoot(udid, out / f'{name}.png', panels)
+                start = time.time()
+                for late in (4, 15, 35):  # the same sheet, untouched: does it fill in by itself?
+                    time.sleep(max(0, start + late - time.time()))
+                    shoot(udid, out / f'{name}-{late}s.png', panels)
+                    print(name, 'asked', late, 'taken', round(time.time() - start), flush=True)
                 job.kill()
             except Exception as error:  # one bad picture must not cost the others
                 said = 'error ' + str(error)[:300]

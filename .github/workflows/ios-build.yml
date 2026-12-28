@@ -11,9 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { family: iphone, steps: home hidden away cards goals subs subcal draft scan chat2 }
-          - { family: ipad, steps: home away cards goals subcal draft chat2 }
-          - { family: duo, steps: home away cards goals subcal subs draft chat2 }
+          - { family: duo, steps: draft add }
     runs-on: xcode-27
     timeout-minutes: 100
     steps:
