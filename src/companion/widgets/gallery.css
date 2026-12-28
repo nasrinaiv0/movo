@@ -7,7 +7,8 @@
 .wg-tips p+p { margin-top:7px; }
 .wg-siri { display:grid; gap:6px; margin:8px 0 6px; padding:0; list-style:none; color:var(--text); }
 .wg-actor,.wg-nav,.wg-foot,.wg-switch,.wg-more > div { display:flex; align-items:center; gap:9px; justify-content:space-between; }
-.wg-switch { min-height:44px; font-weight:600; }
+.wg-switch { min-height:44px; font-weight:600; gap:0; }
+.wg-switch-label { display:flex; align-items:center; flex:1; min-height:44px; padding-inline-end:9px; cursor:pointer; }
 .wg-actor { margin:4px 0 -10px; }
 .wg-nav { margin:-6px 0; }
 .wg-tabs { display:flex; gap:5px; padding:4px; background:var(--field); border-radius:17px; scrollbar-width:thin; overflow-x:auto; }
@@ -59,6 +60,16 @@
 .wg-plot { overflow:visible; }
 .wg-tile .wg-bars,.wg-tile .wg-tiles,.wg-tile .wg-plot { height:23px; gap:2px; }
 .wg-more { display:grid; gap:9px; font-size:.9rem; color:var(--muted); }
+/* Keep the switch above the variable-height preview, and Save reachable
+   when choosing amounts on a phone. Leave short keyboard viewports free. */
+@media(min-height:520px){
+  .movo-app .widget-gallery { scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom)); }
+  .widget-gallery .wg-save {
+    /* The shared sheet reserves 24px below its scrolling content. */
+    position:sticky; bottom:-24px; z-index:2; background:var(--card-solid);
+    padding-block:10px 18px;
+  }
+}
 .wg-body > .link-button { min-height:44px; }
 .wg-more:empty { display:none; }
 .wg-more b { color:var(--text); font-variant-numeric:tabular-nums; text-align:end; }

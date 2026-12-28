@@ -7,7 +7,8 @@ const native=registerPlugin('MovoWidgets');
 export function supportsWidgets() {
   try{return isNativeApp()&&Capacitor.isPluginAvailable('MovoWidgets');}catch{return false;}
 }
-export const privacyRequired=c=>lockState().enabled||isProfileProtected(c.session?.user?.id);
+export const protection=c=>lockState().enabled?'lock':isProfileProtected(c.session?.user?.id)?'profile':'';
+export const privacyRequired=c=>!!protection(c);
 
 export function delivery(plugin) {
   let lane=Promise.resolve(),generation=0,revision=0;
@@ -32,13 +33,20 @@ export function delivery(plugin) {
       const serial=++revision;
       return enqueue(async()=>{
         if(scope!==generation||serial!==revision||!live())return false;
-        const packet=make();
-        const key=packet?JSON.stringify([Math.floor(packet.issued/900000),packet.rows,Math.floor(packet.expires/900000),packet.mix,packet.signs]):'clear';
-        if(key===last)return true;
-        if(packet)await plugin.publish({packet:JSON.stringify(packet)});
-        else await plugin.clear();
-        if(scope===generation)last=key;
-        return true;
+        try {
+          const packet=make();
+          const key=packet?JSON.stringify([Math.floor(packet.issued/900000),packet.rows,Math.floor(packet.expires/900000),packet.mix,packet.signs]):'clear';
+          if(key===last)return true;
+          if(packet)await plugin.publish({packet:JSON.stringify(packet)});
+          else await plugin.clear();
+          if(scope===generation)last=key;
+          return true;
+        } catch(error) {
+          // A rejected publish must clear the old snapshot, but resetting
+          // the whole queue would also revoke this account's future saves.
+          if(scope===generation)await plugin.clear();
+          throw error;
+        }
       });
     };
     // The widget's own Hide button empties it without telling the app. Coming back to MOVO always sends the cards again.

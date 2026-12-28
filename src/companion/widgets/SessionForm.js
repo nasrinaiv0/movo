@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { t as tr } from '../../lib/i18n';
 import { usePillGlide } from '../../lib/pillGlide';
-import { Toggle } from '../../components/ui';
+import Switch, { AmountSwitch, useWidgetMask } from './WidgetSwitch';
 import Icon from '../../components/Icon';
 import Companion, { signFor } from '../Companion';
 import { storePersonal } from '../personal';
@@ -9,10 +9,6 @@ import { beginSession, minutes, sessionLabels, sessionPacket, sessionTotals } fr
 import { beginActivity, endActivity, privacyRequired } from './bridge';
 import { endTime, sameSession } from './useSession';
 
-function Option({label,value,set,disabled}){
-  return <div className="wg-switch"><span>{label}</span>
-    <Toggle label={label} checked={value} disabled={disabled} onChange={set}/></div>;
-}
 const moves={shopping:'wallet',grocery:'shopping',travel:'calendar',event:'dancing',savings:'saving',challenge:'encouraging'};
 
 export default function SessionForm({c,f,reason,retry,s,back,onClose,actorLabel,supported}){
@@ -26,7 +22,8 @@ export default function SessionForm({c,f,reason,retry,s,back,onClose,actorLabel,
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const labels=sessionLabels();
-  const protect=privacyRequired(c)||!!f?.offline;
+  const mask=useWidgetMask(c,f);
+  const protect=!!mask;
   const savings=(s?.kind||kind)==='savings';
   const stats=sessionTotals(c,f,s);
   const start=async()=>{
@@ -120,12 +117,8 @@ export default function SessionForm({c,f,reason,retry,s,back,onClose,actorLabel,
           {f?.goals.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
       </label>}
-      {supported&&<Option label={tr('Live Activity')} value={live} set={setLive}/>}
-      {live&&supported&&<>
-        <Option label={tr('Show amounts')} value={visible&&!protect} set={setVisible} disabled={protect}/>
-        <p>{protect?tr('Protected accounts always hide widget data.'):
-          tr('Anyone who sees this screen can read visible amounts. The system may keep a preview after you hide them.')}</p>
-      </>}
+      {supported&&<Switch label={tr('Live Activity')} value={live} onChange={setLive}/>}
+      {live&&supported&&<AmountSwitch value={visible&&!protect} onChange={setVisible} mask={mask} disabled={protect}/>}
     </>}
     <p>{savings?tr('Track the change in goal savings until the session ends or midnight.'):
       tr('Counts new expenses posted for today, including synced entries, until the session ends or midnight.')}</p>

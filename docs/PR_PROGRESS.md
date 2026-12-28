@@ -1,3 +1,7 @@
+## 2026-12-28 — Widget gallery remembers Show amounts
+
+Codex · [`fix/widget-show-amounts-20261228`](https://github.com/nasrinaiv0/movo/tree/fix/widget-show-amounts-20261228) · [Reproduction, privacy checks, screenshots and rollback](engineering/updates/2026-12-28-widget-amounts.md). Nas asked for the widget repair before integrating [#533](https://github.com/nasrinaiv0/movo/pull/533) and [#534](https://github.com/nasrinaiv0/movo/pull/534). The gallery now saves a per-card choice and independently masks protected or offline data. A rejected update clears the native snapshot without stopping subsequent saves. The signed [run 40](https://github.com/nasrinaiv0/movo/actions/runs/52190911831) predates this branch.
+
 ## 2026-12-28 — Apple Gold Monthly v2
 
 Codex · [fix/apple-gold-monthly-v2](https://github.com/nasrinaiv0/movo/tree/fix/apple-gold-monthly-v2) · [Change, validation, rollout and rollback](engineering/updates/2026-12-28-apple-gold-monthly-v2.md). The owner confirmed the Apple product ID now ends in `.v2`. Keep the original Google Play ID and earlier Apple receipts. Local checks passed for all 3,485 Jest tests in 416 suites, 59 Apple release tests, TypeScript, App Store web asset packaging and eight isolated pricing layouts. Hosted checks, protected lookup and signed device tests remain separate. [#537](https://github.com/nasrinaiv0/movo/pull/537) and [#539](https://github.com/nasrinaiv0/movo/pull/539) remain independent.
@@ -4319,3 +4323,7 @@ Codex · [Investigation and verification](engineering/updates/2026-12-28-welcome
 ### 2026-12-28 — Welcome screen integration
 
 Codex · [#539](https://github.com/nasrinaiv0/movo/pull/539) now includes main 784eee3 after [#540](https://github.com/nasrinaiv0/movo/pull/540) merged. The unassigned iPad job was cancelled. [All 88 local simulator harness tests passed](engineering/updates/2026-12-28-welcome-contrast.md). New CI pending. Widget PR #537 will take the same welcome check.
+
+### 2026-12-28 — Integrate widget privacy changes
+
+Codex · [#540](https://github.com/nasrinaiv0/movo/pull/540) merged as 784eee3 and [#539](https://github.com/nasrinaiv0/movo/pull/539) as 3746944 after required checks passed. [#537](https://github.com/nasrinaiv0/movo/pull/537) includes both changes and preserves both sides of the register. [167 Jest tests, 17 packaging checks and type checking passed locally](engineering/updates/2026-12-28-widget-amounts.md). GitHub verification and simulator checks run independently.

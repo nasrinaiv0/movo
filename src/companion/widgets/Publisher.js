@@ -9,6 +9,7 @@ import { widgetPacket } from './packet';
 function Publish({c,settings}) {
   const {data,retry}=useFrame(c);
   const latest=useRef(null);
+  const previousSettings=useRef(null);
   const lane=useRef(null);
   const [refresh,refreshNow]=useState(0);
   useLayoutEffect(()=>{
@@ -42,19 +43,25 @@ function Publish({c,settings}) {
   useLayoutEffect(()=>{
     const version={};
     latest.current=version;
+    const changed=settings!==previousSettings.current;
+    previousSettings.current=settings;
     const active=()=>latest.current===version&&c.profileCurrent();
-    const deliver=()=>{
+    let timer;
+    const deliver=(retryOnce=true)=>{
+      if(!active())return;
       const sign=signFor(c.prefs,c.can('premiumMascots'),c.plan);
-      lane.current?.send(()=>widgetPacket(c,data,settings,sign,masked||privacyRequired(c)),active)
-        .catch(()=>{if(active())clearWidgetCards().catch(()=>{});});
+      lane.current?.send(()=>document.hidden?null:widgetPacket(c,data,settings,sign,masked||privacyRequired(c)),active)
+        .catch(()=>{
+          // iOS can briefly reject a foreground write during unlock. Retry
+          // once with current privacy checks, never with a captured packet.
+          if(retryOnce&&active()&&!document.hidden)timer=setTimeout(()=>deliver(false),1000);
+        });
     };
-    if(masked||!data)deliver();
-    else if(!document.hidden) {
-      // Batch React commits while the user edits a record.
-      const timer=setTimeout(deliver,180);
-      return ()=>{latest.current=null;clearTimeout(timer);};
-    }
-    return ()=>{latest.current=null;};
+    // A saved privacy choice must take effect before the person leaves MOVO.
+    if(changed||masked||!data||data.offline)deliver();
+    // Batch React commits while the user edits a record.
+    else if(!document.hidden)timer=setTimeout(deliver,180);
+    return ()=>{latest.current=null;clearTimeout(timer);};
   },[c,data,settings,masked,refresh]);
   return null;
 }

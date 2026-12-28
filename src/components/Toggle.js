@@ -57,7 +57,7 @@ function useSlide({ checked, disabled, onSlide, onEnd, onCommit }) {
   };
 }
 
-function DrawnToggle({ checked, onChange, label, disabled, reason, describedBy }) {
+function DrawnToggle({ id, checked, onChange, label, disabled, reason, describedBy }) {
   const track = useToggleSquash(!!checked);
   const slide = useSlide({ checked, disabled, onCommit: onChange,
     onSlide: (button, position) => {
@@ -68,7 +68,7 @@ function DrawnToggle({ checked, onChange, label, disabled, reason, describedBy }
       button.removeAttribute('data-dragging');
       button.style.removeProperty('--toggle-position');
     } });
-  return <button type="button" role="switch" aria-checked={!!checked} aria-label={label}
+  return <button id={id} type="button" role="switch" aria-checked={!!checked} aria-label={label}
     aria-describedby={describedBy || undefined} aria-disabled={disabled || undefined}
     disabled={disabled} title={disabled ? reason : undefined} data-no-edge-swipe=""
     className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`} {...slide.handlers}
@@ -79,7 +79,7 @@ function DrawnToggle({ checked, onChange, label, disabled, reason, describedBy }
 
 // iOS draws, animates and gives the tap feedback. The label around it takes the touch: WebKit's own touch handling
 // changes a switch whenever a finger lifts, even after scrolling. Pressing the label is what makes iOS animate.
-function SystemToggle({ checked, onChange, label, disabled, reason, describedBy, size }) {
+function SystemToggle({ id, checked, onChange, label, disabled, reason, describedBy, size }) {
   const [preview, setPreview] = useState(null);
   const sliding = useRef(false);
   const shown = preview ?? !!checked;
@@ -93,7 +93,7 @@ function SystemToggle({ checked, onChange, label, disabled, reason, describedBy,
     onEnd: () => setPreview(null) });
   return <label className="toggle toggle-system" title={disabled ? reason : undefined} data-no-edge-swipe="" {...slide.handlers}
     onClick={e => { if (!sliding.current && e.target === e.currentTarget && slide.endsSlide(e)) e.preventDefault(); }}>
-    <input type="checkbox" switch="" role="switch" aria-label={label} aria-describedby={describedBy || undefined}
+    <input id={id} type="checkbox" switch="" role="switch" aria-label={label} aria-describedby={describedBy || undefined}
       checked={shown} disabled={disabled} style={size}
       onChange={e => (sliding.current ? setPreview : onChange)(e.target.checked)} />
   </label>;
