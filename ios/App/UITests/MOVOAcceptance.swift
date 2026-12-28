@@ -866,7 +866,9 @@ final class MOVOAcceptance: XCTestCase {
         print("MOVO deep-link WebView readiness: \(Date().timeIntervalSince(relaunchStart))s")
         if !contentReady { attach("MOVO-deeplink-relaunch-not-ready") }
         XCTAssertTrue(contentReady, "MOVO did not restore its WebView after native URL launch")
-        XCTAssertTrue(web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 90), "Synthetic free guest deep link did not reach the automation entitlement gate")
+        let offerVisible = web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 90)
+        if !offerVisible { attach("MOVO-deeplink-entitlement-missing") }
+        XCTAssertTrue(offerVisible, "Synthetic free guest deep link did not reach the automation entitlement gate")
         XCTAssertTrue(web.buttons["Close MOVO plans"].exists, "Expected actual MOVO plans sheet")
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
         attach("MOVO-deeplink-entitlement-verified")

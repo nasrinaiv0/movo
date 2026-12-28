@@ -49,12 +49,13 @@ def main():
     check("transferUserInfo" not in apple and "updateApplicationContext" not in apple and "didReceive" not in apple,
           "Apple Watch must not receive or queue data")
     check("WCSession.default.isReachable" in apple, "Apple Watch must fail safely when phone unavailable")
+    check(not re.search(r'"(sparkle|star)', apple), "Apple Watch must show NasrinAI's own mark, never a star")
     check("MOVOWatch" in contents("ios/App/App.xcodeproj/project.pbxproj"), "Watch target missing")
     native = contents("src/lib/native.js")
     check("WEAR_ACTIONS = ['quickLog', 'income', 'bills', 'ask']" in native, "Phone must allowlist the same watch actions")
     check("wear-log" in native and "consumeWearRequest" in native, "Phone native request handlers missing")
     check("wearLogRequested" in contents("src/App.js"), "Phone app should gate wearable requests")
-    print("Wearable companion static contract: PASS (18 checks)")
+    print("Wearable companion static contract: PASS (19 checks)")
 
 if __name__ == "__main__":
     try:
