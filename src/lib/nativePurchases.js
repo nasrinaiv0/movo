@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { supabase } from './supabaseClient';
 import { apiUrl, isNativeApp } from './platform';
-import { STORE_OFFER_CHANGED, STORE_PRODUCTS, cacheStorePrices } from './storeProducts';
+import { STORE_OFFER_CHANGED, STORE_PRODUCTS } from './storeProducts';
 import { createStoreOperationQueue } from './storeOperationQueue';
 import { recoverCatalogRead, inspectCatalog, safeBillingDiagnostic, createCheckoutGuard } from './billingCatalog';
 import { withTimeout, CLOUD_READ_TIMEOUT_MS } from './networkFailure';
@@ -108,7 +108,6 @@ async function loadStoreProducts() {
     });
     const { products: matched, diagnostic } = inspectCatalog(STORE_PRODUCTS, products, platform);
     logBilling(diagnostic.code, diagnostic);
-    cacheStorePrices(matched);
     return matched;
   } catch (error) {
     const code = error?.code === 'MB-UNSUPPORTED' ? 'MB-UNSUPPORTED' : 'MB-READ-FAILED';

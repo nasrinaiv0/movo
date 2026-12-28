@@ -1,0 +1,7 @@
+# Store pricing for paid plans
+
+27 December 2026 · Codex · fix/store-only-prices · based on e5b7f841
+
+The owner requested removal of hardcoded subscription amounts. The old display helper could show Philippine prices or a previous account's cached quote without a current store response. In src/lib/storeProducts.js and nativePurchases.js, remove reference amounts and price cache reads and writes. Legacy storage is ignored. In PlanOffer and Settings keep plan choices and retry controls, show Price in app for unavailable amounts and calculate savings from paired store prices only. Free remains zero. No product IDs, checkout routes, entitlements, secrets or backend settings changed.
+
+Four regression assertions failed before the fix. Afterward 115 tests passed across nine suites covering the catalog, plan screens, purchase bridge, billing readiness, verification and subscription links. Updated scripts/ui-qa/store-plans.cjs for web pricing. Inspected a 390 × 844 isolated Chromium render with a fictional session. Both paid tiles showed Price in app. No real payments or signed-device tests. The public checkout configuration reported Apple disabled and Google enabled. Verify Apple runtime configuration and both store catalogs and test purchases before delivery. Require hosted checks and review. Revert through a reviewed PR to restore prior display behavior. Existing signed builds predate this change.
