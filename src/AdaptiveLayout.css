@@ -195,6 +195,10 @@
   .movo-app.layout-desktop .crypto-watchlist-items { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 }
 
+/* The reduced-motion duration applies to all elements. Limit transitions here
+   so the old tablet gutters never overlap a phone sheet during rotation. */
+.movo-app .sheet-backdrop { transition-property: opacity, background-color; }
+
 /* Use the available window for outer clearance and let tall content scroll inside the panel. */
 .movo-app:is(.layout-tablet, .layout-desktop) :is(.sheet-backdrop, .search-overlay, .confirm-layer, .movo-ai-consent-backdrop) {
   --dialog-max-height: 100%;

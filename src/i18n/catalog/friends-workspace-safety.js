@@ -99,18 +99,18 @@ export default [
     "लंबित अनुरोध"
   ],
   [
-    "Record this message for MOVO review? Reporting does not block the person or send money.",
-    "Itala ang mensaheng ito para masuri ng MOVO? Ang pag-uulat ay hindi nagba-block ng tao o nagpapadala ng pera.",
-    "هل تريد تسجيل هذه الرسالة لمراجعة MOVO؟ الإبلاغ لا يحظر الشخص ولا يرسل أموالًا.",
-    "记录此消息以供 MOVO 审核？举报不会屏蔽对方或发送资金。",
-    "¿Registrar este mensaje para revisión de MOVO? Denunciar no bloquea a la persona ni envía dinero.",
-    "Registrare questo messaggio per la revisione MOVO? La segnalazione non blocca la persona né invia denaro.",
-    "Diese Nachricht zur MOVO-Prüfung erfassen? Eine Meldung blockiert die Person nicht und sendet kein Geld.",
-    "Enregistrer ce message pour examen par MOVO ? Le signalement ne bloque pas la personne et n’envoie pas d’argent.",
-    "Registrar esta mensagem para análise do MOVO? Denunciar não bloqueia a pessoa nem envia dinheiro.",
-    "このメッセージをMOVO確認用に記録しますか？報告しても相手はブロックされず、お金も送られません。",
-    "MOVO 검토를 위해 이 메시지를 기록할까요? 신고해도 상대를 차단하거나 돈을 보내지 않습니다.",
-    "MOVO समीक्षा के लिए यह संदेश दर्ज करें? रिपोर्ट करने से व्यक्ति ब्लॉक नहीं होता और पैसे नहीं भेजे जाते।"
+    "MOVO keeps a copy of reported text until the case closes, even if you remove this friend. Card details are excluded. Reporting does not block this person or send money.",
+    "Mag-iingat ang MOVO ng kopya ng iniulat na teksto hanggang sa maisara ang kaso, kahit alisin mo ang kaibigang ito. Hindi kasama ang mga detalye ng card. Hindi hinaharangan ng pag-uulat ang taong ito o nagpapadala ng pera.",
+    "يحتفظ MOVO بنسخة من النص المُبلّغ عنه حتى إغلاق الحالة، حتى إذا أزلت هذا الصديق. لا تُنسخ تفاصيل البطاقة. لا يؤدي الإبلاغ إلى حظر هذا الشخص أو إرسال أموال.",
+    "MOVO 会保留被举报文本的副本，直到案件关闭，即使你删除了这位好友。卡片详情不会被复制。举报不会屏蔽对方或转账。",
+    "MOVO conserva una copia del texto denunciado hasta que se cierre el caso, aunque elimines a este amigo. No se copian los datos de la tarjeta. Denunciar no bloquea a la persona ni envía dinero.",
+    "MOVO conserva una copia del testo segnalato fino alla chiusura del caso, anche se rimuovi questo amico. I dettagli della scheda sono esclusi. La segnalazione non blocca la persona né invia denaro.",
+    "MOVO bewahrt eine Kopie des gemeldeten Textes bis zum Abschluss des Falls auf, auch wenn du die Freundschaft beendest. Kartendetails werden nicht kopiert. Die Meldung blockiert niemanden und sendet kein Geld.",
+    "MOVO conserve une copie du texte signalé jusqu’à la clôture du dossier, même si vous retirez cet ami. Les détails de la carte sont exclus. Le signalement ne bloque pas la personne et n’envoie pas d’argent.",
+    "O MOVO mantém uma cópia do texto denunciado até o encerramento do caso, mesmo se você remover esse amigo. Os detalhes do cartão são excluídos da cópia. Denunciar não bloqueia a pessoa nem envia dinheiro.",
+    "MOVOは友だちを削除しても、対応が完了するまで報告された文章のコピーを保存します。カードの詳細は含まれません。報告しても相手はブロックされず、送金もされません。",
+    "MOVO는 친구를 삭제해도 사건이 종결될 때까지 신고된 텍스트의 사본을 보관합니다. 카드 세부 정보는 제외됩니다. 신고해도 상대방이 차단되거나 돈이 송금되지 않습니다.",
+    "दोस्त को हटाने पर भी MOVO मामला बंद होने तक रिपोर्ट किए गए टेक्स्ट की कॉपी रखता है। इसमें कार्ड की जानकारी शामिल नहीं होती। रिपोर्ट करने से व्यक्ति ब्लॉक नहीं होता और पैसे नहीं भेजे जाते।"
   ],
   [
     "Report a message",

@@ -239,18 +239,18 @@ export default [
     "संदेश और लेनदेन साझा करना"
   ],
   [
-    "Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance.",
-    "Naka-save online ang mensahe at makikita ng kaibigan. Mabubura ang mga ito kapag inalis ang pagkakaibigan. Hindi naglilipat ng pera o awtomatikong nagbabago ng balanse ang mga card.",
-    "تُحفظ الرسائل عبر الإنترنت ويراها صديقك وتُحذف عند إنهاء الصداقة. لا تنقل البطاقات المشتركة أموالاً ولا تغيّر الأرصدة تلقائيًا.",
-    "消息在线存储，好友可见；解除好友关系后删除。分享卡片不会转账或自动修改任何余额。",
-    "Los mensajes se guardan en línea, los ve tu amigo y se eliminan al terminar la amistad. Las tarjetas no transfieren dinero ni cambian saldos automáticamente.",
-    "I messaggi sono salvati online, visibili all'amico e rimossi alla fine dell'amicizia. Le schede non trasferiscono denaro né modificano automaticamente i saldi.",
-    "Nachrichten werden online gespeichert, sind für Freunde sichtbar und werden nach Entfernen der Freundschaft gelöscht. Karten bewegen kein Geld und ändern keine Salden automatisch.",
-    "Les messages sont stockés en ligne, visibles par votre ami et supprimés quand vous retirez cet ami. Les cartes ne transfèrent aucun argent et ne modifient aucun solde automatiquement.",
-    "As mensagens ficam online, visíveis ao amigo, e são excluídas ao desfazer a amizade. Os cartões não transferem dinheiro nem alteram saldos automaticamente.",
-    "メッセージはオンライン保存され、友だちに表示されます。友だちを削除すると消去されます。共有カードは送金や残高の自動変更を行いません。",
-    "메시지는 온라인에 저장되어 친구에게 표시되며 친구 관계를 해제하면 삭제됩니다. 공유 카드는 돈을 이체하거나 잔액을 자동 변경하지 않습니다.",
-    "संदेश ऑनलाइन सहेजे जाते हैं, दोस्त को दिखते हैं और दोस्ती हटाने पर मिट जाते हैं। साझा कार्ड पैसे नहीं भेजते या बैलेंस अपने आप नहीं बदलते।"
+    "Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance. Reported text can remain until the case closes.",
+    "Naka-save online ang mensahe at makikita ng kaibigan. Mabubura ang mga ito kapag inalis ang pagkakaibigan. Hindi naglilipat ng pera o awtomatikong nagbabago ng balanse ang mga card. Maaaring manatili ang iniulat na teksto hanggang sa maisara ang kaso.",
+    "تُحفظ الرسائل عبر الإنترنت ويراها صديقك وتُحذف عند إنهاء الصداقة. لا تنقل البطاقات المشتركة أموالاً ولا تغيّر الأرصدة تلقائيًا. قد يُحتفظ بالنص المُبلّغ عنه حتى إغلاق الحالة.",
+    "消息在线存储，好友可见；解除好友关系后删除。分享卡片不会转账或自动修改任何余额。 被举报的文本可能会保留至案件关闭。",
+    "Los mensajes se guardan en línea, los ve tu amigo y se eliminan al terminar la amistad. Las tarjetas no transfieren dinero ni cambian saldos automáticamente. El texto denunciado puede conservarse hasta que se cierre el caso.",
+    "I messaggi sono salvati online, visibili all'amico e rimossi alla fine dell'amicizia. Le schede non trasferiscono denaro né modificano automaticamente i saldi. Il testo segnalato può essere conservato fino alla chiusura del caso.",
+    "Nachrichten werden online gespeichert, sind für Freunde sichtbar und werden nach Entfernen der Freundschaft gelöscht. Karten bewegen kein Geld und ändern keine Salden automatisch. Gemeldeter Text kann bis zum Abschluss des Falls gespeichert bleiben.",
+    "Les messages sont stockés en ligne, visibles par votre ami et supprimés quand vous retirez cet ami. Les cartes ne transfèrent aucun argent et ne modifient aucun solde automatiquement. Le texte signalé peut être conservé jusqu’à la clôture du dossier.",
+    "As mensagens ficam online, visíveis ao amigo, e são excluídas ao desfazer a amizade. Os cartões não transferem dinheiro nem alteram saldos automaticamente. O texto denunciado pode ser mantido até o encerramento do caso.",
+    "メッセージはオンライン保存され、友だちに表示されます。友だちを削除すると消去されます。共有カードは送金や残高の自動変更を行いません。 報告された文章は、対応が完了するまで保存されることがあります。",
+    "메시지는 온라인에 저장되어 친구에게 표시되며 친구 관계를 해제하면 삭제됩니다. 공유 카드는 돈을 이체하거나 잔액을 자동 변경하지 않습니다. 신고된 텍스트는 사건이 종결될 때까지 보관될 수 있습니다.",
+    "संदेश ऑनलाइन सहेजे जाते हैं, दोस्त को दिखते हैं और दोस्ती हटाने पर मिट जाते हैं। साझा कार्ड पैसे नहीं भेजते या बैलेंस अपने आप नहीं बदलते। रिपोर्ट किया गया टेक्स्ट मामला बंद होने तक रखा जा सकता है।"
   ],
   [
     "Message…",

@@ -94,13 +94,21 @@ const owner='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-82
      for(const sel of ['.friend-chat-composer','#friend-chat-message'])assert.equal(await page.locator(sel).evaluate(el=>getComputedStyle(el).outlineStyle),'none');
      await capture('keyboard');
      await page.getByLabel('Privacy & sharing',{exact:true}).click();
-     assert.ok(await page.locator('.friend-chat-disclosure p').isVisible());
+     await page.locator('.friend-chat-disclosure p').filter({hasText:'Reported text can remain until the case closes.'}).waitFor();
+     const privacy=page.locator('.friend-chat-disclosure p');
+     assert.ok(await privacy.evaluate(p=>p.scrollHeight<=p.clientHeight+1),'Show the full notice at default text size');
+     const notice=await privacy.boundingBox();
+     assert.ok(notice.y+notice.height<=(await page.locator('.friend-chat-composer').boundingBox()).y,'Keep composer clear');
+     await capture('message-privacy');
      await page.getByLabel('Privacy & sharing',{exact:true}).click();
      await page.setViewportSize({width,height:900});
     }
     await page.locator('.friend-chat-profile').click();await button('Back').click();assert.equal(await page.locator('#friend-chat-message').inputValue(),'Synthetic draft');
     await button('Send message').click();await page.getByText('Synthetic draft',{exact:true}).last().waitFor();
-    await page.getByLabel('Conversation options').click();await button('Report a message').click();await capture('report-selection');await page.locator('.friend-message-report').last().click();await page.locator('.confirm-dialog').getByRole('button',{name:'Report to MOVO',exact:true}).click();await page.getByText('Report recorded.',{exact:true}).waitFor();assert.equal(reports.size,1);assert.equal(await page.locator('.friend-message-report').count(),0);
+    await page.getByLabel('Conversation options').click();await button('Report a message').click();await capture('report-selection');await page.locator('.friend-message-report').last().click();
+    await page.locator('.confirm-dialog').filter({hasText:'Card details are excluded.'}).waitFor();
+    await capture('report-confirm');
+    await page.locator('.confirm-dialog').getByRole('button',{name:'Report to MOVO',exact:true}).click();await page.getByText('Report recorded.',{exact:true}).waitFor();assert.equal(reports.size,1);assert.equal(await page.locator('.friend-message-report').count(),0);
     await page.locator('.friend-chat-messages').evaluate(node=>{node.scrollTop=0;node.dispatchEvent(new Event('scroll'));});
     const scrollBefore=await page.locator('.friend-chat-messages').evaluate(node=>node.scrollTop);
     await page.getByRole('button',{name:'Send message',exact:true}).focus();assert.equal(await page.locator('.friend-chat-messages').evaluate(node=>node.scrollTop),scrollBefore);

@@ -77,6 +77,15 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await dialog.getByLabel(label('Account'), { exact: true }).selectOption(account);
     const pad = dialog.getByRole('group', { name: label('Amount keypad'), exact: true });
     for (const digit of ['1', '2', '.', '3', '4']) await pad.getByRole('button', { name: digit, exact: true }).click();
+    // A nonzero reduced-motion duration combined with the default 'all' can leave
+    // tablet padding on a phone-sized sheet for a frame during rotation.
+    const transitionsPadding = await dialog.evaluate(element => {
+      const style = getComputedStyle(element.closest('.sheet-backdrop'));
+      const durations = style.transitionDuration.split(',').map(parseFloat);
+      return style.transitionProperty.split(',').some((property, index) =>
+        /^(all|padding(?:-.+)?)$/.test(property.trim()) && durations[index % durations.length] > 0);
+    });
+    assert.equal(transitionsPadding, false, 'Apply sheet clearance immediately on resize');
     for (const viewport of [{ width: 280, height: 653 }, { width: 344, height: 882 }, { width: 466, height: 678 }, { width: 674, height: 898 }, { width: 768, height: 1024 }, { width: 890, height: 626 }, { width: 1024, height: 768 }, { width: 674, height: 370 }]) {
       await page.setViewportSize(viewport);
       await record('draft-' + viewport.width + 'x' + viewport.height);
@@ -276,6 +285,14 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
         // With room for two panes Menu is the list, and the page beside it is one of its own.
         if (name === 'Menu' && viewport.width >= 768) {
           await page.locator('.list-column h1').filter({ hasText: label('Menu') }).waitFor();
+          await page.locator('main[data-view="Profile"][data-preview]').waitFor();
+          // Use a real click. The menu can be visible while the shell intercepts taps.
+          const planning = page.locator('.list-column .menu-tile[data-guide="planning"]');
+          await planning.evaluate(tile => tile.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await planning.click();
+          await page.locator('main[data-view="FinancialPlanning"]').waitFor();
+          await record('planning-' + viewport.width, true);
+          await page.locator('nav [data-nav-target="Menu"]:visible').first().click();
           await page.locator('main[data-view="Profile"][data-preview]').waitFor();
         } else await page.locator(`main[data-view="${name}"]`).waitFor();
         await record(name.toLowerCase() + '-' + viewport.width);

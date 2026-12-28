@@ -188,8 +188,10 @@ test('message reporting is shown only for a real server capability and sends ide
   friendsRequest.mockImplementation(async (_auth, action) => action === 'directory' ? { handle: 'mine', outgoing: [], messageReportsAvailable: enabled } : { friends: [connection] });
   chatRequest.mockImplementation(async (_auth, action) => action === 'open' ? { name: connection.name, messages: [message] } : { ok: true });
   const first = await mount({ session, initialMode: 'chat', initialFriend: connection });
-  expect(first.el.querySelector('.friend-chat-options')).toBeNull(); first.close(); enabled = true;
-  const confirmAction = jest.fn().mockResolvedValue(true);
+  expect(first.el.querySelector('.friend-chat-options')).toBeNull();
+  expect(first.el.querySelector('.friend-chat-disclosure').textContent).toContain('Reported text can remain until the case closes.');
+  first.close(); enabled = true;
+  const confirmAction = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
   const second = await mount({ session, initialMode: 'chat', initialFriend: connection, confirmAction });
   const menu = second.el.querySelector('.friend-chat-options');
   menu.open = true;
@@ -202,7 +204,11 @@ test('message reporting is shown only for a real server capability and sends ide
   await click(second.el, 'Report a message');
   expect(friendsRequest.mock.calls.some(call => call[1] === 'report_message')).toBe(false);
   await click(second.el, 'Report this message');
-  expect(confirmAction).toHaveBeenCalled();
+  const disclosure = confirmAction.mock.calls[0][0].message;
+  expect(disclosure).toContain('MOVO keeps a copy of reported text until the case closes');
+  expect(disclosure).toContain('Card details are excluded');
+  expect(friendsRequest.mock.calls.some(call => call[1] === 'report_message')).toBe(false);
+  await click(second.el, 'Report this message');
   expect(friendsRequest).toHaveBeenCalledWith(session, 'report_message', { connectionId: connection.id, messageId: message.id }, expect.any(AbortSignal));
   expect(second.el.textContent).toContain('Report recorded.');
   expect(document.activeElement).toBe(menu.querySelector('summary')); second.close();
