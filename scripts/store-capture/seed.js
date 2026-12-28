@@ -3,6 +3,17 @@
 (function () {
   'use strict';
   if (window.__movoCapture) return; window.__movoCapture = { log: [] };
+  /* What the opening waits for: names and times only, never values. */
+  var T0 = performance.now(), trace = [], mark = function (s) { if (trace.length < 400) trace.push(Math.round(performance.now() - T0) + ' ' + s); };
+  window.__captureTrace = trace; window.__captureMark = mark;
+  var timed = function (name, promise) { mark(name + ' >'); promise.then(function () { mark(name + ' ok'); }, function (e) { mark(name + ' ERR ' + String(e && (e.name || e.message) || e).slice(0, 60)); }); return promise; };
+  try { var openDb = indexedDB.open.bind(indexedDB); indexedDB.open = function (n, v) { var r = v === undefined ? openDb(n) : openDb(n, v); mark('db ' + n + ' >');
+    ['success', 'error', 'blocked', 'upgradeneeded'].forEach(function (k) { r.addEventListener(k, function () { mark('db ' + n + ' ' + k); }); }); return r; }; } catch (e) { mark('no db hook'); }
+  try { var req = navigator.locks.request.bind(navigator.locks); navigator.locks.request = function () { var a = [].slice.call(arguments); return timed('lock ' + String(a[0]).slice(0, 40), req.apply(null, a)); }; } catch (e) { mark('no lock hook'); }
+  document.addEventListener('visibilitychange', function () { mark('hidden=' + document.hidden); });
+  window.addEventListener('error', function (e) { mark('error ' + String(e.message).slice(0, 80)); }); window.addEventListener('unhandledrejection', function (e) { mark('rejected ' + String(e.reason && e.reason.message || e.reason).slice(0, 80)); });
+  (function hookNative(left) { var c = window.Capacitor; if (c && c.nativePromise && !c.__timed) { c.__timed = 1; var np = c.nativePromise.bind(c); c.nativePromise = function (pl, m, o) { return timed(pl + '.' + m, np(pl, m, o)); }; mark('native hooked'); } else if (left && !(c && c.__timed)) setTimeout(function () { hookNative(left - 1); }, 5); })(400);
+  var beat = 0; setInterval(function () { beat++; }, 1000); window.__captureBeat = function () { return beat; };
   var OPT = {}; try { OPT = JSON.parse(localStorage.getItem('capture.opt') || '{}'); } catch (e) { OPT = {}; }
   if (window.__captureOpt) OPT = Object.assign(OPT, window.__captureOpt);
 
@@ -131,7 +142,7 @@
     items: [{ name: 'Fruit and vegetables', quantity: 1, total: 520, category: 'groceries' }, { name: 'Bread and milk', quantity: 1, total: 260, category: 'groceries' }, { name: 'Rice 5 kg', quantity: 1, total: 460, category: 'groceries' }], warnings: [] };
   function answer(url, method, headers, body) {
     var p = url.pathname, params = []; url.searchParams.forEach(function (v, k) { params.push([k, v]); });
-    window.__movoCapture.log.push(method + ' ' + p);
+    window.__movoCapture.log.push(method + ' ' + p); mark(method + ' ' + p.slice(-46));
     var data = null; try { data = body ? JSON.parse(body) : null; } catch (e) { data = null; }
     if (/\/api\/purchases\/entitlements$/.test(p)) return json(200, ENT);
     if (/\/api\/receipts\/scan$/.test(p)) return json(200, { receipt: RECEIPT });
@@ -209,7 +220,10 @@
   /* On a simulator the Mac puts the next step in front of this file, starts MOVO and waits for the line below. */
   if (window.__captureGo) (async function () {
     var ready = function () { return document.querySelector('nav, .desktop-sidebar') && document.querySelector('main') && !document.querySelector('#movo-splash'); };
-    for (var i = 0; i < 120 && !ready(); i++) await wait(250);
+    var tell = function (why) { var q = function (s) { return document.querySelector(s) ? 1 : 0; };
+      console.log('CAPTURE-STATE ' + why + ' at ' + Math.round(performance.now() / 1000) + 's beats ' + window.__captureBeat() + ' splash ' + q('#movo-splash') + ' leaving ' + q('#movo-splash.leaving') + ' session ' + q('.movo-session-splash') + ' restore ' + q('.movo-restore') + ' nav ' + q('nav') + ' main ' + q('main') + ' hidden ' + document.hidden + ' online ' + navigator.onLine + ' | ' + trace.splice(0).join(' ; ').slice(0, 6000)); };
+    for (var i = 0; i < 600 && !ready(); i++) { await wait(250); if (i % 40 === 39) tell('waiting'); }
+    tell(ready() ? 'opened' : 'gave up');
     await wait(window.__captureSettle || 3200);
     var said; try { said = await C.run(window.__captureGo); } catch (e) { said = 'FAILED ' + String(e && e.message || e); }
     console.log('CAPTURE-DONE ' + window.__captureGo + ' ' + said + ' ' + innerWidth + 'x' + innerHeight + '@' + devicePixelRatio);

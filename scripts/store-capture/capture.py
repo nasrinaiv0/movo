@@ -77,12 +77,16 @@ def main(family, app, out):
                 job = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console-pty', '--terminate-running-process', udid, BUNDLE],
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
                 threading.Thread(target=lambda: [lines.put(line) for line in job.stdout], daemon=True).start()
-                end = time.time() + 170
+                end = time.time() + 260
+                notes.append(f'{name} try {turn} started ' + time.strftime('%H:%M:%S'))
                 while time.time() < end:
                     try:
                         line = lines.get(timeout=1)
                     except queue.Empty:
                         continue
+                    if 'CAPTURE-STATE' in line:
+                        notes.append(time.strftime('%H:%M:%S ') + line.strip()[-7000:])
+                        print(notes[-1][:400], flush=True)
                     if 'CAPTURE-DONE' in line:
                         said = line.split('CAPTURE-DONE', 1)[1].strip()
                         break
