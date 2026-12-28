@@ -117,6 +117,17 @@ describe('MOVO store purchase verification', () => {
     });
   });
 
+  test('Apple Gold v2 preserves the product ID for renewals and revocations and is unavailable on Play', async () => {
+    const productId = 'com.nasrinai.movo.pro.monthly.v2';
+    applePayload.productId = productId;
+    await expect(verifyApple('signed-jws', userId)).resolves.toMatchObject({ productId, tier: 'pro', status: 'active' });
+    applePayload.revocationDate = Date.now();
+    await expect(verifyApple('signed-jws', userId)).resolves.toMatchObject({ productId, status: 'revoked' });
+    await expect(verifyGoogle('play-token', productId, userId)).rejects.toThrow('unknown_store_product');
+    applePayload.productId += '.unknown';
+    await expect(verifyApple('signed-jws', userId)).rejects.toThrow('unknown_store_product');
+  });
+
   test('rejects an unbound Apple transaction', async () => {
     applePayload.appAccountToken = null;
     await expect(verifyApple('signed-jws', userId)).rejects.toThrow('purchase_account_mismatch');

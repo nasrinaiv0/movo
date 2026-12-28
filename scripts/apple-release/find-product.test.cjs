@@ -2,6 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { inventory, TARGET } = require('./find-product.cjs');
+test('looks up the current MOVO Apple Gold Monthly ID', () => {
+  assert.equal(TARGET, 'com.nasrinai.movo.pro.monthly.v2');
+});
 const row = (id, attributes) => ({ id, attributes });
 const app = row('6848014802', { name: 'MOVO', bundleId: 'com.nasrinai.movo' });
 const other = row('999', { name: 'Other sample app', bundleId: 'com.example.other' });
@@ -20,7 +23,7 @@ function fake({ apps = [app, other], subscriptions = [], purchases = [], failing
   };
 }
 test('finds exact subscription in another app and IAP in MOVO', async () => {
-  const result = await inventory({}, fake({ subscriptions: [sub, row('20',{...sub.attributes, productId: TARGET + '.v2'})], purchases: [purchase] }));
+  const result = await inventory({}, fake({ subscriptions: [sub, row('20',{...sub.attributes, productId: 'com.nasrinai.movo.pro.monthly'})], purchases: [purchase] }));
   assert.equal(result.status, 'FOUND');
   assert.equal(result.matches.length, 2);
   assert.equal(result.matches[0].appId, '6848014802');

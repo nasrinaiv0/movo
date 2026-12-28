@@ -231,8 +231,8 @@ async function handler(req,res) {
       })):undefined;
       // Configuration and historical verification do not prove live storefront availability.
       const storeCatalog = view==='billing' ? Object.entries(configuredStoreProducts).map(([productId, config]) => ({
-        productId, basePlanId:config.basePlanId, tier:config.tier, period:config.period,
-        appleSeen:storeRecords.some(record=>record.platform==='apple'&&record.product_id===productId),
+        productId, appleProductId:config.appleProductId || productId, basePlanId:config.basePlanId, tier:config.tier, period:config.period,
+        appleSeen:storeRecords.some(record=>record.platform==='apple'&&record.product_id===(config.appleProductId || productId)),
         googleSeen:storeRecords.some(record=>record.platform==='google'&&record.product_id===productId),
       })) : undefined;
       // Owner console layout and the latest store figures for the Overview cards (failures show as unavailable).

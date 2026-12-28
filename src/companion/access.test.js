@@ -9,8 +9,10 @@ const row = { tier:'pro_plus', product_id:'fixture', platform:'apple', status:'a
 const access = changes => platinumAccess(base, [{...row,...changes}], now, table);
 test('existing products, badge and old manual tiers never authorize another login', () => {
   const catalog = require('../lib/store-products.json');
-  Object.entries(catalog).filter(([,value]) => !value.edition).forEach(([sku])=>{
-    expect(approvedEdition(sku,{[sku]:table.fixture})).toBe(false);
+  Object.entries(catalog).filter(([,value]) => !value.edition).forEach(([sku, value])=>{
+    for (const id of new Set([sku, value.appleProductId || sku])) {
+      expect(approvedEdition(id,{[id]:table.fixture})).toBe(false);
+    }
   });
   expect(editionOf({...base, tier:'platinum'},now)).toBe('free');
   expect(allowances({...base, badge:'platinum'},now)).toMatchObject({ signs:12, profiles:1, platinum:false });

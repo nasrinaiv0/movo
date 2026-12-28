@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { supabase } from './supabaseClient';
 import { apiUrl, isNativeApp } from './platform';
-import { STORE_OFFER_CHANGED, STORE_PRODUCTS } from './storeProducts';
+import { STORE_OFFER_CHANGED, STORE_PRODUCTS, productsForPlatform } from './storeProducts';
 import { createStoreOperationQueue } from './storeOperationQueue';
 import { recoverCatalogRead, inspectCatalog, safeBillingDiagnostic, createCheckoutGuard } from './billingCatalog';
 import { withTimeout, CLOUD_READ_TIMEOUT_MS } from './networkFailure';
@@ -80,8 +80,13 @@ async function finishVerifiedTransaction(transaction, verified) {
 }
 
 async function verifyAndFinishPurchases(session, purchases) {
+  // Restore pre-migration StoreKit receipts without offering those IDs at checkout.
+  const ids = new Set(STORE_PRODUCTS.map(item => item.productIdentifier));
+  if (Capacitor.getPlatform() === 'ios') {
+    for (const item of productsForPlatform('ios')) ids.add(item.productIdentifier);
+  }
   for (const transaction of purchases || []) {
-    if (!STORE_PRODUCTS.some((item) => item.productIdentifier === transaction.productIdentifier)) continue;
+    if (!ids.has(transaction.productIdentifier)) continue;
     try {
       const verified = await postPurchase(session, transaction);
       await finishVerifiedTransaction(transaction, verified);
@@ -94,6 +99,7 @@ async function verifyAndFinishPurchases(session, purchases) {
 
 async function loadStoreProducts() {
   const platform = Capacitor.getPlatform();
+  const configured = productsForPlatform(platform);
   try {
     const { products } = await recoverCatalogRead(async () => {
       await ensureConfigured();
@@ -101,12 +107,12 @@ async function loadStoreProducts() {
         const { isBillingSupported } = await NativePurchases.isBillingSupported();
         if (!isBillingSupported) throw Object.assign(new Error('Store billing is not available on this device.'), { code: 'MB-UNSUPPORTED' });
         return NativePurchases.getProducts({
-          productIdentifiers: STORE_PRODUCTS.map(item => item.productIdentifier),
+          productIdentifiers: configured.map(item => item.productIdentifier),
           productType: PURCHASE_TYPE.SUBS,
         });
       });
     });
-    const { products: matched, diagnostic } = inspectCatalog(STORE_PRODUCTS, products, platform);
+    const { products: matched, diagnostic } = inspectCatalog(configured, products, platform);
     logBilling(diagnostic.code, diagnostic);
     return matched;
   } catch (error) {
@@ -156,7 +162,7 @@ async function purchaseStoreProductOnce(selection, session) {
   if (!readiness.ok || configuration.enabled !== true) throw new Error('Subscriptions are not available yet. Please try again later.');
   await ensureConfigured();
   const active = await sessionDetails(session);
-  const product = STORE_PRODUCTS.find((item) => item.productIdentifier === productIdentifier);
+  const product = productsForPlatform(platform).find((item) => item.productIdentifier === productIdentifier);
   if (!product) throw new Error('This subscription is not configured.');
   const selected = selection && typeof selection === 'object' ? selection : null;
   // The offer token is tied to one specific product query. A rejected/stale
