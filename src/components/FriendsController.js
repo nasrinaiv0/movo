@@ -239,7 +239,7 @@ export function useFriendsController({ session, inviteToken, onInviteHandled, ro
   async function reportMessage(friend, message) {
     if (!directory?.messageReportsAvailable || busy || !current() || message.senderId === owner) return false;
     if (!(await confirm({ title: tr('Report this message?'),
-      message: tr('Record this message for MOVO review? Reporting does not block the person or send money.'),
+      message: tr('MOVO keeps a copy of reported text until the case closes, even if you remove this friend. Card details are excluded. Reporting does not block this person or send money.'),
       confirmLabel: tr('Report to MOVO'), icon: 'shield' }))) return false;
     return run('report_message', { connectionId: friend.id, messageId: message.id }, () => setNotice(tr('Report recorded.')));
   }

@@ -87,7 +87,7 @@
 }
 /* Columns lie under the shell, so its bars and full-screen notices stay on top. Touches beside the page fall through. */
 .movo-app.movo-app.movo-app.has-columns > .app-shell { position: relative; z-index: 1; background: none; pointer-events: none; }
-.movo-app.has-columns > .app-shell > :is(main, nav) { pointer-events: auto; }
+.movo-app.has-columns > .app-shell > :is(main, nav, .list-column) { pointer-events: auto; }
 /* UIKit's top bar covers only the page's half, so a list keeps its own header. */
 .movo-app.movo-app.has-columns .list-column > .screen-header { top: env(safe-area-inset-top, 0px); }
 .movo-app.movo-app.has-columns .list-column > .screen-header > .scroll-edge { top: calc(-1 * env(safe-area-inset-top, 0px)); }

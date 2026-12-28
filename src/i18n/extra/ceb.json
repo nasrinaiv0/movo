@@ -1,5 +1,7 @@
 {
   "messages": {
+    "Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance. Reported text can remain until the case closes.": "Gitipigan online ang mga mensahe ug makita sa imong higala. Mapapas ang chat kon tangtangon ang panaghigalaay. Ang gipaambit nga mga kard dili magpadala og kuwarta o awtomatikong mag-usab sa balanse. Mahimong tipigan ang gi-report nga teksto hangtod masirado ang kaso.",
+    "MOVO keeps a copy of reported text until the case closes, even if you remove this friend. Card details are excluded. Reporting does not block this person or send money.": "Tipigan sa MOVO ang kopya sa gi-report nga teksto hangtod masirado ang kaso bisan pa og tangtangon nimo kining higalaa. Dili apil ang mga detalye sa kard. Ang pag-report dili mobabag sa tawo o mopadala og kuwarta.",
     "Account": "Akawnt",
     "Account currency": "Salapi sa akawnt",
     "Account details": "Mga detalye sa akawnt",

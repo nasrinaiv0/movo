@@ -1,3 +1,7 @@
+## 2026-12-28 — Tablet navigation, rotation and reporting privacy
+
+Codex · [fix/restore-tablet-menu-20261228](https://github.com/nasrinaiv0/movo/tree/fix/restore-tablet-menu-20261228) · [Reproductions, fixes, tests and rollout limits](engineering/updates/2026-12-28-tablet-menu-and-reporting.md). Started on 7bf0b47 after [#540](https://github.com/nasrinaiv0/movo/pull/540), [#539](https://github.com/nasrinaiv0/movo/pull/539) and [#537](https://github.com/nasrinaiv0/movo/pull/537) merged. No open PRs at start. Restored direct list taps, corrected reduced-motion rotation clearance, aligned Friends disclosures with retention and mapped [store data flows](store-compliance/PROVIDER_AND_PRIVACY_REVIEW.md). The owner will build the signed artifacts. No rollout or submission.
+
 ## 2026-12-28 — Widget gallery remembers Show amounts
 
 Codex · [`fix/widget-show-amounts-20261228`](https://github.com/nasrinaiv0/movo/tree/fix/widget-show-amounts-20261228) · [Reproduction, privacy checks, screenshots and rollback](engineering/updates/2026-12-28-widget-amounts.md). Nas asked for the widget repair before integrating [#533](https://github.com/nasrinaiv0/movo/pull/533) and [#534](https://github.com/nasrinaiv0/movo/pull/534). The gallery now saves a per-card choice and independently masks protected or offline data. A rejected update clears the native snapshot without stopping subsequent saves. The signed [run 40](https://github.com/nasrinaiv0/movo/actions/runs/52190911831) predates this branch.

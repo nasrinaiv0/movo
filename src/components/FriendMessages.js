@@ -307,7 +307,7 @@ export function FriendConversation({ session, friend, transactions = [], importA
       </button>
       <details ref={privacyMenu} className="friends-note friend-chat-disclosure" onKeyDown={event => {
         if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
-      }}><summary aria-label={tr('Privacy & sharing')}><Icon name="shield" size={18} /></summary><p><strong>{tr('Privacy & sharing')}</strong>{tr('Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance.')}</p></details>
+      }}><summary aria-label={tr('Privacy & sharing')}><Icon name="shield" size={18} /></summary><p><strong>{tr('Privacy & sharing')}</strong>{tr('Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance. Reported text can remain until the case closes.')}</p></details>
       {onReportMessage && <details ref={reportMenu} className="friend-chat-options" onKeyDown={event => {
         if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
       }}><summary aria-label={tr('Conversation options')}><Icon name="more" size={20} /></summary>
