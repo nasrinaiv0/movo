@@ -17,7 +17,7 @@ The four actions, the single fixed word or link sent to the phone, the 15 second
 ## Checks
 - `python3 scripts/test-wearable-contract.py`: passed, 19 checks. One is new and keeps a star or sparkle icon from coming back.
 - `src/AppWear.test.js` and `src/lib/native.test.js`: 14 passed. `scripts/apple-release/*.test.cjs` and `scripts/companion/*.test.cjs`: 67 passed. `scripts/apple-release/test_release.py`: passed.
-- Wear OS: compiled here against Android 36, shrunk with R8, and drawn with Robolectric's native graphics on a small round, a large round and a square watch, and at 200% text. That caught hard cut edges, a broken word at 200% and an uneven icon column, all fixed.
+- Wear OS: compiled here against Android 36, shrunk with R8, and drawn with Robolectric's native graphics on a small round, a large round and a square watch, and at 200% text. That caught hard cut edges, a broken word at 200% and an uneven icon column, all fixed. A second look moved the text of the longest button away from its right edge.
 - `WearLayoutTest` now also checks the answer page: what it says, both controls at least 48dp and fully visible, and the way back. No earlier assertion was loosened. `wear-compatibility.yml` saves a picture of that page.
 - Wear OS emulators and the Apple Watch simulator: running, see the register.
 

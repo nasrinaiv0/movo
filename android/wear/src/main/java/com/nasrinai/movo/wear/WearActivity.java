@@ -81,10 +81,10 @@ public final class WearActivity extends Activity {
         // Enlarged text needs the icon's room, or a long name would break in the middle of a word.
         boolean roomForIcon = getResources().getConfiguration().fontScale <= 1.3f;
         action.setCompoundDrawablesRelativeWithIntrinsicBounds(roomForIcon ? icon : 0, 0, 0, 0);
-        action.setCompoundDrawablePadding(dp(9));
+        action.setCompoundDrawablePadding(dp(7));
         soften(action, fill);
         action.setMinHeight(dp(48));
-        action.setPadding(dp(13), dp(6), dp(8), dp(6));
+        action.setPadding(dp(11), dp(6), dp(8), dp(6));
         action.setOnClickListener(v -> {
             tapped = index;
             openOnPhone(link);
