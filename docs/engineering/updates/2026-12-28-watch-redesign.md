@@ -1,6 +1,6 @@
 # Watch apps redesigned (Apple Watch and Wear OS)
 
-28 December 2026 · Claude · `claude/watch-redesign-179843835321293` · base 9b426c59
+28 December 2026 · Claude · `claude/watch-redesign-179843835321293` · #538 · base 9b426c59
 
 The owner asked for a better watch design: no star icon, softer and more premium, no sharp edges, smaller text.
 
