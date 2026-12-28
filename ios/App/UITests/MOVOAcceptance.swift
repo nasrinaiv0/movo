@@ -102,18 +102,50 @@ final class MOVOAcceptance: XCTestCase {
         }
     }
 
-    /// Hit testing alone cannot detect glass blurring a title. The middle of
-    /// each monochrome button must contain both ink and background, in either
-    /// theme. Exclude the rounded outline and tolerate font antialiasing.
+    private func welcomeContrast(_ pixels: [UInt8]) -> Bool {
+        pixels.filter { $0 < 64 }.count > 12 && pixels.filter { $0 > 191 }.count > 12
+    }
+
+    func testWelcomeTitleContrast() {
+        let dark = [UInt8](repeating: 63, count: 13)
+        let light = [UInt8](repeating: 192, count: 13)
+        XCTAssertTrue(welcomeContrast(dark + light))
+        XCTAssertFalse(welcomeContrast(Array(dark.dropLast()) + light))
+        XCTAssertFalse(welcomeContrast(dark + Array(light.dropLast())))
+        XCTAssertFalse(welcomeContrast([UInt8](repeating: 128, count: 128 * 24)))
+    }
+
+    // Accessibility can expose both buttons during the entrance fade. Require
+    // both titles to pass on one frame and keep that exact frame for review.
     @MainActor
-    private func checkWelcomeTitle(_ button: XCUIElement) throws {
-        let title = button.label
-        let image = try XCTUnwrap(button.screenshot().image.cgImage)
-        let frame = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
-        let center = try XCTUnwrap(image.cropping(to: frame.insetBy(dx: frame.width * 0.30, dy: frame.height * 0.25)))
-        let pixels = try grayscale(center, width: 128, height: 24)
-        XCTAssertGreaterThan(pixels.filter { $0 < 64 }.count, 12, "Missing dark pixels in \(title)")
-        XCTAssertGreaterThan(pixels.filter { $0 > 191 }.count, 12, "Missing light pixels in \(title)")
+    private func checkWelcomeTitles(_ signup: XCUIElement, _ signin: XCUIElement,
+                                    screen: CGRect, overallDeadline: TimeInterval) throws -> Bool {
+        let deadline = min(overallDeadline, ProcessInfo.processInfo.systemUptime + 10)
+        guard !screen.isEmpty else { return false }
+        repeat {
+            let frames = [signup, signin].map { $0.exists ? $0.frame : CGRect.zero }
+            let shot = XCUIScreen.main.screenshot()
+            let image = try XCTUnwrap(shot.image.cgImage)
+            let scale = CGFloat(image.width) / screen.width
+            let visible = try frames.map { frame -> Bool in
+                guard !frame.isEmpty, screen.contains(frame) else { return false }
+                let center = frame.insetBy(dx: frame.width * 0.30, dy: frame.height * 0.25)
+                    .offsetBy(dx: -screen.minX, dy: -screen.minY)
+                    .applying(CGAffineTransform(scaleX: scale, y: scale))
+                guard let crop = image.cropping(to: center) else { return false }
+                return welcomeContrast(try grayscale(crop, width: 128, height: 24))
+            }
+            if ProcessInfo.processInfo.systemUptime >= deadline {
+                attach("MOVO-welcome-timeout", screenshot: shot)
+                print("Welcome contrast [Sign up, Sign in] \(visible), frames \(frames)")
+                return false
+            }
+            if visible.allSatisfy({ $0 }) {
+                attach("MOVO-welcome", screenshot: shot)
+                return true
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while true
     }
 
     @MainActor
@@ -458,11 +490,11 @@ final class MOVOAcceptance: XCTestCase {
                 let skip = web.buttons[step.rawValue]
                 let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
                 let signIn = web.buttons["Sign in"]
-                XCTAssertTrue(signIn.waitForExistence(timeout: 10), "Missing Sign in")
-                waitForSteadyFrame(signIn)
-                try checkWelcomeTitle(web.buttons["Sign up"])
-                try checkWelcomeTitle(signIn)
-                attach("MOVO-welcome")
+                guard try checkWelcomeTitles(web.buttons["Sign up"], signIn, screen: screenFrame,
+                                             overallDeadline: overallDeadline) else {
+                    XCTFail("Welcome buttons did not both show dark and light pixels before the deadline")
+                    return
+                }
                 // Visit the empty form, then return. No provider, email or code submission.
                 XCTAssertTrue(tapIfVisible(signIn, timeout: 10, whileCurrent: current), "Sign in not tappable")
                 let email = web.buttons["Email me a code"]

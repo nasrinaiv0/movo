@@ -4311,3 +4311,11 @@ Bounded initial wait for active checks only. Node 33/33, Python 3/3 and actionli
 
 Codex · feat/iphone-review-key · [Implementation, verification and rollback](engineering/updates/2026-12-18-iphone-reviewer.md) · [iPhone instructions](store-compliance/IPHONE_REVIEW.md).
 Standalone encrypted key custody and detached signing. 53 Node tests passed. Chromium passed and WebKit passed with simulated offline signal and requests blocked separately. Physical Safari, trusted distribution and owner key inventory remain outstanding. No release key or evidence issued.
+
+## 2026-12-28 — Welcome contrast diagnostics
+
+Codex · [Investigation and verification](engineering/updates/2026-12-28-welcome-contrast.md). #533 merged as 0696465 and #534 as 0444327. Both passed production verification. Reproduced transient low contrast during the intro animation and aligned both XCTest samples with the saved frame. 88 host tests passed. Hosted simulator confirmation pending.
+
+### 2026-12-28 — Welcome screen integration
+
+Codex · [#539](https://github.com/nasrinaiv0/movo/pull/539) now includes main 784eee3 after [#540](https://github.com/nasrinaiv0/movo/pull/540) merged. The unassigned iPad job was cancelled. [All 88 local simulator harness tests passed](engineering/updates/2026-12-28-welcome-contrast.md). New CI pending. Widget PR #537 will take the same welcome check.
