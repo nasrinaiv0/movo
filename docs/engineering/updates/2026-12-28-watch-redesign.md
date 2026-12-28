@@ -1,0 +1,28 @@
+# Watch apps redesigned (Apple Watch and Wear OS)
+
+28 December 2026 · Claude · `claude/watch-redesign-179843835321293` · base 9b426c59
+
+The owner asked for a better watch design: no star icon, softer and more premium, no sharp edges, smaller text.
+
+## What changed
+- `ios/App/MOVOWatch/MOVOWatchApp.swift`: the MOVO mark and name sit beside the clock, so Quick Log is the first thing on the page and nothing scrolls under the time. Income, Bills and Ask are round buttons. From the xxLarge text size they become full rows with their full names. NasrinAI has its own dotted sphere; `sparkles` and the stock wallet glyph are gone. The marks are drawn in code from `src/components/MovoLogo.js` and `src/components/Icon.js`, so there is still one source file and no asset catalog.
+- `android/wear`: the same design as rounded rows, which suit a round screen. The buttons no longer use the default Material background, shadow or near-square corners. Icons are vector drawables made for MOVO.
+- Both: a tap opens a page that fills the screen. A ring travels while the phone is asked, then closes around a tick. If the phone cannot be reached the page says so and offers Try again and Close. Before, a small line of text changed under Quick Log and could be off screen when a lower button was tapped.
+- Both: a finished message is cleared when the app leaves the screen, so it is not shown again later.
+- Motion is a short ease-out with no bounce and no haptics. The ring stands still with Reduce Motion or, on Wear OS, when animations are off.
+
+## What did not change
+The four actions, the single fixed word or link sent to the phone, the 15 second limit, and the rule that a watch never logs, receives or keeps anything. The page says "Open MOVO on your iPhone to finish" and never that something was saved. No permissions, network calls, data, accounting, migrations, signing or store settings changed.
+
+## Checks
+- `python3 scripts/test-wearable-contract.py`: passed, 19 checks. One is new and keeps a star or sparkle icon from coming back.
+- `src/AppWear.test.js` and `src/lib/native.test.js`: 14 passed. `scripts/apple-release/*.test.cjs` and `scripts/companion/*.test.cjs`: 67 passed. `scripts/apple-release/test_release.py`: passed.
+- Wear OS: compiled here against Android 36, shrunk with R8, and drawn with Robolectric's native graphics on a small round, a large round and a square watch, and at 200% text. That caught hard cut edges, a broken word at 200% and an uneven icon column, all fixed.
+- `WearLayoutTest` now also checks the answer page: what it says, both controls at least 48dp and fully visible, and the way back. No earlier assertion was loosened. `wear-compatibility.yml` saves a picture of that page.
+- Wear OS emulators and the Apple Watch simulator: running, see the register.
+
+## Limits
+Not checked on a physical watch, and a real answer from a paired phone was not part of these pictures. TestFlight build 1.0.31 still has the earlier Watch design; people get this one with the next Apple build and the next Wear OS build.
+
+## Roll back
+Revert this change. Nothing is stored, so there is nothing to migrate back.
