@@ -15,13 +15,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.*;
 
@@ -53,16 +56,34 @@ public final class WearLayoutTest {
         scenario.onActivity(activity -> {
             Button action = button(activity.getWindow().getDecorView(), text);
             assertNotNull(action);
-            android.view.ViewParent parent = action.getParent();
-            while (parent != null && !(parent instanceof ScrollView)) parent = parent.getParent();
-            assertTrue(text + " must be inside its scrollable viewport", parent instanceof ScrollView);
-            ScrollView viewport = (ScrollView) parent;
-            Rect target = new Rect(0, 0, action.getWidth(), action.getHeight());
-            viewport.offsetDescendantRectToMyCoords(action, target);
-            int center = (viewport.getPaddingTop() + viewport.getHeight() - viewport.getPaddingBottom()) / 2;
-            viewport.scrollTo(viewport.getScrollX(), Math.max(0, target.centerY() - center));
+            center(action, text);
             float expected = Float.parseFloat(InstrumentationRegistry.getArguments().getString("expectedFontScale", "1.0"));
             assertEquals("Actual application font scale", expected, activity.getResources().getConfiguration().fontScale, 0.01f);
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    private static void center(View view, String text) {
+        android.view.ViewParent parent = view.getParent();
+        while (parent != null && !(parent instanceof ScrollView)) parent = parent.getParent();
+        assertTrue(text + " must be inside its scrollable viewport", parent instanceof ScrollView);
+        ScrollView viewport = (ScrollView) parent;
+        Rect target = new Rect(0, 0, view.getWidth(), view.getHeight());
+        viewport.offsetDescendantRectToMyCoords(view, target);
+        int center = (viewport.getPaddingTop() + viewport.getHeight() - viewport.getPaddingBottom()) / 2;
+        viewport.scrollTo(viewport.getScrollX(), Math.max(0, target.centerY() - center));
+    }
+
+    /** A round control on the answer page, named only for assistive technology. Enlarged text may push it below the edge. */
+    private void centerControl(ActivityScenario<WearActivity> scenario, String description) {
+        scenario.onActivity(activity -> {
+            ArrayList<View> found = new ArrayList<>();
+            activity.getWindow().getDecorView().findViewsWithText(found, description, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            assertEquals(description, 1, found.size());
+            View control = found.get(0);
+            float density = activity.getResources().getDisplayMetrics().density;
+            assertTrue(description + " must be at least 48dp", control.getWidth() >= 48 * density && control.getHeight() >= 48 * density);
+            center(control, description);
         });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
@@ -234,7 +255,7 @@ public final class WearLayoutTest {
         }
     }
 
-    @Test public void unreachablePhoneCannotLeaveTheActionDisabledForever() {
+    @Test public void unreachablePhoneCannotLeaveTheActionDisabledForever() throws Exception {
         try (ActivityScenario<WearActivity> scenario = ActivityScenario.launch(WearActivity.class)) {
             scenario.onActivity(activity -> activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
             try {
@@ -247,7 +268,16 @@ public final class WearLayoutTest {
                 if (!enabled.get()) SystemClock.sleep(100);
             }
             assertTrue("A failed or timed-out handoff must allow another deliberate tap", enabled.get());
-            } catch (RuntimeException | AssertionError failure) {
+            // The answer fills the screen: say what happened, and offer another try and a way back.
+            onView(withText("Could not reach your phone. Open MOVO manually.")).check(matches(isDisplayed()));
+            capture(scenario, "wear-unreachable", false);
+            centerControl(scenario, "Try again");
+            onView(withContentDescription("Try again")).check(matches(isCompletelyDisplayed()));
+            centerControl(scenario, "Close");
+            onView(withContentDescription("Close")).check(matches(isCompletelyDisplayed())).perform(click());
+            centerAction(scenario);
+            onView(withText("Quick Log on phone")).check(matches(isDisplayed()));
+            } catch (Exception | AssertionError failure) {
                 captureFailure(scenario, "wear-handoff-failure", failure);
                 throw failure;
             }
