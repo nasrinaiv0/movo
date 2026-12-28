@@ -79,8 +79,14 @@ test('downgrade removes the controls without deleting preferences, a protected g
   expect(personal(ctx,'widgets').cards.flow).toBeTruthy();
   localStorage.setItem('movo.lock.v1',JSON.stringify({hash:'test-only'}));
   await draw(ctx);
-  expect(node.querySelector('button[aria-label="Show amounts"]').disabled).toBe(true);
+  const amounts=node.querySelector('button[aria-label="Show amounts"]');
+  expect(amounts.disabled).toBe(false);
+  await click(amounts);
+  expect(amounts.getAttribute('aria-checked')).toBe('true');
+  await click(button('Save'));
+  expect(personal(ctx,'widgets').cards.flow.privacy).toBe(false);
   expect(node.querySelector('.wg-face').textContent).toContain('••••');
+  expect(node.querySelector('.wg-more')).toBeNull();
 });
 test.each(signs)('%s fixed poses have their own coordinates, masked data cannot reveal reactions',sign=>{
   const poses=['rest','wave','celebrate','sleep','umbrella','garden'];

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sheet, Toggle } from '../../components/ui';
+import { Sheet } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { t as tr } from '../../lib/i18n';
 import { usePillGlide } from '../../lib/pillGlide';
@@ -13,7 +13,8 @@ import { accents, cardIds, categories, cleanConfig, dated, destination, detailed
   signs, sizes, themes, tileIds, tilesOf, titleOf, widgetAccess } from './catalog';
 import { mixOf, widgetModel } from './data';
 import { publicCategory } from './text';
-import { privacyRequired, supportsWidgets, getSurfaceStatus } from './bridge';
+import Switch, { AmountSwitch, useWidgetMask } from './WidgetSwitch';
+import { supportsWidgets, getSurfaceStatus } from './bridge';
 import Preview from './Preview';
 import { drawsDetail } from './DetailPreview';
 import SessionForm from './SessionForm';
@@ -39,10 +40,6 @@ function Field({label,name,values,value,onChange}) {
     </select>
   </label>;
 }
-function Switch({label,value,onChange,disabled=false}) {
-  return <div className="wg-switch"><span>{label}</span><Toggle label={label} checked={value} disabled={disabled} onChange={onChange}/></div>;
-}
-
 /** Several to pick from. The last one stays: an empty widget has nothing to show. */
 function Picks({label,all,chosen,most=all.length,nameOf,onChange}) {
   return <div className="wg-parts" role="group" aria-label={label}>{all.map(key=>{
@@ -61,7 +58,7 @@ const Tiles=({x,update})=><>
   <Picks label={tr('Categories')} all={tileIds} chosen={tilesOf(x)} most={mostTiles} nameOf={publicCategory} onChange={tiles=>update({tiles})}/>
   <p>{tr('Choose up to eight. The medium size shows the first four. Grey is everything else.')}</p></>;
 
-function Controls({id,f,c,x,update,protectedDevice}) {
+function Controls({id,f,c,x,update}) {
   const field=(name,label,values)=><Field name={name} label={label} values={values} value={x[name]} onChange={update}/>;
   const goals=['goals','emergency','plans'].includes(id)?['goals','plans'].filter(area=>area===id||id==='emergency')
     .flatMap(area=>(f?.[area]||[]).map(g=>[area+'/'+g.id,g.name])):[];
@@ -98,10 +95,6 @@ function Controls({id,f,c,x,update,protectedDevice}) {
     {id==='companion'&&<Switch label={tr('Garden')} value={x.garden} onChange={garden=>update({garden})}/>}
     {id==='insights'&&<Switch label={tr('Same days last week')} value={x.insights} onChange={insights=>update({insights})}/>}
     {apple&&parts.some(key=>named.has(key))&&<Switch label={tr('Show names of shops and bills')} value={x.names} onChange={names=>update({names})}/>}
-    <Switch label={tr('Show amounts')} value={!protectedDevice&&!x.privacy} disabled={protectedDevice}
-      onChange={show=>update({privacy:!show})}/>
-    <p>{protectedDevice?tr('Protected accounts always hide widget data.'):
-      tr('Anyone who sees this screen can read visible amounts. The system may keep a preview after you hide them.')}</p>
   </>;
 }
 
@@ -143,14 +136,14 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
   const [saved,setSaved]=useState('');
   const scroll=useRef(null);
   const sign=signFor(c.prefs,c.can('premiumMascots'),c.plan);
-  const protectedDevice=privacyRequired(c)||!!f?.offline;
+  const mask=useWidgetMask(c,f);
   const active=supportsWidgets()&&device.widget===true;
   const allowed=ids.filter(key=>widgetAccess(key,c.entitlement));
   const keys=tab==='saved'?ids.filter(key=>cards[key]):tab==='available'?allowed:[...allowed,...ids.filter(k=>!allowed.includes(k))];
   const x=cleanConfig(c,draft);
   const model=id?widgetModel(id,c,f,x,sign):null;
   const checked=!!(settings?.enabled&&active);
-  const hide=protectedDevice||x.privacy;
+  const hide=!!mask||x.privacy;
   // The card itself already says it all.
   const drawn=!!model&&!hide&&drawsDetail(model);
   useEffect(()=>{
@@ -179,7 +172,9 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
   const starting=active&&!checked;
   const update=()=>{
     if(!widgetAccess(id,c.entitlement))return;
-    const next={...cards,[id]:{...x,privacy:protectedDevice||x.privacy}};
+    // Save the person's choice. Temporary masks belong to the preview and
+    // the native packet, never to this account's stored card settings.
+    const next={...cards,[id]:x};
     if(save(starting?{cards:next,enabled:true}:{cards:next})&&starting)setSaved(addTip());
   };
   const remove=()=>{
@@ -223,7 +218,7 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
           const preset=Object.keys(accents)[ids.indexOf(key)%4];
           const m=widgetModel(key,c,f,cards[key]||{accent:preset},sign);
           return <button key={key} type="button" onClick={()=>pick(key)}>
-            <Preview model={m} tile chosen={!!cards[key]}/>
+            <Preview model={m} tile chosen={!!cards[key]} hide={m.state==='ready'&&(!!mask||cards[key]?.privacy!==false)}/>
           </button>;
         })}
         {!keys.length&&<p>{tr('No data yet')}</p>}
@@ -231,15 +226,16 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
         <div className="wg-tabs wg-size" ref={sizeRow} role="group" aria-label={tr('Preview')}>
           {sizes.map(key=><button type="button" key={key} aria-pressed={key===size} onClick={()=>setSize(key)}>{names()[key]}</button>)}
         </div>
+        {model.state!=='locked'&&<AmountSwitch value={!x.privacy} mask={mask} onChange={show=>change({privacy:!show})}/>}
         <Preview model={model} size={size} hide={hide&&model.state==='ready'}/>
         {model.state==='locked'?<button className="secondary-button" type="button" onClick={c.openPlans}>{tr('View plans')}</button>:<>
-          {model.state==='ready'&&<div className="wg-more">
+          {model.state==='ready'&&!hide&&<div className="wg-more">
             {!drawn&&<div><span>{tr('Preview')} · {tr('On this device')}</span><b dir="auto">{model.primary}</b></div>}
             {!drawn&&model.local?.map(([name,n],i)=><div key={i}><span dir="auto">{name}</span><b dir="auto">{n}</b></div>)}
             {model.estimate&&<small>{tr('Estimate')} · {tr('Exchange rates')} {model.asOf}</small>}
           </div>}
-          <Controls id={id} f={f} c={c} x={x} update={change} protectedDevice={protectedDevice}/>
-          <div className="wg-actions">
+          <Controls id={id} f={f} c={c} x={x} update={change}/>
+          <div className="wg-actions wg-save">
             <button className="primary-button" type="button" disabled={!settings} onClick={update}>
               {starting?tr('Show on Home Screen'):tr('Save')}</button>
             {cards[id]&&<button type="button" className="secondary-button" onClick={remove}>{tr('Remove')}</button>}
