@@ -1,3 +1,7 @@
+## 2026-12-28 — Reported transaction card regression
+
+Codex · [fix/report-card-checks-20261228](https://github.com/nasrinaiv0/movo/tree/fix/report-card-checks-20261228) · [Failure, validation, security and rollback](engineering/updates/2026-12-28-friend-report-card-regression.md). [#541](https://github.com/nasrinaiv0/movo/pull/541) merged as f9eca6d with all three required checks green. On main the PostgreSQL 18 fixture mistook timestamp digits for an amount. The follow-up compares the exact server response and stored record. No open PRs at start.
+
 ## 2026-12-28 — Tablet navigation, rotation and reporting privacy
 
 Codex · [fix/restore-tablet-menu-20261228](https://github.com/nasrinaiv0/movo/tree/fix/restore-tablet-menu-20261228) · [Reproductions, fixes, tests and rollout limits](engineering/updates/2026-12-28-tablet-menu-and-reporting.md). Started on 7bf0b47 after [#540](https://github.com/nasrinaiv0/movo/pull/540), [#539](https://github.com/nasrinaiv0/movo/pull/539) and [#537](https://github.com/nasrinaiv0/movo/pull/537) merged. No open PRs at start. Restored direct list taps, corrected reduced-motion rotation clearance, aligned Friends disclosures with retention and mapped [store data flows](store-compliance/PROVIDER_AND_PRIVACY_REVIEW.md). The owner will build the signed artifacts. No rollout or submission.
