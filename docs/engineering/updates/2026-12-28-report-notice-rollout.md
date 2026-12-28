@@ -17,3 +17,9 @@ The disabled setting tests alone did not detect this. Five new tests failed agai
 Use only production-scoped reporting flags. Verify the selected deployment matches the reviewed commit and that old clients still cannot request a copy. Moderation requires an existing authorized account, MFA and independent review. Never grant a new reviewer owner access as part of activation. Cases involving the sole eligible reviewer still require another authorized person. The flag does not resolve those cases. Signed-device and store checks remain independent of rollout approval.
 
 Before reverting this change, disable message reporting and redeploy. Otherwise the earlier API would advertise it to old clients. An AI rollback must disable the AI report setting and retain existing review data. A change to server settings alone does not update an already deployed application.
+
+## Build isolation follow-up
+
+The approved production revision 30b7686 could not rebuild with AI reporting enabled. Two Jest suites inherited the Vercel value while using fixtures without a verified account and reportable-turn RPCs. The production build stopped with 23 failures, leaving its previous deployment in place. A local run with both reporting variables set to true reproduced all 23 failures.
+
+In `src/lib/aiFallback.test.js` and `src/lib/nasrinaiApi.test.js`, make the legacy write path explicit in the fixture setup. The verified reporting fixture still enables the server path. Two additional history checks cover both settings and verify the server provenance projection. Neither a prompt nor a legacy reply becomes reportable. No runtime configuration defaults or application behavior changed. Both enabled and disabled test runs passed all 62 tests across the three affected API suites. Reverting only this follow-up would reintroduce deployment-sensitive tests. Keep production flags off until a compatible build is ready.

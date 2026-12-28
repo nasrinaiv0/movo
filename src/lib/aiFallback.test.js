@@ -61,6 +61,9 @@ beforeEach(() => {
   saved = [];
   mockCreateClient = () => fakeDb();
   Object.assign(process.env, { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'public-test-key', NASRINAI_API_KEY: 'nsr_test_key_123456789', OPENROUTER_API_KEY: 'sk-or-v1-' + 'a'.repeat(40) });
+  // This fixture models legacy writes. reportsFixture supplies the verified
+  // actor and service RPCs for the separate reporting-on cases.
+  process.env.MOVO_AI_REPORTS_ENABLED = 'false';
   delete process.env.OPENROUTER_MODEL;
   jest.spyOn(console, 'error').mockImplementation(() => {});
   jest.spyOn(console, 'info').mockImplementation(() => {});
