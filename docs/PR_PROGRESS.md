@@ -1,10 +1,24 @@
+## 2026-12-28 — Watch apps redesigned
+
+Claude · `claude/watch-redesign-179843835321293` · [What changed, checks, limits and rollback](engineering/updates/2026-12-28-watch-redesign.md). Apple Watch and Wear OS get MOVO's own marks instead of the star and stock icons, soft rounded buttons, smaller text centred in each button, and a full page that shows what the phone answered. Same four actions, and still nothing financial on the watch. Local checks, both Wear OS emulators and pictures from four Apple Watch sizes passed. Not checked on a physical watch. Pull request #538.
+
+## 2026-12-27 — Signed TestFlight upload for later App Store selection
+
+Codex · [`fix/testflight-store-ready-20261227`](https://github.com/nasrinaiv0/movo/tree/fix/testflight-store-ready-20261227) · [Failure, changes, checks and rollback](engineering/updates/2026-12-27-testflight-eligible-upload.md). [Run #38](https://github.com/nasrinaiv0/movo/actions/runs/52046638381) stopped on the public review registers. [Run #39](https://github.com/nasrinaiv0/movo/actions/runs/52063464698) was download-only. Per the owner, **App Store Production Build** now delivers the verified signed IPA to TestFlight without a separate paperwork check. Protected dispatch, source, CI, icon, license, privacy, signing and Apple checks remain. Public submission stays separate. The prior IPA passed the new logo and payload checks. Fresh signing, upload and Apple processing remain unverified. [#533](https://github.com/nasrinaiv0/movo/pull/533) and [#534](https://github.com/nasrinaiv0/movo/pull/534) remain separate.
+
 ## 2026-12-27 — Recover simulator CI and diagnose mobile release holds
+
+Codex · 28 December · [Main sync and verification](engineering/updates/2026-12-28-mobile-ci-sync.md) · 90 Node and 88 Python tests passed.
 
 Codex · `fix/mobile-release-ci-20261227` · [Failure evidence, verification and rollback](engineering/updates/2026-12-27-mobile-release-ci.md). [AAB v229](https://github.com/nasrinaiv0/movo/actions/runs/52046599867) stopped after a cancelled iPad job. Retried only that simulator on e5b7f841. Registered the iOS cold URL observer before presenting MOVO and added a failure screenshot. Both releases distinguish an unassigned simulator from an assertion failure. The [public IPA request](https://github.com/nasrinaiv0/movo/actions/runs/52046638381) requires independent records for the final source. No evidence, credentials or delivery settings changed. Local release, simulator tooling, type and store web build checks passed. Hosted PR checks and review pending. No other open PR at the start.
 
 ## 2026-12-27 — Read-only Gold Monthly Product ID lookup
 
 Codex · `diagnostic/apple-gold-monthly-20261227` · [Scope, tests, security and rollback](engineering/updates/2026-12-27-apple-product-id-lookup.md). Owner reports Apple rejects the original Gold Monthly identifier. Added separate exact-ID inventory diagnostic using existing owner/current-main and protected Apple API controls. Four isolated Node tests and Python workflow safety assertions passed; no live Apple queries, store changes or releases. Hosted checks and independent review pending. Open PR #531 remains separate; no overlapping files in the diagnostic implementation.
+
+## 2026-12-27 — Isolate checkout readiness tests
+
+Codex · `fix/isolate-billing-readiness` · [Failure evidence and rollback](engineering/updates/2026-12-27-billing-readiness-isolation.md). Reproduced Vercel failure with fictional settings. Eight populated-environment tests and 59 targeted tests passed. No runtime changes. Hosted checks and review pending. Separate from #533 and #534.
 
 ## 2026-12-26 — Report IPA review holds before signing
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The MOVO wallet from src/components/MovoLogo.js. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="25dp" android:height="21.7dp"
+    android:viewportWidth="120" android:viewportHeight="104">
+    <path android:pathData="M26,10H94Q116,10 116,32V78Q116,100 94,100H26Q4,100 4,78V32Q4,10 26,10Z" android:fillColor="#0b7a54" />
+    <path android:pathData="M4,32Q4,10 26,10H34L60,46V56H10Q4,56 4,50Z" android:fillColor="#3dba78" />
+    <path android:pathData="M60,46L86,10H94Q116,10 116,32V50Q116,56 110,56H60Z" android:fillColor="#10a866" />
+    <path android:pathData="M92,64H108Q120,64 120,76Q120,88 108,88H92Q80,88 80,76Q80,64 92,64Z" android:fillColor="#10a866" />
+    <path android:pathData="M89,76a5,5 0,1 0,10 0a5,5 0,1 0,-10 0Z" android:fillColor="#3dba78" />
+</vector>

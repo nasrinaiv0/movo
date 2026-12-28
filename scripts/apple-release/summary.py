@@ -25,6 +25,10 @@ def summary(env):
               if step.get('outcome') in ('failure', 'cancelled')]
     success = env['STATUS'] == 'success' and artifact and (accepted or not requested)
     heading = f"## MOVO Apple release · {env['STATUS']}"
+    if artifact and env['SIGNING'] == 'success' and env['ASSETS'] == 'success':
+        logo = (f"https://raw.githubusercontent.com/nasrinaiv0/movo/{env['GITHUB_SHA']}/"
+                "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png")
+        heading += f'\n\n<img src="{logo}" width="72" height="72" alt="MOVO source app icon">\n'
     blockers = ', '.join(failed) or 'incomplete run'
     if requested and env.get('DELIVERY') == 'pending' and artifact and env['STATUS'] == 'success':
         success = True
@@ -44,7 +48,7 @@ def summary(env):
         f"- [Workflow run]({run}) · [Source](https://github.com/nasrinaiv0/movo/commit/{env['GITHUB_SHA']}) `{env['GITHUB_SHA']}`",
         f"- Version {env.get('VERSION') or 'unavailable'} · Build {env.get('NUMBER') or 'unallocated'}",
         f"- Archive, signing and IPA verification — {env['SIGNING']}",
-        f"- Assets and native configuration — {env['ASSETS']} · Review store declarations and applicable rights before upload.",
+        f"- Assets and native configuration — {env['ASSETS']} · Review store declarations and applicable rights before public distribution.",
         '- IPA — ' + (f'[Download MOVO-iOS-Signed-IPA]({artifact})' if artifact else 'unavailable'),
         '- App Store Connect — ' + delivery,
         '- Blockers — ' + ('none for this operation' if success else blockers),

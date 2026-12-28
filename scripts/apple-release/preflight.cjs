@@ -16,12 +16,19 @@ async function provenance(env, head, { waitForCI = false } = {}) {
   return checkReleaseCI(sha, token, 'apple-app-store-release', waitForCI ? INITIAL_CI_WAIT : {});
 }
 
-function blockers(check = run, internal = false) {
+// Validate the selected TestFlight audience before reserving a Mac and again
+// inside the protected job. Only an explicit owner dispatch authorizes upload.
+function sourceStage({ mode, internalOnly }) {
+  if (mode === production) return 'testflight-eligible';
+  return internalOnly ? 'testflight' : 'build';
+}
+
+function blockers(check = run, stage = 'build') {
   try {
-    check(process.cwd(), ['apple', internal ? 'testflight' : 'build']);
+    check(process.cwd(), ['apple', stage]);
     return [];
   } catch (e) {
-    return [/^(metadata invalid:|STORE RELEASE HELD: missing internal disclosure |candidate has uncommitted)/.test(e.message)
+    return [/^(metadata invalid:|STORE RELEASE HELD: missing TestFlight disclosure |candidate has uncommitted)/.test(e.message)
       ? e.message : 'Check the store metadata.'];
   }
 }
@@ -36,8 +43,8 @@ function deliveryRights(root, evidence) {
   if (gaps.length) throw Error('App Store pre-upload evidence required: '+gaps.join(', '));
 }
 
-// Public distribution readiness only. TestFlight Internal Only uses the
-// signed artifact checks and cannot produce an App Store eligible build.
+// Explicit audit for public distribution. This does not authorize a release or
+// determine whether the owner may upload a signed candidate to TestFlight.
 function deliveryReadiness(root) {
   run(root, ['--lint']);
   const {candidate, gaps} = reviewStatus(root, 'apple', 'upload');
@@ -55,9 +62,9 @@ function deliveryReadiness(root) {
     ...gaps.filter(key => store.reviews?.[key]?.scope === 'apple-owner-approval'),
   ];
   return {ready:false, summary: [
-    '### Public App Store upload held',
+    '### Public distribution records pending',
     '',
-    'Resolve these records before signing for public upload. This check creates no IPA and contacts no Apple service.',
+    'Review these records before public distribution. This audit does not sign, upload or submit a build.',
     ...(owner ? ['',owner] : []),
     '',
     ...(rights.length ? ['- [Apple rights and listing records]('+docs+'/app-store/submission-evidence.json) — '+rights.join(', ')] : []),
@@ -72,21 +79,9 @@ function deliveryReadiness(root) {
     'Open [Phase 1 CI](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for the final source. '+
     'Use **MOVO-store-review-draft** to check the candidate fingerprint and file hashes. Keep unrelated records intact.',
     'Follow [the review instructions]('+docs+'/store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) '+
-    'to record independent reviews for the final source. Start a fresh **App Store Production Build** on reviewed main once both checks pass.',
-    '',
-    'For a separately authorized signed file without delivery, start a new run with **Download IPA only**. '+
-    'This saves the IPA in GitHub. It does not make a build available in App Store Connect.',
+    'to record independent reviews for the final source. TestFlight upload does not clear these records.',
     ''
   ].join('\n')};
-}
-
-// The request check and protected preflight use the same two validators.
-function publicHold(root, env) {
-  const review = deliveryReadiness(root);
-  if (review.ready) return;
-  if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, review.summary);
-  console.error(review.summary);
-  return 'Public App Store upload held before signing. No IPA was created or uploaded. See the records above.';
 }
 
 async function unusedArtifact(env, request=fetch) {
@@ -132,14 +127,7 @@ async function main() {
     if (env.GITHUB_RUN_ATTEMPT !== '1' || execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim() !== env.GITHUB_SHA) {
       throw Error('Start a fresh workflow on the exact reviewed main commit.');
     }
-    const {mode, internalOnly} = distribution(env);
-    if (mode !== production) {
-      console.log(run(root, ['apple', internalOnly ? 'testflight' : 'build']));
-      return;
-    }
-    const hold = publicHold(root, env);
-    if (hold) throw Error(hold);
-    console.log('Both public upload record checks passed. Signing and delivery still require protected checks.');
+    console.log(run(root, ['apple', sourceStage(distribution(env))]));
     return;
   }
   if (process.argv[2] === '--delivery-readiness') {
@@ -150,7 +138,7 @@ async function main() {
       return;
     }
     if (!ready) {
-      console.log('::warning::Public App Store upload held. See the missing reviews in the run summary.');
+      console.log('::warning::Public distribution records pending. See the audit summary.');
       fs.appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
     }
     fs.appendFileSync(env.GITHUB_OUTPUT, 'ready='+ready+'\n');
@@ -168,13 +156,9 @@ async function main() {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const initial = process.argv[2] !== '--recheck';
   if (initial) {
-    const { mode, upload, internalOnly } = distribution(env);
-    if (String(upload) !== env.UPLOAD_REQUESTED) throw Error('Apple delivery selection mismatch.');
-    errors.push(...blockers(run, internalOnly));
-    if (mode === production && !errors.length) {
-      const hold = publicHold(process.cwd(), env);
-      if (hold) errors.push(hold);
-    }
+    const selected = distribution(env);
+    if (String(selected.upload) !== env.UPLOAD_REQUESTED) throw Error('Apple delivery selection mismatch.');
+    errors.push(...blockers(run, sourceStage(selected)));
     const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
   }

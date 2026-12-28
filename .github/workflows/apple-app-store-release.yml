@@ -23,7 +23,7 @@ on:
         required: false
         default: false
       distribution:
-        description: Download IPA only saves the signed file. Both Build options upload. App Store requires reviewed records. No review submission.
+        description: App Store Production Build uploads to TestFlight for later App Store submission. Internal builds cannot be promoted. Download IPA only never uploads.
         type: choice
         required: true
         default: Download IPA only
@@ -110,8 +110,8 @@ jobs:
         inputs.build_target == 'Duo (test only)' && '["Duo"]' || '["iPhone","iPad","Duo"]' }}
       require_duo: ${{ contains(inputs.build_target, 'Duo') }}
 
-  # Report missing records before allocating a Mac or requesting the signing environment.
-  # The protected job still independently validates the checkout, owner, CI and records.
+  # Check the selected source before allocating a Mac. The protected job
+  # repeats the checks and verifies the owner and exact main CI results.
   request:
     name: Check IPA request · ${{ inputs.distribution }}
     if: &signed_request >-
@@ -132,7 +132,7 @@ jobs:
         with:
           node-version: '26.14.0'
           package-manager-cache: false
-      - name: Check the records for the selected distribution
+      - name: Check source and disclosures for the selected distribution
         env:
           MOVO_DISTRIBUTION: ${{ inputs.distribution }}
         run: node scripts/apple-release/preflight.cjs --check-request
@@ -278,11 +278,7 @@ jobs:
           node scripts/check-bundled-cloud-config.cjs build
           npm exec --offline -- cap sync ios
           node scripts/check-ios-release-readiness.cjs
-          if [[ "$MOVO_DISTRIBUTION" == "App Store Production Build" ]]; then
-            node scripts/check-app-store-rights.cjs --upload
-          else
-            node scripts/check-app-store-rights.cjs
-          fi
+          node scripts/check-app-store-rights.cjs
           node scripts/check-store-compliance.cjs apple build
           # Require the regenerated Swift dependencies to match the reviewed checkout.
           git diff --quiet HEAD -- scripts .github/workflows package.json package-lock.json ios/App/CapApp-SPM/Package.swift ios/App/App.xcodeproj ios/App/App ios/App/MOVOWatch ios/App/MOVOWidgets src/assets/widget docs/app-store docs/store-compliance || {
@@ -414,8 +410,7 @@ jobs:
               node scripts/check-store-compliance.cjs apple testflight
               ;;
             "App Store Production Build")
-              node scripts/check-store-compliance.cjs apple upload
-              node scripts/apple-release/preflight.cjs --delivery-rights
+              node scripts/check-store-compliance.cjs apple testflight-eligible
               ;;
             *) exit 1 ;;
           esac
@@ -445,7 +440,7 @@ jobs:
           ELIGIBILITY: ${{ steps.eligibility.outcome }}
         run: |
           if [[ "$ACCEPTED" == true && "$MOVO_DISTRIBUTION" == "App Store Production Build" ]]; then
-            echo "Apple accepted build $BUILD_NUMBER. App Store eligibility check — $ELIGIBILITY. [Check iOS 1.0 and any export questions](https://appstoreconnect.apple.com/apps/$APP_ID/distribution/ios/version/inflight). No build was attached or submitted for review. If processing is pending, use Check latest Apple build before another upload." >> "$GITHUB_STEP_SUMMARY"
+            echo "Apple accepted build $BUILD_NUMBER for [TestFlight](https://appstoreconnect.apple.com/apps/$APP_ID/testflight/ios). App Store eligibility check — $ELIGIBILITY. [Check iOS 1.0 and any export questions](https://appstoreconnect.apple.com/apps/$APP_ID/distribution/ios/version/inflight). No build was attached or submitted for review. If processing is pending, use Check latest Apple build before another upload." >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$ACCEPTED" == true ]]; then
             echo "Apple accepted build $BUILD_NUMBER for internal testing. [Check processing, the Internal indicator and any encryption questions in TestFlight](https://appstoreconnect.apple.com/apps/$APP_ID/testflight/ios). No public submission or tester groups were requested." >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$UPLOAD_OUTCOME" == skipped ]]; then

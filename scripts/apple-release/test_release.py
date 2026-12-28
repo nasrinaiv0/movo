@@ -38,13 +38,25 @@ def profile(bundle):
     }
 
 
+ICON_FILES = ('AppIcon60x60@2x.png', 'AppIcon76x76@2x~ipad.png')
+
+
+def icon_files(base):
+    png = Path('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png').read_bytes()
+    return {base + name: png for name in ICON_FILES}
+
+
 def info(bundle):
     return dict(CFBundleIdentifier=bundle, CFBundleDisplayName='MOVO', CFBundlePackageType='APPL',
                 CFBundleShortVersionString='1.0', CFBundleVersion='1000.1.1',
                 DTXcodeBuild='27B52', DTSDKName='iphoneos27.2' if bundle == APP else 'watchos27.2',
                 DTPlatformName='iphoneos' if bundle == APP else 'watchos',
                 CFBundleSupportedPlatforms=['iPhoneOS' if bundle == APP else 'WatchOS'],
-                WKCompanionAppBundleIdentifier=APP, WKApplication=True)
+                WKCompanionAppBundleIdentifier=APP, WKApplication=True,
+                **({key: {'CFBundlePrimaryIcon': {'CFBundleIconName': 'AppIcon', 'CFBundleIconFiles': names}}
+                    for key, names in [('CFBundleIcons', ['AppIcon60x60']),
+                                       ('CFBundleIcons~ipad', ['AppIcon60x60', 'AppIcon76x76'])]}
+                   if bundle == APP else {}))
 
 
 class Contract(unittest.TestCase):
@@ -258,7 +270,7 @@ class Contract(unittest.TestCase):
         ipa = self.temp / 'MOVO.ipa'
         phone = 'Payload/App.app/'
         metadata = {**plistlib.loads(Path('ios/App/App/Info.plist').read_bytes()), **info(APP)}
-        files = {phone+'Info.plist':plistlib.dumps(metadata),
+        files = {**icon_files(phone), phone+'Info.plist':plistlib.dumps(metadata),
                  phone+'PrivacyInfo.xcprivacy':Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes(),
                  phone+'public/app-store-assets.json':b'{"policy":"original-only","approvedByApple":false}'}
         for name in ['terms.html','privacy.html','third-party-notices.txt','support.html','account-deletion.html']:
@@ -267,13 +279,20 @@ class Contract(unittest.TestCase):
         def check(changes=None, target=signing.PHONE_ONLY):
             with zipfile.ZipFile(ipa, 'w') as archive:
                 for key, value in {**files, **(changes or {})}.items():
-                    archive.writestr(key,value)
+                    if value is not None:
+                        archive.writestr(key,value)
             notices = hashlib.sha256(files[phone+'public/third-party-notices.txt']).hexdigest()
             release.check_delivery_payload(ipa, target, '1.0', '1000.1.1', notices)
 
         check()
         watch = {phone+'Watch/MOVOWatch.app/Info.plist':plistlib.dumps(info(WATCH))}
         check(watch, signing.COMBINED)
+        for key, name in zip(('CFBundleIcons', 'CFBundleIcons~ipad'), ICON_FILES):
+            with self.subTest(key=key), self.assertRaisesRegex(Held, 'primary app icon'):
+                check({phone+'Info.plist':plistlib.dumps({**metadata, key:{'CFBundlePrimaryIcon':{'CFBundleIconName':'Other'}}})})
+            for invalid in (None, b'not an icon' * 10):
+                with self.subTest(name=name, missing=invalid is None), self.assertRaisesRegex(Held, 'primary app icon'):
+                    check({phone+name:invalid})
         for changes in (watch, {phone+'public/privacy.html':b'changed'},
                         {phone+'public/third-party-notices.txt':b'unlicensed'},
                         {phone+'PrivacyInfo.xcprivacy':plistlib.dumps({})},
@@ -298,6 +317,8 @@ class Contract(unittest.TestCase):
         phone = 'Payload/App.app/'
         metadata = {**plistlib.loads(Path('ios/App/App/Info.plist').read_bytes()), **info(APP)}
         with zipfile.ZipFile(source, 'w') as archive:
+            for name, png in icon_files(phone).items():
+                archive.writestr(name, png)
             archive.writestr(phone+'Info.plist', plistlib.dumps(metadata))
             archive.write('ios/App/App/PrivacyInfo.xcprivacy', phone+'PrivacyInfo.xcprivacy')
             archive.writestr(phone+'public/app-store-assets.json', b'{"policy":"original-only","approvedByApple":false}')
@@ -558,6 +579,8 @@ class Contract(unittest.TestCase):
         production = summary({**env, 'STATUS':'success', 'DELIVERY':'pending', 'STEPS_JSON':'{}',
                               'MOVO_DISTRIBUTION':signing.PRODUCTION})
         self.assertIn('App Store production', production)
+        self.assertIn('/'+'a'*40+'/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', production)
+        self.assertNotIn('AppIcon-512@2x.png', summary({**env, 'SIGNING':'failure'}))
         self.assertNotIn('TestFlight Internal Only', production)
         self.assertNotIn('Accepted by Apple', production)
         self.assertNotIn('dispatch reviewed main again', waiting)
@@ -571,7 +594,7 @@ class Contract(unittest.TestCase):
         self.assertIn('Disabled', summary({**env, 'UPLOAD_REQUESTED': 'false'}))
         self.assertIn('Build target — iPhone + iPad + Duo\n', summary({**env, 'MOVO_BUILD_TARGET': 'iPhone + iPad + Duo'}))
         self.assertIn('Build target — iPhone + iPad + Duo + Apple Watch\n', summary(env))
-        self.assertIn('Review store declarations and applicable rights before upload', summary(env))
+        self.assertIn('Review store declarations and applicable rights before public distribution', summary(env))
         self.assertNotIn('records — verified', summary({**env, 'EVIDENCE': 'verified'}))
         self.assertIn('Accepted by Apple', summary({**env, 'DELIVERY': 'success', 'ACCEPTED': 'true'}))
 
@@ -767,7 +790,7 @@ class HomeScreenWidgets(unittest.TestCase):
         base = 'Payload/App.app/'
         metadata = plistlib.loads(Path('ios/App/App/Info.plist').read_bytes())
         public = ['terms.html', 'privacy.html', 'third-party-notices.txt', 'support.html', 'account-deletion.html']
-        files = {base + 'PrivacyInfo.xcprivacy': Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes(),
+        files = {**icon_files(base), base + 'PrivacyInfo.xcprivacy': Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes(),
                  base + 'public/app-store-assets.json': b'{"policy":"original-only","approvedByApple":false}',
                  **{base + 'public/' + name: Path('public', name).read_bytes() for name in public}}
         notices = hashlib.sha256(files[base + 'public/third-party-notices.txt']).hexdigest()

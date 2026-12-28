@@ -22,7 +22,7 @@ function request(root, mode, overrides = {}) {
   return {status:child.status, log:child.stdout+child.stderr, summary:fs.readFileSync(summary,'utf8')};
 }
 
-test('internal TestFlight validates clean source and required disclosures independently of public approval', t => {
+test('both TestFlight exports require clean source and disclosures without changing the submission checks', t => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'movo-internal-')));
   t.after(() => fs.rmSync(root, {recursive:true,force:true}));
   const git = (...args) => execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
@@ -42,7 +42,15 @@ test('internal TestFlight validates clean source and required disclosures indepe
   assert.match(check(),/TestFlight Internal Only/);
   assert.equal(request(root,'TestFlight Internal Build').status, 0);
   assert.equal(request(root,'Download IPA only').status, 0);
-  assert.equal(request(root,'App Store Production Build').status, 1);
+  const eligible = () => request(root,'App Store Production Build');
+  assert.equal(eligible().status, 0);
+  assert.match(eligible().log,/App Store eligible TestFlight/);
+  assert.doesNotMatch(eligible().log,/Internal Only|approved/i);
+  for (const mode of ['App Store Production Build','TestFlight Internal Build']) {
+    assert.equal(request(root,mode,{GITHUB_RUN_ATTEMPT:'2'}).status,1);
+    assert.equal(request(root,mode,{GITHUB_SHA:'f'.repeat(40)}).status,1);
+  }
+  assert.throws(()=>run(root,['google','testflight-eligible']),/invalid stage/);
   assert.equal(request(root,'unknown').status, 1);
   assert.equal(request(root,'Download IPA only',{GITHUB_SHA:'a'.repeat(40)}).status, 1);
   assert.equal(request(root,'Download IPA only',{GITHUB_RUN_ATTEMPT:'2'}).status, 1);
@@ -52,16 +60,20 @@ test('internal TestFlight validates clean source and required disclosures indepe
   const metadata = JSON.parse(fs.readFileSync(file));
   fs.writeFileSync(file, JSON.stringify({...metadata, privacyUrl:'http://invalid.example'}));
   assert.throws(check,/metadata invalid: privacyUrl/);
+  assert.match(eligible().log,/metadata invalid: privacyUrl/);
   fs.writeFileSync(file,JSON.stringify(metadata));
   assert.throws(check,/uncommitted/);
+  assert.match(eligible().log,/uncommitted/);
   save();
   fs.writeFileSync(path.join(root,'public/third-party-notices.txt'),'');
   save();
   assert.throws(check,/third-party-notices/);
   assert.equal(request(root,'TestFlight Internal Build').status, 1);
+  assert.equal(eligible().status,1);
+  assert.match(eligible().log,/third-party-notices/);
 });
 
-test('a held public upload reports both reviews and the source fingerprint, then requires both checks on the exact candidate', t => {
+test('the independent public distribution audit stays strict and separate from an eligible TestFlight upload', t => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'movo-apple-records-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -92,22 +104,22 @@ test('a held public upload reports both reviews and the source fingerprint, then
   pending.candidate = null;
   git('init', '-q');
   write('docs/store-compliance/metadata.json', require('../../docs/store-compliance/metadata.json'));
+  for (const file of ['privacy.html','terms.html','support.html','account-deletion.html','third-party-notices.txt']) {
+    write('public/'+file, file.endsWith('.txt') ? 'x'.repeat(1024) : 'synthetic disclosure');
+  }
   write(storeFile, pending);
   write(appleFile, apple);
   save();
   const first = deliveryReadiness(root);
   assert.equal(first.ready, false);
   const production = () => request(root,'App Store Production Build');
-  const blocked = production();
-  assert.equal(blocked.status, 1);
-  assert.equal(blocked.summary,first.summary);
-  assert.ok(blocked.log.includes(first.summary));
-  assert.match(blocked.log,/Download IPA only/);
-  assert.match(blocked.log,/before signing/i);
-  assert.doesNotMatch(blocked.log,/PRIVATE|fixture|GITHUB_TOKEN/);
   assert.match(first.summary,/Owner-only records.*nameAndTrademark.*identityRights/);
   assert.match(first.summary,/docs\/app-store\/evidence\//);
   assert.match(first.summary,/fingerprint will change/i);
+  const eligible = production();
+  assert.equal(eligible.status, 0, eligible.log);
+  assert.doesNotMatch(eligible.summary+eligible.log,/nameAndTrademark|PRIVATE|fixture|GITHUB_TOKEN/);
+  assert.throws(()=>run(root,['apple','submission']), /STORE RELEASE HELD/);
   assert.ok(first.summary.includes(sourceFingerprint(root)));
   for (const key of ['candidate identity', ...COMMON, ...PLATFORM.apple, 'nameAndTrademark',
     'originalAssetsAndLicenses', 'singleAppStoreRecord', 'storeMetadataAndScreenshots']) {
@@ -126,13 +138,20 @@ test('a held public upload reports both reviews and the source fingerprint, then
     assert.equal(result.status,1);
     return fs.readFileSync(report,'utf8');
   }
-  assert.match(initial('App Store Production Build'),/Public App Store upload held[\s\S]*nameAndTrademark[\s\S]*candidate identity/);
+  const protectedCheck = initial('App Store Production Build');
+  assert.match(protectedCheck,/Provenance:/);
+  assert.doesNotMatch(protectedCheck,/nameAndTrademark|candidate identity/);
   assert.doesNotMatch(initial('TestFlight Internal Build'),/Public App Store upload held|nameAndTrademark/);
   const held = check();
   assert.equal(held.status, 0, held.log);
   assert.equal(held.out, 'ready=false');
   assert.equal(held.report, first.summary);
-  assert.match(held.log, /::warning::.*upload held/);
+  assert.match(held.log, /::warning::.*distribution records/);
+  write('public/privacy.html','');
+  save();
+  assert.match(initial('App Store Production Build'), /missing TestFlight disclosure privacy.html/);
+  write('public/privacy.html','synthetic disclosure');
+  save();
   const data = 'Synthetic record for tests only';
   const evidence = 'docs/store-compliance/evidence/reference.txt';
   write(evidence, data);
@@ -146,7 +165,7 @@ test('a held public upload reports both reviews and the source fingerprint, then
   save();
   assert.doesNotThrow(() => run(root, ['apple','upload']));
   assert.equal(deliveryReadiness(root).ready, false, 'Apple rights are still missing');
-  assert.equal(production().status, 1);
+  assert.equal(production().status, 0);
   const reference = 'docs/app-store/evidence/reference.txt';
   write(reference, data);
   for (const key of ['nameAndTrademark','originalAssetsAndLicenses','singleAppStoreRecord','storeMetadataAndScreenshots']) {
@@ -158,7 +177,7 @@ test('a held public upload reports both reviews and the source fingerprint, then
   assert.match(deliveryReadiness(root).summary, /candidate identity/);
   assert.match(deliveryReadiness(root).summary, /MOVO-store-review-draft/);
   assert.doesNotMatch(deliveryReadiness(root).summary, /Owner-only records|fingerprint will change/i);
-  assert.equal(production().status, 1);
+  assert.equal(production().status, 0);
   records.candidate = sourceFingerprint(root);
   write(storeFile, records);
   save();
@@ -174,12 +193,13 @@ test('a held public upload reports both reviews and the source fingerprint, then
   assert.throws(() => deliveryReadiness(root), /uncommitted/);
   save();
   assert.equal(deliveryReadiness(root).ready, false, 'changed evidence cannot clear the check');
-  assert.equal(production().status, 1);
+  assert.equal(production().status, 0);
+  assert.throws(()=>run(root,['apple','submission']), /STORE RELEASE HELD/);
   write(appleFile, 'PRIVATE fixture');
   save();
   assert.throws(() => deliveryReadiness(root), SyntaxError);
   const malformed = production();
-  assert.equal(malformed.status, 1);
+  assert.equal(malformed.status, 0);
   assert.doesNotMatch(malformed.log,/PRIVATE/);
   assert.equal(request(root,'Download IPA only').status, 0);
   const invalid = check();
@@ -187,4 +207,9 @@ test('a held public upload reports both reviews and the source fingerprint, then
   assert.equal(invalid.out, '');
   assert.doesNotMatch(invalid.log, /PRIVATE/);
   assert.match(invalid.log, /Cannot read the Apple upload records/);
+  fs.unlinkSync(path.join(root,appleFile));
+  fs.unlinkSync(path.join(root,storeFile));
+  save();
+  assert.equal(production().status,0);
+  assert.throws(()=>run(root,['apple','submission']));
 });
