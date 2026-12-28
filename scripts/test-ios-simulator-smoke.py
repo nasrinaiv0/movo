@@ -211,7 +211,13 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]
         self.assertIn("try checkWelcomeTitle", welcome)
-        self.assertIn('attach("MOVO-welcome")', welcome)
+        self.assertIn('try checkWelcomeTitles(web.buttons["Sign up"], signIn', welcome)
+        check = source.split("private func checkWelcomeTitles(", 1)[1].split("private func tapIfVisible", 1)[0]
+        self.assertIn("let shot = XCUIScreen.main.screenshot()", check)
+        self.assertIn("shot.image.cgImage", check)
+        self.assertIn('attach("MOVO-welcome", screenshot: shot)', check)
+        self.assertIn("min(overallDeadline,", check)
+        self.assertIn("func testWelcomeTitleContrast", source)
         self.assertIn('attach("MOVO-sign-in")', welcome)
         for name in ("Email me a code", "Continue with Apple", "Continue with Google"):
             self.assertIn('web.buttons["' + name + '"]', welcome)
