@@ -97,7 +97,7 @@
 
   /* ---------- the stand-in cloud ---------- */
   var stamp = function (r) { return Object.assign({ user_id: UID, created_at: day(60), updated_at: day(1), is_pending: false }, r); };
-  var T = { budgets: [['food', 8500], ['shopping', 6000], ['bills', 5500], ['transportation', 2000]].map(function (b, i) { return stamp({ id: 'dddddddd-dddd-4ddd-8ddd-' + pad(i + 1), category: b[0], monthly_limit: b[1], currency: 'PHP', is_active: true, period: 'monthly' }); }), financial_accounts: accounts.map(stamp), transactions: transactions.map(stamp), financial_bills: bills.map(stamp), bill_occurrences: occurrences.map(stamp), savings_goals: goals.map(stamp), goal_allocations: alloc.map(stamp),
+  var T = { budgets: [['food', 16000], ['shopping', 9000], ['bills', 8000], ['transportation', 2000]].map(function (b, i) { return stamp({ id: 'dddddddd-dddd-4ddd-8ddd-' + pad(i + 1), category: b[0], monthly_limit: b[1], currency: 'PHP', is_active: true, period: 'monthly' }); }), financial_accounts: accounts.map(stamp), transactions: transactions.map(stamp), financial_bills: bills.map(stamp), bill_occurrences: occurrences.map(stamp), savings_goals: goals.map(stamp), goal_allocations: alloc.map(stamp),
     financial_loans: loans.map(stamp), financial_receivables: recv.map(stamp), scheduled_transactions: sched.map(stamp),
     payment_reminder_preferences: [{ user_id: UID, enabled: false, reminder_days: [0, 1, 3], timezone: 'Asia/Manila', push_enabled: false, updated_at: iso }],
     movo_ai_financial_consent: [{ user_id: UID, consented: true, accepted: true, consented_at: iso, accepted_at: iso, updated_at: iso }],
