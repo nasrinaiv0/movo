@@ -190,6 +190,7 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_APP_ID']});
     expect(body.storeReadiness.google.enabled).toBe(false);
     expect(body.storeReadiness.google.settingsToFix).toEqual(expect.arrayContaining(['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON']));
+    expect(body.storeCatalog[0].appleProductId).toBe('com.nasrinai.movo.pro.monthly.v2');
     expect(body.storeCatalog.map(item=>item.productId)).toEqual(['com.nasrinai.movo.pro.monthly','com.nasrinai.movo.pro.annual','com.nasrinai.movo.proplus.monthly','com.nasrinai.movo.proplus.annual']);
     const text=JSON.stringify(body);
     ['SECRET-SIGNING-VALUE','SECRET-KEY-ID','SECRET-ISSUER','INVALID-PRIVATE-APPLE-ID-FIXTURE','private-test-key','a'.repeat(64)].forEach(v=>expect(text).not.toContain(v));

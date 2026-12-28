@@ -39,44 +39,54 @@ describe('native store purchase lifecycle', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  function goldTrial(platform) {
-    const id = 'com.nasrinai.movo.pro.annual';
+  const gold = 'com.nasrinai.movo.pro.monthly';
+  const appleGold = gold + '.v2';
+  const goldCases = [
+    ['ios', appleGold, 'monthly'],
+    ['android', gold, 'monthly'],
+    ['ios', 'com.nasrinai.movo.pro.annual', 'gold-annual'],
+    ['android', 'com.nasrinai.movo.pro.annual', 'gold-annual'],
+  ];
+
+  function goldTrial(platform, id, basePlan) {
     return {
       ...(platform === 'ios' ? { identifier: id, introEligibility: 2 }
-        : { identifier: 'gold-annual', planIdentifier: id, offerId: 'trial', offerToken: 'eligible' }),
-      price: 950, priceString: '₱950', currencyCode: 'PHP', subscriptionPeriod: { unit: 3, numberOfUnits: 1 },
+        : { identifier: basePlan, planIdentifier: id, offerId: 'trial', offerToken: 'eligible' }),
+      price: 950, priceString: '₱950', currencyCode: 'PHP', subscriptionPeriod: { unit: basePlan === 'monthly' ? 2 : 3, numberOfUnits: 1 },
       introductoryPrice: { type: 0, paymentMode: 0, price: 0, identifier: 'trial', numberOfPeriods: 1,
         subscriptionPeriod: { unit: 2, numberOfUnits: 1 } },
     };
   }
 
-  test.each(['ios', 'android'])('%s Gold trial uses a live subscription, verifies it and never caches eligibility', async platform => {
+  test.each(goldCases)('%s %s trial uses a live subscription, verifies it and never caches eligibility', async (platform, id, basePlan) => {
     Capacitor.getPlatform.mockReturnValue(platform);
     Object.defineProperty(window, 'crypto', { configurable: true,
       value: { subtle: { digest: async () => new Uint8Array(32).buffer } } });
-    NativePurchases.getProducts.mockResolvedValue({ products: [goldTrial(platform)] });
+    NativePurchases.getProducts.mockResolvedValue({ products: [goldTrial(platform, id, basePlan)] });
     const [offer] = await getStoreProducts();
-    expect(offer.freeMonth).toBe(true);
+    expect(offer).toMatchObject({ productIdentifier: id, freeMonth: true });
     expect(localStorage.getItem('movo.store-prices.v1')).toBeNull();
     NativePurchases.purchaseProduct.mockResolvedValue({ productIdentifier: offer.productIdentifier,
       purchaseToken: 'play-token', jwsRepresentation: 'signed-ios', transactionId: '123', needsFinish: true });
     global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, acknowledged: true }) });
     await purchaseStoreProduct(offer, session);
+    expect(NativePurchases.getProducts).toHaveBeenCalledTimes(2);
+    expect(NativePurchases.purchaseProduct).toHaveBeenCalledTimes(1);
     const args = NativePurchases.purchaseProduct.mock.calls[0][0];
     expect(args).toMatchObject({ productIdentifier: offer.productIdentifier, productType: 'subs', autoAcknowledgePurchases: false });
     expect(args.appAccountToken).toBeTruthy();
     expect(global.fetch.mock.calls[1][0]).toBe('/api/purchases/verify');
-    if (platform === 'android') expect(args).toMatchObject({ planIdentifier: 'gold-annual', offerToken: 'eligible' });
+    if (platform === 'android') expect(args).toMatchObject({ planIdentifier: basePlan, offerToken: 'eligible' });
     else {
       expect(args).not.toHaveProperty('offerToken');
       expect(NativePurchases.finishTransaction).toHaveBeenCalledWith({ transactionId: '123' });
     }
   });
 
-  test.each(['ios', 'android'])('%s lost trial eligibility stops before paid checkout', async platform => {
+  test.each(goldCases)('%s %s lost trial eligibility stops before paid checkout', async (platform, id, basePlan) => {
     Capacitor.getPlatform.mockReturnValue(platform);
-    const product = goldTrial(platform);
+    const product = goldTrial(platform, id, basePlan);
     NativePurchases.getProducts.mockResolvedValueOnce({ products: [product] })
       .mockResolvedValueOnce({ products: [{ ...product, introEligibility: 1, offerId: null, offerToken: 'paid', introductoryPrice: null }] });
     const [offer] = await getStoreProducts();
@@ -86,11 +96,51 @@ describe('native store purchase lifecycle', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  test('restores native entitlements, verifies each purchase, then finishes the StoreKit transaction', async () => {
+  test.each(goldCases)('%s %s never trusts a free-month flag without a store offer', async (platform, id, basePlan) => {
+    Capacitor.getPlatform.mockReturnValue(platform);
+    const regular = { ...goldTrial(platform, id, basePlan), freeMonth: true,
+      introductoryPrice: null, offerId: null, offerToken: 'regular', introEligibility: 0 };
+    NativePurchases.getProducts.mockResolvedValue({ products: [regular] });
+    const [offer] = await getStoreProducts();
+    expect(offer.freeMonth).toBe(false);
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) });
+    await expect(purchaseStoreProduct({ ...offer, freeMonth: true }, session)).rejects.toMatchObject({ code: 'store_offer_changed' });
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['ios','android'])('%s requests and buys only its own Gold Monthly ID', async platform => {
+    Capacitor.getPlatform.mockReturnValue(platform);
+    Object.defineProperty(window, 'crypto', { configurable: true,
+      value: { subtle: { digest: async () => new Uint8Array(32).buffer } } });
+    const ios = platform === 'ios';
+    const id = ios ? appleGold : gold;
+    const wrong = ios ? gold : appleGold;
+    NativePurchases.getProducts.mockResolvedValue({ products: [wrong, id].map(productIdentifier => ({
+      ...(ios ? { identifier: productIdentifier } : { identifier: 'monthly', planIdentifier: productIdentifier, offerToken: 'offer' }),
+      priceString: productIdentifier === id ? 'live quote' : 'wrong store',
+    })) });
+    const offers = await getStoreProducts();
+    const ids = NativePurchases.getProducts.mock.calls[0][0].productIdentifiers;
+    expect(ids).toHaveLength(4);
+    expect(ids).toContain(id);
+    expect(ids).not.toContain(wrong);
+    expect(offers).toHaveLength(1);
+    const { displayStoreProducts } = require('./storeProducts');
+    expect(displayStoreProducts(offers)[0]).toMatchObject({ productIdentifier: id, priceString: 'live quote', tier: 'pro' });
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ enabled: true, verified: true, acknowledged: true }) });
+    await expect(purchaseStoreProduct({ ...offers[0], productIdentifier: wrong }, session)).rejects.toThrow('not configured');
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
+    NativePurchases.purchaseProduct.mockResolvedValue({ productIdentifier: id, jwsRepresentation: 'signed', purchaseToken: 'play' });
+    await purchaseStoreProduct(offers[0], session);
+    expect(NativePurchases.purchaseProduct).toHaveBeenCalledWith(expect.objectContaining({ productIdentifier: id }));
+  });
+
+  test.each([gold, appleGold])('restores and verifies %s before finishing the StoreKit transaction', async productIdentifier => {
     Capacitor.getPlatform.mockReturnValue('ios');
     NativePurchases.getPurchases.mockResolvedValue({
       purchases: [{
-        productIdentifier: 'com.nasrinai.movo.pro.monthly',
+        productIdentifier,
         jwsRepresentation: 'apple-signed-transaction',
         transactionId: '200000000000001',
         needsFinish: true,

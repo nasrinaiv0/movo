@@ -1,3 +1,9 @@
+## 2026-12-28 — Apple Gold Monthly v2
+
+Codex · [fix/apple-gold-monthly-v2](https://github.com/nasrinaiv0/movo/tree/fix/apple-gold-monthly-v2) · [Change, validation, rollout and rollback](engineering/updates/2026-12-28-apple-gold-monthly-v2.md). The owner confirmed the Apple product ID now ends in `.v2`. Keep the original Google Play ID and earlier Apple receipts. Local checks passed for all 3,485 Jest tests in 416 suites, 59 Apple release tests, TypeScript, App Store web asset packaging and eight isolated pricing layouts. Hosted checks, protected lookup and signed device tests remain separate. [#537](https://github.com/nasrinaiv0/movo/pull/537) and [#539](https://github.com/nasrinaiv0/movo/pull/539) remain independent.
+
+**Trial verification · Codex · [#540](https://github.com/nasrinaiv0/movo/pull/540)** — Verified the old trial claim is closed to clients and expanded monthly and annual store tests. Corrected the owner API field-list assertion. All 181 focused tests and 18 separate API tests passed. [Details and remaining device checks](engineering/updates/2026-12-28-apple-gold-monthly-v2.md).
+
 ## 2026-12-28 — Watch apps redesigned
 
 Claude · `claude/watch-redesign-179843835321293` · [What changed, checks, limits and rollback](engineering/updates/2026-12-28-watch-redesign.md). Apple Watch and Wear OS get MOVO's own marks instead of the star and stock icons, soft rounded buttons, smaller text centred in each button, and a full page that shows what the phone answered. Same four actions, and still nothing financial on the watch. Local checks, both Wear OS emulators and pictures from four Apple Watch sizes passed. Not checked on a physical watch. Pull request #538.
@@ -4309,3 +4315,7 @@ Standalone encrypted key custody and detached signing. 53 Node tests passed. Chr
 ## 2026-12-28 — Welcome contrast diagnostics
 
 Codex · [Investigation and verification](engineering/updates/2026-12-28-welcome-contrast.md). #533 merged as 0696465 and #534 as 0444327. Both passed production verification. Reproduced transient low contrast during the intro animation and aligned both XCTest samples with the saved frame. 88 host tests passed. Hosted simulator confirmation pending.
+
+### 2026-12-28 — Welcome screen integration
+
+Codex · [#539](https://github.com/nasrinaiv0/movo/pull/539) now includes main 784eee3 after [#540](https://github.com/nasrinaiv0/movo/pull/540) merged. The unassigned iPad job was cancelled. [All 88 local simulator harness tests passed](engineering/updates/2026-12-28-welcome-contrast.md). New CI pending. Widget PR #537 will take the same welcome check.

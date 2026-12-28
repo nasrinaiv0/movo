@@ -4,7 +4,7 @@ const products = require('../_lib/store-products');
 // The four established subscriptions retain the same privileges even if a
 // catalog edit incorrectly attaches an edition to one of their records.
 const established = new Set([
-  'com.nasrinai.movo.pro.monthly', 'com.nasrinai.movo.pro.annual',
+  'com.nasrinai.movo.pro.monthly', 'com.nasrinai.movo.pro.monthly.v2', 'com.nasrinai.movo.pro.annual',
   'com.nasrinai.movo.proplus.monthly', 'com.nasrinai.movo.proplus.annual',
 ]);
 
