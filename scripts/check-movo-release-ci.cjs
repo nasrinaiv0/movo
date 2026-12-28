@@ -64,6 +64,26 @@ async function checkReleaseCI(sha, token, environment = 'movo-release-verificati
   }
 }
 
+// The aggregate simulator job also fails when a device never gets a Mac.
+// Only describe known jobs and steps. Diagnostics can never authorize a build.
+async function simulatorFailure(runId, sha, token, jobs) {
+  const { jobs: completed } = await readGitHub(`/actions/runs/${runId}/jobs?filter=latest&per_page=100`, token);
+  const details = [];
+  for (const [name, ...steps] of jobs) {
+    if (name === 'build-ios') continue;
+    const job = completed.find(item => item.head_sha === sha && item.name === name);
+    if (!Number.isSafeInteger(job?.id) || job.id <= 0) continue;
+    const link = RUN_URL + runId + '/job/' + job.id + ' — ' + name;
+    if (job.conclusion === 'cancelled' && job.runner_id === 0 && !job.runner_name && job.steps?.length === 0) {
+      details.push(link + ' had no runner. Re-run that simulator job. Once both devices pass, start a fresh release on reviewed main.');
+    } else if (job.conclusion === 'failure') {
+      const failed = steps.find(step => job.steps?.some(s => s.name === step && s.conclusion === 'failure'));
+      details.push(link + ' failed' + (failed ? ' at ' + failed : '') + '. Inspect the simulator log before starting a fresh release.');
+    }
+  }
+  return details.join(' ');
+}
+
 async function inspectReleaseCI(sha, token, environment) {
   requireEvidence(/^[0-9a-f]{40}$/.test(sha ?? '') && token, 'Supply the full MOVO release SHA and a read-only GitHub token');
   const [branch, rules] = await Promise.all([
@@ -96,8 +116,14 @@ async function inspectReleaseCI(sha, token, environment) {
         && ['queued', 'in_progress', 'pending', 'requested'].includes(run.status)) {
       return { pending: `${workflow} (${run.status}) ${url}` };
     }
-    requireEvidence(run.status === 'completed' && run.conclusion === 'success',
-      `Latest exact-main ${workflow} run must finish successfully. Received ${run.conclusion || run.status} — ${url}`);
+    if (run.status !== 'completed' || run.conclusion !== 'success') {
+      const detail = workflow === 'ios-build.yml' && run.status === 'completed'
+        ? await simulatorFailure(run.id, sha, token, jobs).catch(() => '') : '';
+      const failure = Error(`Latest exact-main ${workflow} run must finish successfully. Received ${run.conclusion || run.status} — ${url}`
+        + (detail ? '. ' + detail : ''));
+      if (detail) failure.simulatorDetail = detail;
+      throw failure;
+    }
     const { jobs: completed } = await readGitHub(`/actions/runs/${run.id}/jobs?filter=latest&per_page=100`, token);
     for (const [name, ...steps] of jobs) {
       const job = completed?.find(candidate => candidate.name === name && candidate.head_sha === sha);
@@ -124,7 +150,11 @@ if (require.main === module) {
   checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3], options).then(runs => {
     for (const run of runs) console.log(`- ${run}`);
   }).catch(error => {
-    console.error(`Release CI verification failed: ${error.message}`);
     process.exitCode = 1;
+    console.error(`Release CI verification failed: ${error.message}`);
+    if (error.simulatorDetail && process.env.GITHUB_STEP_SUMMARY) {
+      require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+        '### Release blocked by iOS Simulator\n\n' + error.simulatorDetail + '\n');
+    }
   });
 }

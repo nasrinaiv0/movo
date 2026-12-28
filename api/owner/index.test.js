@@ -141,8 +141,10 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_APP_ID']});
     expect(body.storeReadiness.google.enabled).toBe(false);
     expect(body.storeCatalog).toHaveLength(4);
-    expect(body.storeCatalog).toEqual(expect.arrayContaining([expect.objectContaining({productId:'com.nasrinai.movo.pro.monthly',basePlanId:'monthly',appleSeen:expect.any(Boolean),googleSeen:expect.any(Boolean)})]));
-    expect(body.storeCatalog.every(item=>Object.keys(item).length===6)).toBe(true);
+    expect(body.storeCatalog).toEqual(expect.arrayContaining([expect.objectContaining({productId:'com.nasrinai.movo.pro.monthly',appleProductId:'com.nasrinai.movo.pro.monthly.v2',basePlanId:'monthly',appleSeen:expect.any(Boolean),googleSeen:expect.any(Boolean)})]));
+    for (const item of body.storeCatalog) {
+      expect(Object.keys(item).sort()).toEqual(['appleProductId','appleSeen','basePlanId','googleSeen','period','productId','tier']);
+    }
     expect(body.storeReadiness.google.settingsToFix).toEqual(expect.arrayContaining(['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON']));
     const text=JSON.stringify(body);
     ['SECRET-SIGNING-VALUE','SECRET-KEY-ID','SECRET-ISSUER','INVALID-APPLE-APP-ID-PRIVATE-FIXTURE','private-test-key','a'.repeat(64),'c'.repeat(40)].forEach(v=>expect(text).not.toContain(v));

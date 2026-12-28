@@ -28,3 +28,9 @@ The two pictures below use sample data. The second shows the saved choice with A
 ## Release and rollback
 
 Run the pull request checks for this commit, including unsigned Apple companion surfaces. Verify actual Home Screen refresh on iPhone and Android after saving, locking, deactivating the widget and switching accounts. The Xcode runner for release 40 built an earlier commit. A fresh owner dispatch from updated main is needed for a signed build containing this patch. Reverting this patch restores the previous controls and queue behavior without a data conversion.
+
+## Integration on 28 December 2026
+
+Codex merged main 3746944, including the Apple ID changes and the welcome test correction. Both sides of the progress log were preserved. No widget behavior or other runtime code changed during conflict resolution. The prior iPhone failure was in the welcome screen contrast test addressed by #539.
+
+The integrated tree before this note and register entry matched the tested tree 742ca6d8e8424915a8a7d3b36a8680e639458bf8. Passed 167 Jest tests across ten widget, switch, billing and native purchase suites, 17 packaging and companion checks and TypeScript. Rechecked the attached visible and protected previews. Hosted native evidence is separate. No signing, store activity, schema or privacy policy change. The existing rollback instructions apply.

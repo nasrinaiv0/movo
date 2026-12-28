@@ -4,7 +4,8 @@
 // paginated Apple client; never invoke signing, provisioning or upload.
 const fs = require('node:fs');
 const { credentials, rows } = require('./connect.cjs');
-const TARGET = 'com.nasrinai.movo.pro.monthly';
+const catalog = require('../../src/lib/store-products.json');
+const TARGET = catalog['com.nasrinai.movo.pro.monthly'].appleProductId;
 const MOVO_APP = '6848014802';
 
 function id(row) {

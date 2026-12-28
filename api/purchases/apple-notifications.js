@@ -48,7 +48,7 @@ module.exports = async function handler(req, res) {
           : await verifyApple(jws, existing.user_id);
       else {
         if (!revoked) throw new Error("iap_owner_unknown");
-        if (!getProduct(tx.productId) || !tx.transactionId)
+        if (!getProduct(tx.productId, "apple") || !tx.transactionId)
           throw new Error("invalid_request");
         verified = {
           platform: "apple",

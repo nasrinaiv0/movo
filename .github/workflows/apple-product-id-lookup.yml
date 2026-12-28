@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/apple-product-id-lookup.yml'
+      - 'src/lib/store-products.json'
       - 'scripts/apple-release/find-product*.cjs'
       - 'scripts/apple-release/connect.cjs'
 

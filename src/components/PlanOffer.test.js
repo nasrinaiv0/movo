@@ -33,19 +33,19 @@ test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles 
   // No "Gold MOVO" / "Platinum MOVO" labels on the tiles: the mark's colour says it (owner, 2026-11-09).
   expect(el.querySelector('.plan-tile-chip')).toBeNull();
   // Every tile shows its amount (owner, 2026-11-12): Free ₱0; paid plans the store price, or "Price in app" without a store.
-  expect(tiles.map(t => t.textContent)).toEqual(['CurrentFree₱0.00', 'Gold₱99.00/mo', 'Platinum₱149.00/mo']);
+  expect(tiles.map(t => t.textContent)).toEqual(['CurrentFree₱0.00', 'GoldPrice in app', 'PlatinumPrice in app']);
   expect(tiles[1].getAttribute('aria-checked')).toBe('true');
   // On the web no price is invented: paid tiles say "Price in app"; the only amount is Free's ₱0.
-  expect(el.querySelector('.plan-view.is-active').textContent).toContain('Prices may vary by store and region.');
-  expect(el.textContent).toContain('₱99.00');
+  expect(el.querySelector('.plan-view.is-active').textContent).toContain('Price in app');
+  expect(el.textContent).not.toContain('₱99.00');
   expect(el.querySelector('.plan-view.is-active .plan-price')).not.toBeNull();
-  // Compare published base plans without assuming Platinum promotion eligibility.
+  // Without current quotes there is no annual discount to advertise.
   const saves = () => Array.from(el.querySelectorAll('.plan-tile')).map(t => t.querySelector('.plan-tile-badge.is-save')?.textContent || '');
   expect(saves()).toEqual(['', '', '']);
   await act(async () => button(el, 'Annual').click());
-  expect(saves()).toEqual(['', 'Save 20%', '']);
-  expect(tiles[1].textContent).toContain('₱950.00');
-  expect(tiles[2].textContent).toContain('₱1,788.00');
+  expect(saves()).toEqual(['', '', '']);
+  expect(tiles[1].textContent).toContain('Price in app');
+  expect(tiles[2].textContent).toContain('Price in app');
   expect(el.querySelectorAll('.plan-tile')[0].querySelector('.plan-tile-badge').textContent).toBe('Current');
   await act(async () => button(el, 'Monthly').click());
   expect(saves()).toEqual(['', '', '']);

@@ -6,18 +6,26 @@ Entitlements: public.movo_store_entitlements; no client-side purchase state gran
 
 ## Product catalogue
 
-The four checked-in Google Play product and base-plan IDs in `src/lib/store-products.json` match the active catalog reported by the owner on December 8. Use the same product IDs when preparing App Store Connect for an iOS launch. The Play base-plan column applies to Google only. Validate the exact catalog in a Play-installed build before accepting checkout.
+The keys in `src/lib/store-products.json` are Google Play IDs. StoreKit uses `appleProductId` where specified. A previous Apple Gold Monthly ID remains valid for verified receipts and restores only.
 
-| Product ID | MOVO tier | Google Play base plan |
-|---|---|---|
-| com.nasrinai.movo.pro.monthly | Pro | monthly |
-| com.nasrinai.movo.pro.annual | Pro | gold-annual |
-| com.nasrinai.movo.proplus.monthly | Pro+ | platinum-monthly |
-| com.nasrinai.movo.proplus.annual | Pro+ | platinum-annual |
+| Plan | App Store ID | Google Play ID | Play base plan |
+|---|---|---|---|
+| Gold monthly | com.nasrinai.movo.pro.monthly.v2 | com.nasrinai.movo.pro.monthly | monthly |
+| Gold annual | com.nasrinai.movo.pro.annual | com.nasrinai.movo.pro.annual | gold-annual |
+| Platinum monthly | com.nasrinai.movo.proplus.monthly | com.nasrinai.movo.proplus.monthly | platinum-monthly |
+| Platinum annual | com.nasrinai.movo.proplus.annual | com.nasrinai.movo.proplus.annual | platinum-annual |
 
-Checkout requires a live store quote. Configure localized prices, renewals, grace periods, tax and availability in each store console.
+Checkout requires a live quote from the device’s store. Configure localized prices, renewals, grace periods, tax and availability in each store console. If the quote is missing, retry the catalog request. Never display a cached or fixed price.
 
-**Reference pricing updated 2026-12-17.** The supplied Philippine catalog has Gold at ₱99 monthly or ₱950 annually and Platinum at ₱149 monthly or ₱1,788 annually. The website and offline display use these base amounts only when a store quote is unavailable. The annual badge compares like-for-like prices. Platinum has no guaranteed base-plan saving. Never present the acquisition offer as a permanent price. Confirm each platform and eligibility using tester accounts before release.
+Before distributing a build that sells Apple Gold Monthly v2, deploy the matching verifier and check the exact identifier, subscription group, monthly duration and availability for MOVO in App Store Connect. Test the purchase and restore on a signed build. Existing binaries keep the product IDs bundled when they were built.
+
+## Gold introductory trial
+
+The store decides whether a customer gets a trial. For each intended Gold product and territory, use a one-month free introductory offer in App Store Connect or a Play Console acquisition offer with a single free month followed by the regular recurring price. Verify the Play offer belongs to the matching base plan. Set trial eligibility in the store.
+
+MOVO advertises the free month only for a live eligible offer with a renewal quote. The app checks the offer again before checkout. A lost offer stops that checkout. StoreKit applies the eligible introduction and Play requires the selected offer token. A standard paid quote must never be presented as a trial. Test both eligible and returning accounts on each store, including the renewal price, cancellation and restore.
+
+The retired trial endpoint returns HTTP 410. Keep client execution of `claim_movo_trial(text)` revoked. Previously granted access retains its recorded expiration.
 
 ## Required server environment variables
 
@@ -46,7 +54,7 @@ Apply supabase/migrations/*_movo_store_entitlements.sql to the intended Supabase
 
 ## Manual store-console and device tasks
 
-- [ ] Create the four current product IDs and subscription groups in App Store Connect for a future iOS release.
+- [ ] Confirm the four Apple product IDs and their subscription groups on the existing MOVO app in App Store Connect.
 - [ ] Verify the owner-reported Google Play catalog in the target track, territory and Play-installed build, including base-plan availability and local prices.
 - [ ] Set actual prices, billing periods, territories, tax, grace-period and account-hold policies.
 - [ ] Enable the In-App Purchase capability for the iOS target.

@@ -1,36 +1,15 @@
+import { Capacitor } from '@capacitor/core';
 import products from './store-products.json';
-import { money } from './format';
-import { PLAN_LABELS } from './planAccess';
 
-const PRICE_CACHE = 'movo.store-prices.v1';
-// Published PHP base plans for offline display only. Acquisition offers are account-specific.
-const REFERENCE_PHP = {
-  pro: { monthly: 99, annual: 950 },
-  pro_plus: { monthly: 149, annual: 1788 },
-};
 export const STORE_OFFER_CHANGED = 'store_offer_changed';
 
-/** Display metadata only. Cached and reference amounts cannot start checkout. */
+// Keep unavailable periods visible for retry, without inventing a price.
 export function displayStoreProducts(current = []) {
-  let cached = [];
-  try { cached = JSON.parse(localStorage.getItem(PRICE_CACHE)) || []; } catch { /* use published PHP pricing */ }
-  if (!Array.isArray(cached)) cached = [];
-  return STORE_PRODUCTS.filter(item => !item.edition).map(item => {
-    const fresh = current.find(p => p.productIdentifier === item.productIdentifier && p.priceString);
-    if (fresh) return { ...item, ...fresh, priceSource: 'store' };
-    const previous = cached.find(p => p.productIdentifier === item.productIdentifier && typeof p.priceString === 'string' && p.priceString.length < 120);
-    if (previous) return { ...item, ...previous, title: PLAN_LABELS[item.tier], priceSource: 'cached' };
-    const price = REFERENCE_PHP[item.tier][item.period];
-    return { ...item, title: PLAN_LABELS[item.tier], price, priceString: money(price, 'PHP'), currencyCode: 'PHP', priceSource: 'reference' };
+  return productsForPlatform(Capacitor.getPlatform()).filter(item => !item.edition).map(item => {
+    const quote = current.find(p => p.productIdentifier === item.productIdentifier &&
+      typeof p.priceString === 'string' && p.priceString.trim());
+    return quote ? { ...quote, ...item, priceSource: 'store' } : { ...item, priceSource: 'unavailable' };
   });
-}
-
-export function cacheStorePrices(items) {
-  const prices = items.filter(p => STORE_PRODUCT_BY_ID[p.productIdentifier] && typeof p.priceString === 'string').map(p => ({
-    productIdentifier: p.productIdentifier, price: p.price, priceString: p.priceString, currencyCode: p.currencyCode
-  }));
-  if (!prices.length) return;
-  try { localStorage.setItem(PRICE_CACHE, JSON.stringify(prices)); } catch { /* reference amounts remain available */ }
 }
 
 export const STORE_PRODUCTS = Object.entries(products).map(([productIdentifier, value]) => ({
@@ -38,8 +17,16 @@ export const STORE_PRODUCTS = Object.entries(products).map(([productIdentifier, 
   ...value,
 }));
 
+// The JSON keys remain the Play IDs and identify earlier StoreKit receipts.
+const appleProducts = STORE_PRODUCTS.map(product => product.appleProductId
+  ? { ...product, productIdentifier: product.appleProductId } : product);
+
+export function productsForPlatform(platform) {
+  return platform === 'ios' ? appleProducts : STORE_PRODUCTS;
+}
+
 export const STORE_PRODUCT_BY_ID = Object.fromEntries(
-  STORE_PRODUCTS.map((product) => [product.productIdentifier, product]),
+  [...STORE_PRODUCTS, ...appleProducts].map((product) => [product.productIdentifier, product]),
 );
 
 /** Compare only matching currencies and equally current price sources. */

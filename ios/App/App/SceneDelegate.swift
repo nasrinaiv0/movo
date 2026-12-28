@@ -10,9 +10,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = MainViewController()
-        window?.makeKeyAndVisible()
 
+        // Capacitor delivers cold links when the bridge first appears. Install
+        // its one-shot observer before UIKit can present the root controller.
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+        window?.makeKeyAndVisible()
     }
 
     // Opaque cover prevents personal finance data appearing in iOS app-switcher

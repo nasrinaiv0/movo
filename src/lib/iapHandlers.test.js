@@ -87,7 +87,7 @@ test('unknown-owner license-test RTDN is not promoted to a real paid entitlement
 
 const appleHook=require('../../api/purchases/apple-notifications');
 async function appleEvent({environment='sandbox',owner={user_id:'user'},type='DID_RENEW',eventEnvironment}={}) {
- const tx={originalTransactionId:'apple-test-original',transactionId:'apple-test-transaction',productId:'com.nasrinai.movo.pro.monthly'};
+ const tx={originalTransactionId:'apple-test-original',transactionId:'apple-test-transaction',productId:'com.nasrinai.movo.pro.monthly.v2'};
  S.adminClient.mockReturnValue({});S.duplicate.mockResolvedValue(false);S.owner.mockResolvedValue(owner);
  S.lease.mockImplementation(async(_db,_platform,_key,fn)=>fn('fence'));
  V.verifyAppleNotification.mockResolvedValue({notificationUUID:'apple-test-event',notificationType:type,signedDate:Date.now(),data:{signedTransactionInfo:'signed-test-jws',environment:eventEnvironment || (environment==='sandbox'?'Sandbox':'Production')}});
@@ -115,4 +115,10 @@ test('unclaimed Apple Sandbox events cannot create production tombstones',async(
 test('signed notification and transaction environment must match',async()=>{
  const response=await appleEvent({eventEnvironment:'Production'});
  expect(response.status).toHaveBeenCalledWith(400);expect(S.commit).not.toHaveBeenCalled();expect(S.lease).not.toHaveBeenCalled();
+});
+test('unclaimed production refunds check the Apple catalog for Gold Monthly v2',async()=>{
+ const response=await appleEvent({environment:'production',type:'REFUND',owner:null});
+ expect(V.getProduct).toHaveBeenCalledWith('com.nasrinai.movo.pro.monthly.v2','apple');
+ expect(response.status).toHaveBeenCalledWith(200);
+ expect(S.commit).toHaveBeenCalledWith(expect.anything(),null,expect.objectContaining({platform:'apple',status:'revoked'}),'fence','apple-test-event');
 });

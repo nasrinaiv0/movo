@@ -1,5 +1,6 @@
 {
   "com.nasrinai.movo.pro.monthly": {
+    "appleProductId": "com.nasrinai.movo.pro.monthly.v2",
     "tier": "pro",
     "basePlanId": "monthly",
     "period": "monthly"
