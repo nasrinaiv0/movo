@@ -16,8 +16,13 @@ function appAccountTokenForUser(userId) {
   return value.slice(0, 8) + '-' + value.slice(8, 12) + '-' + value.slice(12, 16) + '-' + value.slice(16, 20) + '-' + value.slice(20);
 }
 
-function getProduct(productId) {
-  return Object.prototype.hasOwnProperty.call(products, productId) ? products[productId] : null;
+// Original IDs still identify valid older Apple transactions. Never accept an
+// Apple-only identifier in a Play verification or notification.
+function getProduct(productId, platform = 'google') {
+  if (typeof productId !== 'string' || !productId) return null;
+  if (Object.hasOwn(products, productId)) return products[productId];
+  if (platform === 'apple') return Object.values(products).find(p => p.appleProductId === productId) || null;
+  return null;
 }
 
 function safeDate(value) {
@@ -103,7 +108,7 @@ async function verifyApple(jws, userId) {
 
 function appleEntitlement(transaction, environment, userId) {
   if (transaction.type !== 'Auto-Renewable Subscription') throw new Error('unsupported_apple_product_type');
-  const product = getProduct(transaction.productId);
+  const product = getProduct(transaction.productId, 'apple');
   if (!product) throw new Error('unknown_store_product');
   const expectedAccount = appAccountTokenForUser(userId);
   if (typeof transaction.appAccountToken !== 'string' || transaction.appAccountToken.toLowerCase() !== expectedAccount.toLowerCase()) {

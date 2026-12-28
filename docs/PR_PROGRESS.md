@@ -1,3 +1,7 @@
+## 2026-12-28 — Apple Gold Monthly v2
+
+Codex · [fix/apple-gold-monthly-v2](https://github.com/nasrinaiv0/movo/tree/fix/apple-gold-monthly-v2) · [Change, validation, rollout and rollback](engineering/updates/2026-12-28-apple-gold-monthly-v2.md). The owner confirmed the Apple product ID now ends in `.v2`. Keep the original Google Play ID and earlier Apple receipts. Local checks passed for all 3,485 Jest tests in 416 suites, 59 Apple release tests, TypeScript, App Store web asset packaging and eight isolated pricing layouts. Hosted checks, protected lookup and signed device tests remain separate. [#537](https://github.com/nasrinaiv0/movo/pull/537) and [#539](https://github.com/nasrinaiv0/movo/pull/539) remain independent.
+
 ## 2026-12-28 — Watch apps redesigned
 
 Claude · `claude/watch-redesign-179843835321293` · [What changed, checks, limits and rollback](engineering/updates/2026-12-28-watch-redesign.md). Apple Watch and Wear OS get MOVO's own marks instead of the star and stock icons, soft rounded buttons, smaller text centred in each button, and a full page that shows what the phone answered. Same four actions, and still nothing financial on the watch. Local checks, both Wear OS emulators and pictures from four Apple Watch sizes passed. Not checked on a physical watch. Pull request #538.

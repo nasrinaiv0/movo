@@ -86,11 +86,41 @@ describe('native store purchase lifecycle', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  test('restores native entitlements, verifies each purchase, then finishes the StoreKit transaction', async () => {
+  const gold = 'com.nasrinai.movo.pro.monthly';
+  const appleGold = gold + '.v2';
+
+  test.each(['ios','android'])('%s requests and buys only its own Gold Monthly ID', async platform => {
+    Capacitor.getPlatform.mockReturnValue(platform);
+    Object.defineProperty(window, 'crypto', { configurable: true,
+      value: { subtle: { digest: async () => new Uint8Array(32).buffer } } });
+    const ios = platform === 'ios';
+    const id = ios ? appleGold : gold;
+    const wrong = ios ? gold : appleGold;
+    NativePurchases.getProducts.mockResolvedValue({ products: [wrong, id].map(productIdentifier => ({
+      ...(ios ? { identifier: productIdentifier } : { identifier: 'monthly', planIdentifier: productIdentifier, offerToken: 'offer' }),
+      priceString: productIdentifier === id ? 'live quote' : 'wrong store',
+    })) });
+    const offers = await getStoreProducts();
+    const ids = NativePurchases.getProducts.mock.calls[0][0].productIdentifiers;
+    expect(ids).toHaveLength(4);
+    expect(ids).toContain(id);
+    expect(ids).not.toContain(wrong);
+    expect(offers).toHaveLength(1);
+    const { displayStoreProducts } = require('./storeProducts');
+    expect(displayStoreProducts(offers)[0]).toMatchObject({ productIdentifier: id, priceString: 'live quote', tier: 'pro' });
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ enabled: true, verified: true, acknowledged: true }) });
+    await expect(purchaseStoreProduct({ ...offers[0], productIdentifier: wrong }, session)).rejects.toThrow('not configured');
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
+    NativePurchases.purchaseProduct.mockResolvedValue({ productIdentifier: id, jwsRepresentation: 'signed', purchaseToken: 'play' });
+    await purchaseStoreProduct(offers[0], session);
+    expect(NativePurchases.purchaseProduct).toHaveBeenCalledWith(expect.objectContaining({ productIdentifier: id }));
+  });
+
+  test.each([gold, appleGold])('restores and verifies %s before finishing the StoreKit transaction', async productIdentifier => {
     Capacitor.getPlatform.mockReturnValue('ios');
     NativePurchases.getPurchases.mockResolvedValue({
       purchases: [{
-        productIdentifier: 'com.nasrinai.movo.pro.monthly',
+        productIdentifier,
         jwsRepresentation: 'apple-signed-transaction',
         transactionId: '200000000000001',
         needsFinish: true,
