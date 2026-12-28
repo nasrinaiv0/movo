@@ -59,6 +59,8 @@ def main(family, app, out):
     some = 'home cards transactions subs planning goals chat2 away spending scan'.split()
     steps = [(name, {}) for name in (full if family == 'iphone' else some)]
     steps += [(name, {'theme': 'dark'}) for name in (['home', 'away', 'chat2', 'cards', 'planning', 'draft'] if family == 'iphone' else ['home', 'cards'])]
+    if os.environ.get('STEPS'):
+        steps = [(name, {}) for name in os.environ['STEPS'].split()]
     notes = []
     for name, opt in steps:
         label = name + ('-dark' if opt.get('theme') == 'dark' else '')

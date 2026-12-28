@@ -35,26 +35,27 @@ jobs:
             DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build | tail -n 60
       - name: iPhone
         if: ${{ !cancelled() }}
+        env: { STEPS: "hidden" }
         run: python3 scripts/store-capture/capture.py iphone "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/iphone"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
-        with: { name: shots-iphone, path: "${{ runner.temp }}/shots/iphone", retention-days: 5 }
+        with: { name: more-iphone, path: "${{ runner.temp }}/shots/iphone", retention-days: 5 }
       - name: iPad
         if: ${{ !cancelled() }}
+        env: { STEPS: "subcal draft hidden" }
         run: python3 scripts/store-capture/capture.py ipad "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/ipad"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
-        with: { name: shots-ipad, path: "${{ runner.temp }}/shots/ipad", retention-days: 5 }
+        with: { name: more-ipad, path: "${{ runner.temp }}/shots/ipad", retention-days: 5 }
       - name: Duo
         if: ${{ !cancelled() }}
-        run: |
-          xcrun simctl ui 2>&1 | head -60 || true
-          python3 scripts/store-capture/capture.py duo "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/duo"
+        env: { STEPS: "subcal draft hidden" }
+        run: python3 scripts/store-capture/capture.py duo "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/duo"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
-        with: { name: shots-duo, path: "${{ runner.temp }}/shots/duo", retention-days: 5 }
+        with: { name: more-duo, path: "${{ runner.temp }}/shots/duo", retention-days: 5 }
   extras:
-    name: capture (Watch, widgets)
+    name: capture (Watch)
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -68,6 +69,7 @@ jobs:
       - name: Watch
         run: |
           set -o pipefail
+          npx --yes npm@11.19.1 ci
           python3 scripts/store-capture/watch.py
           xcodebuild -project ios/App/App.xcodeproj -target MOVOWatch -configuration Debug -sdk watchsimulator \
             -destination 'generic/platform=watchOS Simulator' SYMROOT="$RUNNER_TEMP/w/build" OBJROOT="$RUNNER_TEMP/w/obj" CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/w/out" \
@@ -75,29 +77,4 @@ jobs:
           python3 scripts/store-capture/capture.py watch "$RUNNER_TEMP/w/out/MOVOWatch.app" "$RUNNER_TEMP/shots/watch"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
-        with: { name: shots-watch, path: "${{ runner.temp }}/shots/watch", retention-days: 5 }
-      - name: Widgets
-        if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-          npx --yes npm@11.19.1 ci
-          npm run build:app-store
-          npx cap sync ios
-          node scripts/companion/stage-apple.cjs --simulator "$RUNNER_TEMP/surfaces"
-          xcodebuild -project "$RUNNER_TEMP/surfaces/ios/App/App.xcodeproj" -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -onlyUsePackageVersionsFromResolvedFile -derivedDataPath "$RUNNER_TEMP/sb" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build -quiet
-          bundle="$RUNNER_TEMP/MOVOPictures.appex"; mkdir -p "$RUNNER_TEMP/shots/widgets"
-          cp -R "$RUNNER_TEMP/sb/Build/Products/Debug-iphonesimulator/App.app/PlugIns/MOVOWidgets.appex" "$bundle"
-          (cd ios/App/MOVOWidgets && xcrun --sdk iphonesimulator swiftc -swift-version 5 -application-extension -D MOVO_PICTURES \
-            -target "$(uname -m)-apple-ios17.0-simulator" CardPacket.swift CardMix.swift CardStore.swift CardExample.swift \
-            AllowanceAttributes.swift CardIntents.swift Cards.swift Glance.swift Widgets.swift LiveActivity.swift "$GITHUB_WORKSPACE/scripts/store-capture/WidgetTiles.swift" \
-            -o "$bundle/MOVOPictures")
-          device=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True))["udid"])')
-          xcrun simctl boot "$device" || true
-          xcrun simctl bootstatus "$device" -b
-          for look in light dark; do xcrun simctl spawn "$device" "$bundle/MOVOPictures" "$GITHUB_WORKSPACE/scripts/store-capture/packet.json" "$RUNNER_TEMP/shots/widgets" $look -AppleLanguages "(en)"; done
-          ls "$RUNNER_TEMP/shots/widgets" | wc -l
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
-        with: { name: shots-widgets, path: "${{ runner.temp }}/shots/widgets", retention-days: 5 }
+        with: { name: more-watch, path: "${{ runner.temp }}/shots/watch", retention-days: 5 }
