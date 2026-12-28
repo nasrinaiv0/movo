@@ -27,11 +27,11 @@ def pick(names, kind='iOS'):
 
 def boot(udid, bar=True):
     run('xcrun', 'simctl', 'boot', udid, check=False)
-    run('xcrun', 'simctl', 'bootstatus', udid, '-b', timeout=500)
-    time.sleep(45)
+    run('xcrun', 'simctl', 'bootstatus', udid, '-b', timeout=900)
+    time.sleep(100)
     if bar:
         run('xcrun', 'simctl', 'status_bar', udid, 'override', '--time', '9:41', '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3',
-            '--cellularMode', 'active', '--cellularBars', '4', '--batteryState', 'charged', '--batteryLevel', '100', '--operatorName', '', check=False)
+            '--cellularMode', 'active', '--cellularBars', '4', '--batteryState', 'charged', '--batteryLevel', '100', '--operatorName', '', check=False, timeout=600)
 
 
 def displays(udid):
@@ -40,52 +40,61 @@ def displays(udid):
 
 
 def shoot(udid, target, panels):
-    if not panels:
-        run('xcrun', 'simctl', 'io', udid, 'screenshot', target, timeout=90)
-    for key, w, h in panels:
-        run('xcrun', 'simctl', 'io', udid, 'screenshot', '--display=' + key, target.with_name(f'{target.stem}-{w}x{h}.png'), timeout=90)
+    todo = [([], target)] if not panels else [(['--display=' + key], target.with_name(f'{target.stem}-{w}x{h}.png')) for key, w, h in panels]
+    for extra, path in todo:
+        for turn in (1, 2, 3):  # a busy Mac answers late, so ask again before giving up
+            try:
+                run('xcrun', 'simctl', 'io', udid, 'screenshot', *extra, path, timeout=150)
+                break
+            except subprocess.TimeoutExpired:
+                if turn == 3:
+                    raise
 
 
 def main(family, app, out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     udid = pick({'iphone': ['iPhone 17 Pro Max', 'iPhone 18 Pro Max', 'iPhone .*Pro Max'], 'ipad': ['iPad Pro 13-inch.*', 'iPad Pro.*'], 'duo': ['iPhone Duo.*']}[family])
     boot(udid)
-    run('xcrun', 'simctl', 'install', udid, app, timeout=240)
-    web = Path(run('xcrun', 'simctl', 'get_app_container', udid, BUNDLE, 'app').strip()) / 'public/splash.js'
-    seed, original = (HERE / 'seed.js').read_text(), web.read_text()
+    def fresh():
+        run('xcrun', 'simctl', 'uninstall', udid, BUNDLE, check=False, timeout=300)
+        run('xcrun', 'simctl', 'install', udid, app, timeout=600)
+        return Path(run('xcrun', 'simctl', 'get_app_container', udid, BUNDLE, 'app', timeout=300).strip()) / 'public/splash.js'
+    web = fresh(); seed, original = (HERE / 'seed.js').read_text(), web.read_text()
     panels = displays(udid) if family == 'duo' else []
     print('panels', panels, flush=True)
-    full = 'away home budgets spending cards wallet transactions subs subcal planning bills goals owed autolog voice chatask chat2 review draft scan lock plans'.split()
-    some = 'home cards transactions subs planning goals chat2 away spending scan'.split()
-    steps = [(name, {}) for name in (full if family == 'iphone' else some)]
-    steps += [(name, {'theme': 'dark'}) for name in (['home', 'away', 'chat2', 'cards', 'planning', 'draft'] if family == 'iphone' else ['home', 'cards'])]
-    if os.environ.get('STEPS'):
-        steps = [(name, {}) for name in os.environ['STEPS'].split()]
+    steps = os.environ.get('STEPS', 'home hidden away cards goals subs subcal draft scan chat2').split()
+    run('xcrun', 'simctl', 'launch', udid, BUNDLE, check=False, timeout=300)  # the first start is always the slowest
+    time.sleep(60)
     notes = []
-    for name, opt in steps:
-        label = name + ('-dark' if opt.get('theme') == 'dark' else '')
-        try:
-            web.write_text(f'window.__captureOpt={json.dumps(opt)};window.__captureGo={json.dumps(name)};\n' + seed + '\n' + original)
-            lines = queue.Queue()
-            job = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console-pty', '--terminate-running-process', udid, BUNDLE],
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-            threading.Thread(target=lambda: [lines.put(line) for line in job.stdout], daemon=True).start()
-            said, end = 'no answer', time.time() + 60
-            while time.time() < end:
-                try:
-                    line = lines.get(timeout=1)
-                except queue.Empty:
-                    continue
-                if 'CAPTURE-DONE' in line:
-                    said = line.split('CAPTURE-DONE', 1)[1].strip()
-                    break
-            time.sleep(1.4)
-            shoot(udid, out / (label + '.png'), panels)
-            job.kill()
-        except Exception as error:  # one bad picture must not cost the others
-            said = 'error ' + str(error)[:300]
-        notes.append(f'{label}: {said}')
-        print(notes[-1], flush=True)
+    for name in steps:
+        for turn in (1, 2):
+            said = 'no answer'
+            try:
+                if turn == 2 or name == 'chat2':  # chat saves real entries, so it starts from an empty copy
+                    web = fresh()
+                web.write_text(f'window.__captureOpt={{}};window.__captureGo={json.dumps(name)};\n' + seed + '\n' + original)
+                lines = queue.Queue()
+                job = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console-pty', '--terminate-running-process', udid, BUNDLE],
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+                threading.Thread(target=lambda: [lines.put(line) for line in job.stdout], daemon=True).start()
+                end = time.time() + 170
+                while time.time() < end:
+                    try:
+                        line = lines.get(timeout=1)
+                    except queue.Empty:
+                        continue
+                    if 'CAPTURE-DONE' in line:
+                        said = line.split('CAPTURE-DONE', 1)[1].strip()
+                        break
+                time.sleep(4)
+                shoot(udid, out / f'{name}.png', panels)
+                job.kill()
+            except Exception as error:  # one bad picture must not cost the others
+                said = 'error ' + str(error)[:300]
+            notes.append(f'{name} try {turn}: {said}')
+            print(notes[-1], flush=True)
+            if f'{name} ok' in said:
+                break
     (out / 'notes.txt').write_text('\n'.join(notes))
     run('xcrun', 'simctl', 'shutdown', udid, check=False)
 

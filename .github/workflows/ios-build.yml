@@ -5,27 +5,46 @@ on:
 permissions:
   contents: read
 jobs:
-  extras:
-    name: capture (Watch)
+  screens:
+    name: capture (${{ matrix.family }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { family: iphone, steps: home hidden away cards goals subs subcal draft scan chat2 }
+          - { family: ipad, steps: home away cards goals subcal draft chat2 }
+          - { family: duo, steps: home away cards goals subcal subs draft chat2 }
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: python3 scripts/select-ios-toolchain.py --simulator --watch-simulator
+      - run: python3 scripts/select-ios-toolchain.py --simulator
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-      - name: Watch
+      - run: npx --yes npm@11.19.1 ci
+      - name: Build the web app against no server at all
+        env:
+          REACT_APP_SUPABASE_URL: http://localhost:3312
+        run: |
+          npm run build:app-store
+          cp scripts/store-capture/capture-receipt.png build/
+          sed -i '' 's/"loggingBehavior": "none"/"loggingBehavior": "production"/' capacitor.config.json
+          npx cap sync ios
+      - name: Compile for the iOS simulator (ad hoc)
         run: |
           set -o pipefail
-          npx --yes npm@11.19.1 ci
-          python3 scripts/store-capture/watch.py
-          xcodebuild -project ios/App/App.xcodeproj -target MOVOWatch -configuration Debug -sdk watchsimulator \
-            -destination 'generic/platform=watchOS Simulator' SYMROOT="$RUNNER_TEMP/w/build" OBJROOT="$RUNNER_TEMP/w/obj" CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/w/out" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -n 40
-          python3 scripts/store-capture/capture.py watch "$RUNNER_TEMP/w/out/MOVOWatch.app" "$RUNNER_TEMP/shots/watch"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build | tail -n 60
+      - name: Photograph
+        if: ${{ !cancelled() }}
+        env:
+          STEPS: ${{ matrix.steps }}
+        run: python3 scripts/store-capture/capture.py ${{ matrix.family }} "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/out"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
-        with: { name: more-watch, path: "${{ runner.temp }}/shots/watch", retention-days: 5 }
+        with: { name: "native-${{ matrix.family }}", path: "${{ runner.temp }}/shots/out", retention-days: 5 }
