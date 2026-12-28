@@ -28,6 +28,8 @@ declare
  a constant uuid := 'd3480000-0000-4000-8000-000000000001';
  b constant uuid := 'd3480000-0000-4000-8000-000000000002';
  moderator constant uuid := 'd3480000-0000-4000-8000-000000000003';
+ -- Keep the amount digits in a legitimate timestamp to exercise the former false positive.
+ card_sent_at constant timestamptz := '2026-12-28T22:43:58.502123Z';
  conn uuid; msg uuid; other_msg uuid; card uuid; report uuid; card_report uuid; person_report uuid; result jsonb; page jsonb;
 begin
  perform public.movo_friend_social(a,'set_directory','{"handle":"review_a","discoverable":true}');
@@ -37,7 +39,8 @@ begin
  conn := (public.movo_friends(a,'list')->'friends'->0->>'id')::uuid;
  insert into public.movo_friend_messages(connection_id,sender_id,client_id,kind,body) values(conn,b,gen_random_uuid(),'text','Synthetic reported text') returning id into msg;
  insert into public.movo_friend_messages(connection_id,sender_id,client_id,kind,body) values(conn,b,gen_random_uuid(),'text','Synthetic private text') returning id into other_msg;
- insert into public.movo_friend_messages(connection_id,sender_id,client_id,kind,card) values(conn,b,gen_random_uuid(),'transaction','{"amount":123}') returning id into card;
+ insert into public.movo_friend_messages(connection_id,sender_id,client_id,kind,card,created_at)
+   values(conn,b,gen_random_uuid(),'transaction','{"amount":123}',card_sent_at) returning id into card;
  report := (public.movo_friend_workspace(a,'report_message',jsonb_build_object('connectionId',conn,'messageId',msg))->>'reportId')::uuid;
  card_report := (public.movo_friend_workspace(a,'report_message',jsonb_build_object('connectionId',conn,'messageId',card))->>'reportId')::uuid;
  perform public.movo_friend_social(a,'report',jsonb_build_object('connectionId',conn));
@@ -60,7 +63,12 @@ begin
  result := public.movo_friend_moderation_action(moderator,'inspect',report);
  if result->>'message' is distinct from 'Synthetic reported text' or result->>'reported' is distinct from b::text or result::text like '%private%' or result ? 'reporter' then raise exception 'inspect %',result; end if;
  result := public.movo_friend_moderation_action(moderator,'inspect',card_report);
- if result->>'messageKind' is distinct from 'transaction' or result->>'message' is not null or result::text like '%123%' then raise exception 'transaction card shown %',result; end if;
+ -- Compare the complete payload. IDs and timestamps can contain 123, and even
+ -- a different amount or an unexpected nested card must fail this check.
+ if result is distinct from jsonb_build_object(
+   'id',card_report,'reason','message','status','pending','reported',b,
+   'messageKind','transaction','message',null,'sentAt',card_sent_at
+ ) then raise exception 'unexpected transaction report response %',result; end if;
  result := public.movo_friend_moderation_action(moderator,'inspect',person_report);
  if result->>'reason' is distinct from 'summary' or result->>'messageKind' is not null then raise exception 'person report %',result; end if;
 
@@ -76,8 +84,13 @@ begin
  if not exists(select 1 from public.movo_friend_reports where id=report and status='reviewed' and reviewed_by=moderator and reviewed_at is not null) then raise exception 'decision not stored'; end if;
  -- Closing the case removes the copy, for good.
  if exists(select 1 from public.movo_friend_reports where id=report and message_text is not null) then raise exception 'closed case kept the text'; end if;
- if exists(select 1 from public.movo_friend_reports where id=card_report and message_text is not null)
-   or (select to_jsonb(r)::text from public.movo_friend_reports r where id=card_report) like '%123%' then raise exception 'card copied'; end if;
+ -- A missing row or any additional stored payload is also a regression.
+ if (select to_jsonb(r) from public.movo_friend_reports r where id=card_report)
+   is distinct from jsonb_build_object(
+     'id',card_report,'reporter',a,'reported',b,'reason','message','created_at',now(),
+     'connection_id',conn,'message_id',card,'status','pending','reviewed_at',null,'reviewed_by',null,
+     'message_kind','transaction','message_text',null,'message_sent_at',card_sent_at
+   ) then raise exception 'unexpected stored transaction report'; end if;
  if (select string_agg(action,',' order by action) from public.movo_friend_report_access where report_id=report) is distinct from 'escalated,inspect,reviewed' then raise exception 'access log incomplete'; end if;
 
  -- Pages: 51 more reports with one timestamp, no repeats.
