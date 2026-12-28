@@ -96,11 +96,16 @@ def watch(app, out):
     boot(udid, bar=False)
     print(run('xcrun', 'simctl', 'status_bar', udid, 'override', '--time', '10:09', check=False), flush=True)
     run('xcrun', 'simctl', 'install', udid, app, timeout=240)
-    for name, args in [('top', []), ('more', ['--capture-more']), ('sent', ['--capture-sent']), ('sending', ['--capture-sending'])]:
+    run('sudo', 'systemsetup', '-setusingnetworktime', 'off', check=False)
+    shots = [('top', []), ('small', ['--capture-small']), ('more', ['--capture-more']), ('more-small', ['--capture-more', '--capture-small']), ('sent', ['--capture-sent', '--capture-small']), ('sending', ['--capture-sending', '--capture-small'])]
+    for name, args in shots:
         run('xcrun', 'simctl', 'launch', '--terminate-running-process', udid, BUNDLE + '.watchkitapp', *args, timeout=180)
+        run('sudo', 'date', time.strftime('%m%d') + '0941' + time.strftime('%Y'), check=False)  # the Watch shows the Mac's own clock
         time.sleep(9)
         run('xcrun', 'simctl', 'io', udid, 'screenshot', out / f'watch-{name}.png', timeout=90)
         print('watch', name, flush=True)
+    run('sudo', 'sntp', '-sS', 'time.apple.com', check=False)
+    run('sudo', 'systemsetup', '-setusingnetworktime', 'on', check=False)
 
 
 if __name__ == '__main__':

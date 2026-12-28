@@ -5,55 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  screens:
-    name: capture (iPhone, iPad, Duo)
-    runs-on: xcode-27
-    timeout-minutes: 100
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - run: python3 scripts/select-ios-toolchain.py --simulator
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-      - run: npx --yes npm@11.19.1 ci
-      - name: Build the web app against no server at all
-        env:
-          REACT_APP_SUPABASE_URL: http://localhost:3312
-        run: |
-          npm run build:app-store
-          cp scripts/store-capture/capture-receipt.png build/
-          sed -i '' 's/"loggingBehavior": "none"/"loggingBehavior": "production"/' capacitor.config.json
-          npx cap sync ios
-      - name: Compile for the iOS simulator (ad hoc)
-        run: |
-          set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
-            DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build | tail -n 60
-      - name: iPhone
-        if: ${{ !cancelled() }}
-        env: { STEPS: "hidden" }
-        run: python3 scripts/store-capture/capture.py iphone "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/iphone"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
-        with: { name: more-iphone, path: "${{ runner.temp }}/shots/iphone", retention-days: 5 }
-      - name: iPad
-        if: ${{ !cancelled() }}
-        env: { STEPS: "subcal draft hidden" }
-        run: python3 scripts/store-capture/capture.py ipad "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/ipad"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
-        with: { name: more-ipad, path: "${{ runner.temp }}/shots/ipad", retention-days: 5 }
-      - name: Duo
-        if: ${{ !cancelled() }}
-        env: { STEPS: "subcal draft hidden" }
-        run: python3 scripts/store-capture/capture.py duo "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots/duo"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: ${{ !cancelled() }}
-        with: { name: more-duo, path: "${{ runner.temp }}/shots/duo", retention-days: 5 }
   extras:
     name: capture (Watch)
     runs-on: xcode-27
