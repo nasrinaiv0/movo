@@ -1,6 +1,6 @@
 ## 2026-12-28 — Watch apps redesigned
 
-Claude · `claude/watch-redesign-179843835321293` · [What changed, checks, limits and rollback](engineering/updates/2026-12-28-watch-redesign.md). Apple Watch and Wear OS get MOVO's own marks instead of the star and stock icons, soft rounded buttons, smaller text centred in each button, and a full page that shows what the phone answered. Same four actions, and still nothing financial on the watch. Local checks, both Wear OS emulators and pictures from three Apple Watch sizes passed. Not checked on a physical watch. No pull request yet.
+Claude · `claude/watch-redesign-179843835321293` · [What changed, checks, limits and rollback](engineering/updates/2026-12-28-watch-redesign.md). Apple Watch and Wear OS get MOVO's own marks instead of the star and stock icons, soft rounded buttons, smaller text centred in each button, and a full page that shows what the phone answered. Same four actions, and still nothing financial on the watch. Local checks, both Wear OS emulators and pictures from four Apple Watch sizes passed. Not checked on a physical watch. No pull request yet.
 
 ## 2026-12-27 — Signed TestFlight upload for later App Store selection
 
