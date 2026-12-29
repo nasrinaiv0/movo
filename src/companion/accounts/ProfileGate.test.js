@@ -43,13 +43,13 @@ const show = (type = 'biometric') => {
   return act(async () => { root.render(<ProfileGate owner="private-owner" logout={logout} />); });
 };
 
-test.each([['faceId','Face ID'], ['touchId','Touch ID'], ['biometric','Verify your identity']])(
+test.each([['faceId','Face ID'], ['touchId','Touch ID'], ['biometric','Biometrics']])(
   '%s offers a named, private verification action and recovers after cancellation', async (type, label) => {
     await show(type);
     expect(host.querySelector('h1')?.textContent).toMatch(/MOVO is locked/i);
     expect(host.textContent).not.toContain('private-owner');
     const verify = host.querySelector('.lock-choice');
-    expect(verify.textContent).toContain(label);
+    expect(verify.textContent).toBe(label);
     expect(host.textContent).not.toMatch(/passcode/i);
     let answer;
     nativeAuthenticate.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
@@ -93,8 +93,10 @@ test('Face ID and the iOS passcode option use separate system policies and seria
   nativeAuthenticateDeviceOwner.mockClear();
   const face = host.querySelector('.lock-choice');
   const passcode = host.querySelector('.lock-passcode');
-  expect(face.textContent).toContain('Face ID');
-  expect(passcode.textContent).toMatch(/device passcode/i);
+  expect(face.textContent).toBe('Face ID');
+  expect(face.getAttribute('aria-label')).toBe('Unlock with Face ID');
+  expect(passcode.textContent).toBe('Passcode');
+  expect(passcode.getAttribute('aria-label')).toBe('Use device passcode');
   expect(host.querySelector('input')).toBeNull();
   let finish;
   nativeAuthenticateDeviceOwner.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
@@ -114,7 +116,8 @@ test('iOS can verify the owner during biometric lockout and drops a late result 
   nativeBiometricStatus.mockResolvedValue({ available:false, type:'faceId', deviceOwnerAvailable:true });
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} />); });
   const passcode = host.querySelector('.lock-choice');
-  expect(passcode.textContent).toMatch(/device passcode/i);
+  expect(passcode.textContent).toBe('Passcode');
+  expect(passcode.getAttribute('aria-label')).toBe('Use device passcode');
   expect(host.textContent).not.toContain('Face ID');
   nativeAuthenticateDeviceOwner.mockResolvedValueOnce(true);
   await act(async () => { passcode.click(); });
@@ -182,10 +185,10 @@ test('the matching MOVO PIN can clear App Lock but cannot authorize the protecte
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} onUnlockApp={onUnlockApp} />); });
   expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
   expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
-  expect(host.textContent).toMatch(/MOVO passcode/i);
+  expect(host.querySelector('.lock-passcode').getAttribute('aria-label')).toBe('Enter MOVO passcode');
   expectLockArt();
   expect(host.querySelector('.lock-pad')).toBeNull();
-  expect(host.querySelector('.lock-choice').textContent).toContain('Face ID');
+  expect(host.querySelector('.lock-choice').textContent).toBe('Face ID');
   act(() => host.querySelector('.lock-passcode').click());
   expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
   const keys = [...host.querySelectorAll('.lock-pad button')];
@@ -269,8 +272,9 @@ test('standalone App Lock names the device biometric and keeps the attempt limit
   unlockWithBiometric.mockResolvedValue(false);
   verifyPasscode.mockResolvedValue(false);
   await act(async () => { root.render(<LockScreen onUnlock={jest.fn()} />); });
-  expect(host.querySelector('.lock-choice').textContent).toContain('Face ID');
-  expect(host.querySelector('.lock-passcode').textContent).toMatch(/MOVO passcode/);
+  expect(host.querySelector('.lock-choice').textContent).toBe('Face ID');
+  expect(host.querySelector('.lock-passcode').textContent).toBe('Passcode');
+  expect(host.querySelector('.lock-passcode').getAttribute('aria-label')).toBe('Enter MOVO passcode');
   act(() => host.querySelector('.lock-passcode').click());
   for (let digit = 0; digit < 20; digit++) {
     await act(async () => { host.querySelector('.lock-pad button').click(); });

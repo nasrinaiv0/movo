@@ -32,6 +32,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Clear records test · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The local suite on 9924d88 found an assertion racing IndexedDB. A synthetic slow store reproduced the failure with the sheet still open. All 44 preference tests passed under that delay after waiting for the actual clear result. [Diagnosis and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#clear-records-completion).
 
+**Face ID and Passcode · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. Shortened the two visible captions on Face ID devices and removed the heading pill. Retained the longer accessible actions to distinguish the MOVO and iOS prompts. [Validation and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#short-unlock-actions).
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 

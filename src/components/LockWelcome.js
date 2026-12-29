@@ -55,27 +55,29 @@ const LockGroup = memo(function LockGroup() {
 // Each caller supplies only the methods available under its own lock policy.
 export default function LockWelcome({ busy, biometricType, onBiometric, passcodeLabel, onPasscode, message, children }) {
   const biometricLabel = biometricType === 'faceId' ? tr('Unlock with Face ID')
-    : biometricType === 'touchId' ? tr('Unlock with Touch ID') : tr('Verify your identity');
+    : biometricType === 'touchId' ? tr('Unlock with Touch ID') : undefined;
+  const biometricName = biometricType === 'faceId' ? tr('Face ID')
+    : biometricType === 'touchId' ? tr('Touch ID') : tr('Biometrics');
   return <section className="lock-welcome" aria-busy={busy}>
     <div className="lock-brand" aria-hidden="true"><MovoMark size={76} tone="white" />MOVO</div>
-    <h1 id="profile-lock-title"><Icon name="lock" size={19} />{tr('Movo is locked')}</h1>
+    <h1 id="profile-lock-title"><Icon name="lock" size={22} />{tr('Movo is locked')}</h1>
     <LockGroup />
     <div className="lock-choices">
-      {onBiometric && <button type="button" className="lock-choice" disabled={busy} onClick={onBiometric}>
-        {biometricType === 'faceId' ? <Icon name="face" size={40} strokeWidth={1.65} /> :
+      {onBiometric && <button type="button" className="lock-choice" aria-label={biometricLabel} disabled={busy} onClick={onBiometric}>
+        {biometricType === 'faceId' ? <Icon name="face" size={42} strokeWidth={1.65} /> :
           <svg viewBox="0 0 36 36" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2"
             strokeLinecap="round" aria-hidden="true" focusable="false">
             <path d="M4 17a14 14 0 0 1 28 0m-1 6q-3-1-3-6a10 10 0 0 0-20 0q0 6-3 9" />
             <path d="M9 30q4-5 4-13a5 5 0 0 1 10 0q0 8 6 11M18 17q0 10 7 15m-11 1 2-5m3 3 3 3" />
           </svg>}
-        <span>{biometricLabel}</span>
+        <span>{biometricName}</span>
       </button>}
-      {onPasscode && <button type="button" className="lock-choice lock-passcode" disabled={busy} onClick={onPasscode}>
+      {onPasscode && <button type="button" className="lock-choice lock-passcode" aria-label={passcodeLabel} disabled={busy} onClick={onPasscode}>
         <svg viewBox="0 0 36 36" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2"
           aria-hidden="true" focusable="false">
           {Array.from({length: 9}, (_, i) => <circle key={i} cx={8 + (i % 3) * 10} cy={8 + Math.floor(i / 3) * 10} r="3" />)}
         </svg>
-        <span>{passcodeLabel}</span>
+        <span>{tr('Passcode')}</span>
       </button>}
     </div>
     <p role="status">{busy ? tr('Please wait…') : message}</p>
