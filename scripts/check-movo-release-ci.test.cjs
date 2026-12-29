@@ -598,11 +598,12 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
   }
 });
 
-test('simulators and IPA jobs queue across runs without replacing pending jobs', () => {
+test('simulators, Safari capture and IPA jobs queue across runs without replacing pending jobs', () => {
   const { simulators } = workflowFor('ios-build.yml').jobs;
   const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
+  const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
   assert.equal(simulators.strategy['max-parallel'], 1);
-  for (const job of [release, delivery]) {
+  for (const job of [capture, release, delivery]) {
     assert.deepEqual(job.concurrency, { group: 'movo-xcode-27', queue: 'max' });
   }
   // Standalone device tests from the IPA menu keep their own queue.

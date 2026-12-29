@@ -34,6 +34,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Face ID and Passcode · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. Shortened the two visible captions on Face ID devices and removed the heading pill. Retained the longer accessible actions to distinguish the MOVO and iOS prompts. [Validation and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#short-unlock-actions).
 
+**Mobile Safari queue · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. On 9924d88 the [Safari job](https://github.com/nasrinaiv0/movo/actions/runs/52499954029/job/162419019189) expired after 15 minutes unassigned. Queue its Mac request with both simulators and release jobs. [Validation and rollback](engineering/updates/2026-12-29-mobile-release-runners.md#mobile-safari-queue).
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 

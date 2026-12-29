@@ -40,3 +40,9 @@ The 54 focused tests in the native listener, parser, Back, automation and new ap
 ## Release and rollback
 
 Verify hosted checks for this PR and the exact merged main revision. A Mac may still be unavailable. For an unassigned device use [Resolve a hold](../../store-compliance/OWNER_RELEASE.md#resolve-a-hold) and check both families and the aggregate. Only then start fresh owner builds. Check signed device behavior and store processing separately. Revert this change together through review to restore the old queue and wait policies. No data rollback is involved.
+
+## Mobile Safari queue
+
+29 December 2026 · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545). The two device requests on [89c8fc7](https://github.com/nasrinaiv0/movo/actions/runs/52496302714) expired without a Mac while Safari had one. On 9924d88, [Safari](https://github.com/nasrinaiv0/movo/actions/runs/52499954029/job/162419019189) waited 15 minutes before GitHub cancelled it with runner ID zero and zero steps. The [iPhone job](https://github.com/nasrinaiv0/movo/actions/runs/52499954112/job/162423656370) had acquired a Mac in the meantime.
+
+Reproduced the missing queue in the release contract. Place the capture job in the same GitHub concurrency group as device checks and IPA archives. The existing PR-level cancellation of superseded captures remains. No change to timeout, tests, evidence, release permissions or signing. Longer serial waits are possible. A hosted Mac still has to be available. All 66 focused release tests and nine toolchain tests passed. The short-label layout also passed 40 fixture checks and four motion checks. Verify the exact head and post-merge runs. Revert this scheduling commit to make Safari compete for a Mac again.

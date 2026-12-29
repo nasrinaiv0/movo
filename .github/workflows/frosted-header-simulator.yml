@@ -15,6 +15,11 @@ concurrency:
 jobs:
   capture:
     runs-on: xcode-27
+    # Wait before requesting the same hosted Mac as the simulator and IPA jobs.
+    # Superseded PR captures can still be cancelled by the workflow above.
+    concurrency:
+      group: movo-xcode-27
+      queue: max
     # Twelve Mobile Safari captures take 40-50 minutes on the Xcode 27 image.
     timeout-minutes: 75
     steps:
