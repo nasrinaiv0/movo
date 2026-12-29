@@ -691,8 +691,23 @@ def main():
         upgrade = [migration for migration in migrations if migration.name[:14] in upgrade_versions]
         if tuple(migration.name[:14] for migration in upgrade) != upgrade_versions:
             raise RuntimeError("Unexpected PR274 migration sequence or missing upgrade step")
+        # These historical contracts assert the exact policies and indexes at
+        # their own revision. Later migrations intentionally change those sets.
+        checkpoints = {
+            "20261029032314": "nasrinai_chat_isolation.test.sql",
+            "20261030160000": "user_preferences_isolation.test.sql",
+            "20261103020000": "security_hardening.test.sql",
+            "20261104145120": "account_qr_storage.test.sql",
+            "20261105110000": "payment_policy_and_indexes.test.sql",
+            "20261105152530": "store_entitlements.test.sql",
+        }
         for migration in baseline:
             sql(migration.read_text(), "baseline: " + migration.name)
+            test = checkpoints.pop(migration.name[:14], None)
+            if test:
+                sql((ROOT / "supabase/tests" / test).read_text(), test)
+        if checkpoints:
+            raise RuntimeError(f"Missing historical migration checkpoints: {checkpoints}")
         # Preserve the clean baseline before seeding the TWO fake owners.
         # Their rows must never influence independent owner/retention tests.
         clean_baseline_snapshot = snapshot_bytes()

@@ -1,10 +1,16 @@
+## 2026-12-29 — Profile disclosure, compact billing and database test coverage
+
+Codex · [fix/audit-privacy-ui-isolation-20261229](https://github.com/nasrinaiv0/movo/tree/fix/audit-privacy-ui-isolation-20261229) · [Reproduction, tests, scope and rollback](engineering/updates/2026-12-29-audit-repairs.md). Started from c1c6db2 with no open PRs. Corrected profile sync wording, billing layout and Wallet canvas sizing. Added the missing SQL suites to disposable CI and updated the UI checks. No production changes.
+
+**Billing follow-up · Codex · [#544](https://github.com/nasrinaiv0/movo/pull/544)** — A longer synthetic price overlapped the active badge at 320px. Let the price group move below the tier and assert that the boxes never intersect. [Database CI](https://github.com/nasrinaiv0/movo/actions/runs/52426254475) passed on both versions at fcd1156. See the [updated verification notes](engineering/updates/2026-12-29-audit-repairs.md#long-price-follow-up).
+
 ## 2026-12-29 — Reporting approval recorded
 
 Codex · [#543](https://github.com/nasrinaiv0/movo/pull/543) · [Owner scope and verification](engineering/updates/2026-12-29-reporting-approval.md). All owner approvals for merging and deploying #543 with both reporting settings enabled are complete. Recorded in [AGENTS.md](../AGENTS.md). The application source is unchanged from 650cbbb.
 
 ## 2026-12-29 — Mobile release runner contention
 
-Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/movo/tree/fix/mobile-runner-contention-20261229) · [Incident, tests and rollback](engineering/updates/2026-12-29-mobile-release-runners.md). On main c1c6db2 the IPA job and both simulators received no runner. AAB v231 stopped at the iOS check. Move the Apple wait to Linux, queue competing Mac jobs and allow both stores time for the two serial device checks. [#544](https://github.com/nasrinaiv0/movo/pull/544) is open on a separate branch. Its reviewed head is unchanged. Hosted checks and fresh owner builds remain outstanding.
+Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/movo/tree/fix/mobile-runner-contention-20261229) · [Incident, tests and rollback](engineering/updates/2026-12-29-mobile-release-runners.md). On main c1c6db2 the IPA job and both simulators received no runner. AAB v231 stopped at the iOS check. Move the Apple wait to Linux, queue competing Mac jobs and allow both stores time for the two serial device checks. [#544](https://github.com/nasrinaiv0/movo/pull/544) merged as [daa1f1a](https://github.com/nasrinaiv0/movo/commit/daa1f1a0d4b01797ac94e425d32d2b3580cb0d24) after all nine workflows passed. Codex integrated that main revision into [#545](https://github.com/nasrinaiv0/movo/pull/545) on 29 December. Release tests passed again locally. Hosted checks on the updated branch and fresh owner builds remain outstanding.
 
 ## 2026-12-28 — Reporting rollout and compatibility
 

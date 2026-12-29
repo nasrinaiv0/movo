@@ -67,7 +67,8 @@ async function bench(){
       console.log(mode,width,'geometry',size);
       await page.screenshot({path:path.join(output,mode+'-'+width+'.png')});
       if(mode==='ios'){
-        assert.deepEqual(size,[52,8,44,44,44,44,44]);
+        // 54px dock with 4px padding and the minimum 6px safe-area gap.
+        assert.deepEqual(size,[54,6,46,46,46,46,46]);
         await tap(2);
         await page.locator('.quick-add-sheet').waitFor();
         await page.keyboard.press('Escape');

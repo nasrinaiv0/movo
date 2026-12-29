@@ -23,6 +23,10 @@ Node 26.14.0 passed 181 release tests. Python passed 193 tests and skipped three
 
 The production build completed with TypeScript and 3,511 passing app tests across 417 suites. The original-only App Store web bundle passed asset checks. Capacitor sync in isolated copies matched the iOS package manifest and both Android Gradle inputs. The nine Android launcher asset tests, 28 selection cases and Java compatibility fixture passed. No native distribution archive was signed or uploaded.
 
+## Integration with the audited main branch
+
+On 29 December Codex integrated [#544](https://github.com/nasrinaiv0/movo/pull/544) into [#545](https://github.com/nasrinaiv0/movo/pull/545) after main advanced to daa1f1a. The mobile implementation and tests remained unchanged. The [test AAB](https://github.com/nasrinaiv0/movo/actions/runs/52437534277) and [iPhone](https://github.com/nasrinaiv0/movo/actions/runs/52437534305/job/162212201460) passed on 266659f. GitHub allocated a separate Mac to iPad. Repeated the 181 Node and 193 Python tests on the integrated code, with the same three platform skips. The hosted checks must verify the updated branch again. Preserve the audit changes when reverting the mobile queue adjustments.
+
 ## Release and rollback
 
 Verify hosted checks for this PR and the exact merged main revision. A Mac may still be unavailable. For an unassigned device use [Resolve a hold](../../store-compliance/OWNER_RELEASE.md#resolve-a-hold) and check both families and the aggregate. Only then start fresh owner builds. Check signed device behavior and store processing separately. Revert this change together through review to restore the old queue and wait policies. No data rollback is involved.

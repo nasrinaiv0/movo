@@ -54,7 +54,7 @@ jobs:
             cat > "$client_dir/$client" <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
-          exec docker exec -i -e "PGPASSWORD=${PGPASSWORD:?}" "${MOVO_TEST_PG_CONTAINER:?}" "$(basename "$0")" "$@"
+          exec docker exec -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e "PGPASSWORD=${PGPASSWORD:?}" "${MOVO_TEST_PG_CONTAINER:?}" "$(basename "$0")" "$@"
           SH
             chmod 0700 "$client_dir/$client"
           done
@@ -69,6 +69,7 @@ jobs:
           cat supabase/branding/test-storage-prelude.sql supabase/branding/restrict-storage.sql supabase/branding/test-storage-assertions.sql | psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -X -v ON_ERROR_STOP=1
       - name: Verify staged migration and synthetic rollback safety contracts
         run: |
+          python3 scripts/check-sql-test-coverage.py
           python3 scripts/test-pr274-migration-plan.py
           python3 scripts/security/test_historical_migration_equivalence.py
       - name: Run migrations, old-app compatibility, retention and snapshot restore against disposable database
@@ -96,6 +97,19 @@ jobs:
           path: ${{ runner.temp }}/movo-client-acl-catalog.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Check plan, referral and owner migrations in separate disposable databases
+        if: ${{ !cancelled() }}
+        env:
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: movo-isolated-ci-only
+        run: |
+          set -euo pipefail
+          python3 scripts/test-plan-migration.py
+          python3 scripts/test-owner-migration.py
 
       - name: Record the tested AI reporting migration for independent review
         if: success() && github.event_name == 'pull_request'

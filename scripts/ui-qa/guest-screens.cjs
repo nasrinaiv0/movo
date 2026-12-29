@@ -45,6 +45,7 @@ async function check(browser, origin, width, height, theme) {
   page.setDefaultTimeout(12000);
   page.on('pageerror', error => errors.push(error.message));
   const main = page.locator('main[data-view]');
+  const screen = name => page.locator('main[data-view="' + name + '"], aside[aria-label="' + name + '"]');
   const tab = async name => {
     const control = page.locator('nav [data-nav-target="' + name + '"]:visible').first();
     const quickAdd = name === 'NasrinAI' && await control.getAttribute('aria-haspopup') === 'dialog';
@@ -54,14 +55,14 @@ async function check(browser, origin, width, height, theme) {
       await actions.getByRole('button', { name: 'Log', exact: true }).waitFor();
       await actions.getByRole('button', { name: 'NasrinAI', exact: true }).click();
     }
-    await page.locator('main[data-view="' + name + '"]').waitFor();
+    await screen(name).waitFor();
   };
   const capture = async name => {
-    await page.locator('main[data-view="' + name + '"]').waitFor();
+    await screen(name).waitFor();
     await page.locator('.movo-app.theme-' + theme).waitFor();
     await page.waitForFunction(expected => {
-      const view = document.querySelector('main[data-view]');
-      return view?.dataset.view === expected && !view.inert && view.innerText.trim().length > 8 && !view.querySelector('.skeleton');
+      const view = document.querySelector('main[data-view="' + expected + '"], aside[aria-label="' + expected + '"]');
+      return view && !view.inert && view.innerText.trim().length > 8 && !view.querySelector('.skeleton');
     }, name);
     await page.evaluate(() => document.fonts.ready);
     // Even with reduced motion the initial push frame translates the header by 34px.
@@ -70,7 +71,7 @@ async function check(browser, origin, width, height, theme) {
       animation => (animation.pending || animation.playState === 'running') &&
         Number.isFinite(animation.effect?.getComputedTiming().endTime)
     ));
-    const bounds = await main.evaluate(el => {
+    const bounds = await screen(name).evaluate(el => {
       const { left, right } = el.getBoundingClientRect();
       return { left, right, width: innerWidth, doc: document.documentElement.scrollWidth, excess: el.scrollWidth - el.clientWidth };
     });
@@ -86,21 +87,36 @@ async function check(browser, origin, width, height, theme) {
     await page.locator('#movo-splash, .movo-session-splash').first().waitFor({ state: 'detached' });
     await main.locator('.balance-card .balance-amount').filter({ hasText: '100.25' }).waitFor();
     await capture('Home');
-    for (const name of ['Wallet', 'Transactions', 'Menu']) {
+    for (const name of ['Wallet', 'Transactions']) {
       await tab(name);
       await capture(name);
     }
-    for (const [title, name] of [
+    const destinations = [
       ['Financial planning', 'FinancialPlanning'], ['Cashback', 'Cashback'], ['Friends', 'Friends'],
-    ]) {
-      await main.locator('.menu-tile').filter({ hasText: title }).click();
-      await capture(name);
+    ];
+    if (await page.locator('nav.desktop-sidebar').isVisible()) {
+      // Desktop exposes the destinations directly instead of a Menu tab.
+      const side = page.locator('nav.desktop-sidebar');
+      for (const [title, name] of [['View profile', 'Profile'], ...destinations, ['Settings', 'Settings']]) {
+        await side.getByRole('button', { name: title, exact: true }).click();
+        await capture(name);
+      }
+      await tab('Home');
+      await main.getByRole('button', { name: 'Notifications', exact: true }).first().click();
+      await capture('Notifications');
+    } else {
       await tab('Menu');
-    }
-    for (const name of ['Notifications', 'Settings']) {
-      await main.getByRole('button', { name, exact: true }).first().click();
-      await capture(name);
-      await tab('Menu');
+      await capture('Menu');
+      for (const [title, name] of destinations) {
+        await screen('Menu').locator('.menu-tile').filter({ hasText: title }).click();
+        await capture(name);
+        await tab('Menu');
+      }
+      for (const name of ['Notifications', 'Settings']) {
+        await screen('Menu').getByRole('button', { name, exact: true }).first().click();
+        await capture(name);
+        await tab('Menu');
+      }
     }
     await tab('NasrinAI');
     await capture('NasrinAI');

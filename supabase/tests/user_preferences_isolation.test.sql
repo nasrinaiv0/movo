@@ -24,6 +24,7 @@ begin
   -- Two users: each sees only their own row.
   insert into auth.users (id, email) values (a, a || '@example.test'), (b, b || '@example.test');
   insert into public.user_preferences (user_id, prefs) values (a, '{"theme":"dark"}'), (b, '{"theme":"light"}');
+  perform set_config('request.jwt.claim.sub', a::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select count(*) into seen from public.user_preferences;
