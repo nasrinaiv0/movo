@@ -27,6 +27,16 @@ The production build completed with TypeScript and 3,511 passing app tests acros
 
 On 29 December Codex integrated [#544](https://github.com/nasrinaiv0/movo/pull/544) into [#545](https://github.com/nasrinaiv0/movo/pull/545) after main advanced to daa1f1a. The mobile implementation and tests remained unchanged. The [test AAB](https://github.com/nasrinaiv0/movo/actions/runs/52437534277) and [iPhone](https://github.com/nasrinaiv0/movo/actions/runs/52437534305/job/162212201460) passed on 266659f. GitHub allocated a separate Mac to iPad. Repeated the 181 Node and 193 Python tests on the integrated code, with the same three platform skips. The hosted checks must verify the updated branch again. Preserve the audit changes when reverting the mobile queue adjustments.
 
+## Payment links on cold launch
+
+On 29 December Codex inspected the [iPhone failure](https://github.com/nasrinaiv0/movo/actions/runs/52445146116/job/162246961287) at b4b2358. The unsigned build compiled. XCTest opened its synthetic Siri payment, MOVO relaunched, and the WebView returned. The recording and screenshot showed the guest Home screen. The expected Platinum offer did not appear within 90 seconds. The [test AAB](https://github.com/nasrinaiv0/movo/actions/runs/52445146091) passed on the same revision. The earlier [simulator run](https://github.com/nasrinaiv0/movo/actions/runs/52437534305) passed both families and the aggregate on 266659f.
+
+The native listener used a fragment navigation to reach the payment handler. MOVO also handles Back on that navigation and depends on event ordering to distinguish it. The simulator evidence does not establish the exact lost event. Local regressions confirmed that the payment was visible in the WebView address during restore and could still open after sign-out.
+
+In `src/lib/native.js` and `src/App.js`, send mobile log links directly to the existing handler in memory. Consume the request once when the workspace is ready, bind it to the restored session and clear it on sign-out or replacement. Coalesce the launch and open callbacks without blocking subsequent payments. Preserve web fragment handling, entitlement, key checks, duplicate detection and financial posting rules. No new persistence, logging, schema changes, signing permissions or change to XCTest.
+
+The 54 focused tests in the native listener, parser, Back, automation and new app integration suites passed. They include cold and warm guest launches, both callback orders, stale deliveries, a later identical payment and sign-out during startup. The real iPhone and iPad checks must run on the new revision. To roll back this follow-up, revert the payment handoff and its tests together. That restores the history exposure and risk of losing native payment links.
+
 ## Release and rollback
 
 Verify hosted checks for this PR and the exact merged main revision. A Mac may still be unavailable. For an unassigned device use [Resolve a hold](../../store-compliance/OWNER_RELEASE.md#resolve-a-hold) and check both families and the aggregate. Only then start fresh owner builds. Check signed device behavior and store processing separately. Revert this change together through review to restore the old queue and wait policies. No data rollback is involved.

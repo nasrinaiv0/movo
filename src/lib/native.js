@@ -134,12 +134,13 @@ export function readAppUrl(url) {
   return null;
 }
 
-/** Listen for movo:// links. `onAuth({ code, error })` finishes sign-in; log links reuse the web #/log handler. */
-export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
+/** Deliver native links without navigating the WebView or exposing payments in browser history. */
+export function listenForAppUrls({ onAuth, onFriend, onLog, onWear, onWidget } = {}) {
   if (!isNativeApp()) return () => {};
   let active = true;
   let lastAuthCode = null, lastWidget = null;
-  const handle = ({ url }) => {
+  let logOpened = false, launchLog = null, expiry;
+  const handle = ({ url }, launch = false) => {
     if (!active) return;
     const link = readAppUrl(url);
     if (!link) return;
@@ -154,7 +155,21 @@ export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
       if (nativePlatform() !== 'android') Browser.close().catch(() => {});
       onAuth?.(link);
     }
-    if (link.kind === 'log') window.location.hash = link.hash;
+    if (link.kind === 'log') {
+      // Capacitor can report the same cold start through both channels, in either order.
+      // A delayed launch result must never replace a newer open event.
+      if (launch) {
+        if (logOpened) return;
+        launchLog = link.hash;
+        expiry = setTimeout(() => { launchLog = null; }, 2000);
+      } else {
+        logOpened = true;
+        const duplicate = launchLog === link.hash;
+        launchLog = null;
+        if (duplicate) return;
+      }
+      onLog?.(link.hash);
+    }
     if (link.kind === 'widget') {
       const at=Date.now();
       if (lastWidget?.key===link.key && lastWidget.category===link.category && at-lastWidget.at<2000) return;
@@ -165,9 +180,11 @@ export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
     if (link.kind === 'friend') onFriend?.(link.token);
   };
   const pending = CapApp.addListener('appUrlOpen', handle);
-  CapApp.getLaunchUrl().then(launch => { if (launch?.url) handle(launch); }).catch(() => {});
+  CapApp.getLaunchUrl().then(launch => { if (launch?.url) handle(launch, true); }).catch(() => {});
   return () => {
     active = false;
+    clearTimeout(expiry);
+    launchLog = null;
     pending.then(h => h?.remove()).catch(() => {});
   };
 }

@@ -443,6 +443,8 @@ function App() {
   const openedFriendInvite = useRef('');
   const [inbox, setInbox] = useState([]); // phone automations that could not be logged (cloud only)
   const [pendingLog, setPendingLog] = useState(null);
+  const nativeLog = useRef(null);
+  const [nativeLogTick, setNativeLogTick] = useState(0);
   const [widgetRequest,setWidgetRequest]=useState(null);
   const [wearLogRequested, setWearLogRequested] = useState(''); // one of WEAR_ACTIONS; no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
@@ -1124,9 +1126,15 @@ function App() {
   // controls where iOS would otherwise replace them with native ones.
   useEffect(() => touring ? undefined : startNativeChrome(), [touring]);
 
-  /* iOS app: movo://auth-callback finishes Google/Apple sign-in (the auth listener below picks up the session);
-     movo://log links become the same #/log links the web app already handles. No-op on the web. */
+  // Keep a cold-start payment in memory while the initial session restores. A URL
+  // fragment would also trigger device Back and could dismiss the sheet it opens.
   useEffect(() => listenForAppUrls({
+    onLog: hash => {
+      if (logoutRef.current) return;
+      const bound = currentState.current.authReady || preferenceOwnerRef.current;
+      nativeLog.current = { hash, epoch: bound ? preferenceEpochRef.current : null };
+      setNativeLogTick(tick => tick + 1);
+    },
     onFriend: token => setFriendInvite(saveFriendInvite(token)),
     onAuth: ({ code, error: failure }) => {
       if (failure || !code) {
@@ -1197,6 +1205,7 @@ function App() {
       const previous=cloudAuthUserRef.current;
       const sameLogin=sameProviderLogin(sessionRef.current,next);
       const replaced=!!previous&&!sameLogin;
+      if (replaced || event === 'SIGNED_OUT' || event === 'REVOKED') nativeLog.current = null;
       if(logoutRef.current&&owner&&sameLogin)return;
       if(replaced&&owner)logoutRef.current=false;
       const recovery=event==='PASSWORD_RECOVERY';
@@ -1235,6 +1244,8 @@ function App() {
         clearFriendInvite();
       }
       activatePreferenceOwner(owner);
+      // Bind an early launch to the first restored workspace, including a guest.
+      if (nativeLog.current?.epoch === null) nativeLog.current.epoch = preferenceEpochRef.current;
       // No already-persisted account data is retained in a signed-out recovery map.
       if(previous&&previous!==owner&&!preferenceBlockedRef.current.has(previous))preferenceRecoveryRef.current.delete(previous);
       cloudSyncRequestedRef.current=!!owner&&prefsRef.current.cloudSyncEnabled!==false;
@@ -3335,13 +3346,7 @@ function App() {
 
   useEffect(() => {
     if (!authReady || (session?.user && !cloudMode)) return undefined;
-    const handle = () => {
-      const hash = window.location.hash;
-      const entry = readLogLink(hash);
-      if (!entry) return;
-      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-      // Handle each link once: a link that needs Platinum opens the plans sheet a single time (it used to re-open on
-      // every render while the link stayed in the address bar, which looped).
+    const handle = entry => {
       if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; }
       if (entry.invalid) { notify(tr('That payment link had no valid amount, so nothing was logged.')); return; }
       const trusted = sameKey(entry.key, prefs.autoLogKey);
@@ -3354,10 +3359,23 @@ function App() {
       if (trusted && prefs.autoLog) autoLogFor(entry);
       else setPendingLog({ ...entry, trusted });
     };
-    handle();
-    window.addEventListener('hashchange', handle);
-    return () => window.removeEventListener('hashchange', handle);
-  }, [authReady, session, cloudMode, prefs.autoLog, prefs.autoLogKey, autoLogFor, notify, entitlement]);
+    const handleWeb = () => {
+      const entry = readLogLink(window.location.hash);
+      if (!entry) return;
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      handle(entry);
+    };
+    // Consume before opening a sheet or posting, even if the effect runs again.
+    const request = nativeLog.current;
+    nativeLog.current = null;
+    if (request && (request.epoch === null || request.epoch === preferenceEpochRef.current)) {
+      const entry = readLogLink(request.hash);
+      if (entry) handle(entry);
+    }
+    handleWeb();
+    window.addEventListener('hashchange', handleWeb);
+    return () => window.removeEventListener('hashchange', handleWeb);
+  }, [authReady, session, cloudMode, prefs.autoLog, prefs.autoLogKey, autoLogFor, notify, entitlement, nativeLogTick]);
   /*
    * NasrinAI's briefing opens once a day (not in unit tests). It never opens over another sheet: when
    * "While you were away" (or anything else) is showing, it waits and opens once that is closed, e.g. after Done.
