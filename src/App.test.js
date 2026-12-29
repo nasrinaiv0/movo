@@ -671,7 +671,8 @@ describe('MOVO finance frontend', () => {
     const name = container.querySelector('input[aria-label="Full Name"]');
     const phone = container.querySelector('input[aria-label="Phone Number"]');
     expect(container.querySelector('#movo-profile-form')).not.toBeNull();
-    expect(container.textContent).toContain('saved in this browser only');
+    expect(container.textContent).toContain('With cloud sync enabled');
+    expect(container.textContent).not.toContain('saved in this browser only');
     setInputValue(name, '  Nasrin Test  ');
     setInputValue(phone, '+63 912 345 6789');
     expect(JSON.parse(readPreferenceFixture(null)).profileName || '').not.toBe('Nasrin Test');

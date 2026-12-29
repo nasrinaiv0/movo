@@ -16,7 +16,9 @@
 }
 .movo-app.theme-dark { --glass-control-tint: rgba(255, 255, 255, .1); }
 /* The engine sizes its own canvases, larger than the part they sit behind; the app-wide media rule must not shrink them. */
-.movo-app.movo-app canvas[data-lg-canvas] { max-width: none; max-height: none; }
+/* A new canvas defaults to 300 x 150 until the engine writes its inline size.
+   Keep this empty frame from widening the Wallet header on small screens. */
+.movo-app.movo-app canvas[data-lg-canvas] { width: 0; height: 0; max-width: none; max-height: none; }
 .movo-app.movo-app [data-glass="dock"][data-glass-drawn] > .dock-lens { display: none; }
 /* The sheet's own bottom strip would show as a band on glass. */
 .movo-app.movo-app.movo-app.movo-app [data-glass="sheet"][data-glass-drawn] .tx-bottom { background: transparent; }

@@ -1,5 +1,5 @@
 """Run only against an isolated local PostgreSQL server, never a customer database.
-Usage: PGPORT=55432 python3 scripts/test-plan-migration.py
+Usage: PGPORT=55432 python3 scripts/test-owner-migration.py
 Creates a disposable database with auth/storage and finance ownership fixtures,
 then executes the real entitlement migration and adversarial SQL assertions.
 """
@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-env = {**os.environ, 'PGHOST': '127.0.0.1', 'PGPORT': os.environ.get('PGPORT', '55432'), 'PGDATABASE': 'movo_plans_isolated_' + str(os.getpid())}
+env = {**os.environ, 'PGHOST': '127.0.0.1', 'PGPORT': os.environ.get('PGPORT', '55432'), 'PGDATABASE': 'movo_owner_isolated_' + str(os.getpid())}
 subprocess.run(['createdb', '-h', env['PGHOST'], '-p', env['PGPORT'], env['PGDATABASE']], check=True)
 
 def sql(content):

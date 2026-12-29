@@ -94,3 +94,11 @@ test('the flag beside the phone number follows the chosen country', () => {
     act(() => root.unmount());
   }
 });
+
+test('profile editing explains which fields can sync before a signed-in user saves', () => {
+  const el = document.createElement('div');
+  const root = createRoot(el);
+  act(() => root.render(<EditProfile c={makeContext({ cloudMode: true, session: { user: { id: 'u1', email: 'person@example.test' } } })} />));
+  expect(el.querySelector('.ep-note').textContent).toContain('With cloud sync enabled, your name, phone number and location can sync to your MOVO account.');
+  act(() => root.unmount());
+});

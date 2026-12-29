@@ -54,6 +54,7 @@ begin
     raise exception 'an event must not link another user''s transaction';
   exception when insufficient_privilege then null; end;
 
+  perform set_config('request.jwt.claim.sub', a::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
@@ -122,6 +123,7 @@ begin
 
   -- Signed out: nothing is visible or writable.
   reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   begin

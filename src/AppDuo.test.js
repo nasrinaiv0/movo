@@ -155,8 +155,11 @@ test('MOVO 2.0 tools open over the Menu columns and keep the list in place', asy
   await start(898, 'right');
   await tab('Menu');
   const tile = [...container.querySelectorAll('.list-column .menu-tile')].find(item => item.textContent.startsWith('Money lab'));
-  await click(tile);
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
+  // Wait for the actual lazy component instead of guessing its load time.
+  await act(async () => {
+    tile.click();
+    await import('./companion/lab/Lab');
+  });
   expect(container.querySelector('.sheet-backdrop [aria-modal="true"], .sheet-backdrop[aria-modal="true"]')).not.toBeNull();
   expect(container.querySelector('.list-column h1').textContent).toBe('Menu');
   expect(tile.getAttribute('aria-current')).toBeNull();

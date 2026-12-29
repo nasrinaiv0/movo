@@ -234,7 +234,7 @@ export function EditProfile({ c }) {
         {field('Location', 'location', draft.location, false, <Icon name="pin" size={17} />, 100)}
       </form>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <p className="ep-note">{tr('Name, phone number, and location are saved in this browser only. Your sign-in email is managed by your authentication provider.')}</p>
+      <p className="ep-note">{tr('With cloud sync enabled, your name, phone number and location can sync to your MOVO account. Your sign-in email is managed by your authentication provider.')}</p>
 
       <SectionTitle>{tr('Connected Accounts')}</SectionTitle>
       <section className="card ep-card">
