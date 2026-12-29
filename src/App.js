@@ -4297,7 +4297,7 @@ function App() {
         notify(tr('New device key created. Keep this screen open to register it, then update your Shortcut.'));
       }} />}
       {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
-      {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && !locked && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
       <LoggedBurst scene={scene} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (
         <ReconnectSyncPrompt busy={busy} count={unsyncedChangeCount(loadOfflineWorkspace(session.user.id))}

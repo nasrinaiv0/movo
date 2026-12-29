@@ -6,6 +6,7 @@ import { relativeDay, shown, signed } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
+import { openSearchGlass } from '../lib/nativeSheetGlass';
 import { lockPageScroll } from '../lib/scrollLock';
 
 const LIMIT = 40;
@@ -45,6 +46,11 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const closeTimer = useRef(null);
+  useEffect(() => {
+    if (closing) return;
+    const overlay = dialogRef.current;
+    return openSearchGlass({ overlay, bar: overlay.querySelector('.search-bar') });
+  }, [closing]);
   // Filtering follows the typed text a beat behind, so typing stays instant even over thousands of records.
   const deferredQuery = useDeferredValue(query);
   const terms = useMemo(() => deferredQuery.trim().toLowerCase().split(/\s+/).filter(Boolean), [deferredQuery]);

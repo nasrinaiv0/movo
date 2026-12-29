@@ -26,6 +26,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "cancelQuestion", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "authenticateDeviceOwner", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setChrome", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setStatusNotice", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setControlGlass", returnType: CAPPluginReturnPromise),
@@ -672,7 +673,23 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         case .touchID: type = "touchId"
         default: type = available ? "biometric" : "none"
         }
-        call.resolve(["available": available, "type": type])
+        // Owner authentication can still work while biometry is locked out.
+        let ownerAvailable = LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        call.resolve(["available": available, "type": type, "deviceOwnerAvailable": ownerAvailable])
+    }
+
+    // Only the active profile gate requests this policy. iOS chooses the
+    // initial challenge and owns all passcode entry, retries and cancellation.
+    @objc func authenticateDeviceOwner(_ call: CAPPluginCall) {
+        let context = LAContext()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
+            call.resolve(["success": false])
+            return
+        }
+        let reason = call.getString("reason") ?? "Unlock MOVO"
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, _ in
+            call.resolve(["success": success])
+        }
     }
 
     @objc func authenticate(_ call: CAPPluginCall) {

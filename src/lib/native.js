@@ -256,8 +256,12 @@ export async function showNativeNotification(title, body, tag) {
 export async function nativeBiometricStatus() {
   try { return await MovoNative.biometricStatus(); } catch { return { available: false, type: 'none' }; }
 }
+export async function nativeAuthenticateDeviceOwner(reason) {
+  if (nativePlatform() !== 'ios') return false;
+  try { return (await MovoNative.authenticateDeviceOwner({ reason })).success === true; } catch { return false; }
+}
 export async function nativeAuthenticate(reason) {
-  try { const { success } = await MovoNative.authenticate({ reason }); return !!success; } catch { return false; }
+  try { const { success } = await MovoNative.authenticate({ reason }); return success === true; } catch { return false; }
 }
 
 
