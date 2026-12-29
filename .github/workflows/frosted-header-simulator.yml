@@ -14,12 +14,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   capture:
-    runs-on: xcode-27
-    # Wait before requesting the same hosted Mac as the simulator and IPA jobs.
-    # Superseded PR captures can still be cancelled by the workflow above.
-    concurrency:
-      group: movo-xcode-27
-      queue: max
+    # Safari renders the web build. Keep native compilation and signing on their own Xcode 27 pool.
+    runs-on: macos-26
     # Avoid a second round of six screenshots on an increasingly slow simulator.
     strategy:
       max-parallel: 1
@@ -33,26 +29,27 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Select stable Xcode 27.3 and verify the simulator SDK
-        run: python3 scripts/select-ios-toolchain.py --simulator
+      - name: Check Mobile Safari simulator support and select the web revision
+        env:
+          BUILD_SHA: ${{ matrix.variant == 'base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          echo "Safari screenshot SDK $sdk" >> "$GITHUB_STEP_SUMMARY"
+          test "${sdk%%.*}" -ge 26
+          git checkout --detach "$BUILD_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
       - run: npx --yes npm@11.19.1 ci
-      - name: Build the PR head
-        if: matrix.variant == 'head'
-        run: |
-          CI=true npx react-scripts build
-          mv build "$RUNNER_TEMP/build-head"
-      - name: Build the base
-        if: matrix.variant == 'base'
+      - name: Build the selected revision and restore the PR capture script
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          VARIANT: ${{ matrix.variant }}
         run: |
-          git checkout --detach "$BASE_SHA"
+          set -euo pipefail
           CI=true npx react-scripts build
-          mv build "$RUNNER_TEMP/build-base"
+          mv build "$RUNNER_TEMP/build-$VARIANT"
           git checkout --detach "$HEAD_SHA"
       - name: Capture Mobile Safari on an iPhone simulator
         run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim" "${{ matrix.variant }}"

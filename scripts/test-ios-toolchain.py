@@ -61,11 +61,16 @@ class ToolchainTests(unittest.TestCase):
     def test_duo_build_uses_capable_runner_and_exercises_the_native_ui(self):
         folder = Path(__file__).resolve().parents[1] / ".github/workflows"
         workflow = (folder / "ios-build.yml").read_text()
-        for name, count in [("ios-build", 1), ("apple-app-store-release", 3), ("frosted-header-simulator", 1)]:
+        for name, count in [("ios-build", 1), ("apple-app-store-release", 3), ("companion-apple", 1)]:
             source = (folder / (name + ".yml")).read_text()
             self.assertEqual(count, source.count("runs-on: xcode-27"))
             self.assertEqual(count, source.count("scripts/select-ios-toolchain.py"))
             self.assertNotIn("macos-26", source)
+        # Browser-only QA uses a separate pool. Keep every native workflow pinned above.
+        browser = (folder / "frosted-header-simulator.yml").read_text()
+        self.assertIn("runs-on: macos-26", browser)
+        self.assertIn("xcrun --sdk iphonesimulator --show-sdk-version", browser)
+        self.assertNotIn("xcodebuild -project", browser)
         self.assertLess(workflow.index("scripts/select-ios-toolchain.py"), workflow.index("npx cap sync ios"))
         self.assertIn("--simulator", workflow)
         self.assertIn("--watch-simulator", (folder / "apple-app-store-release.yml").read_text())

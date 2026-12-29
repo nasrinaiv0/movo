@@ -48,9 +48,8 @@ trap cleanup EXIT
 if [ "$VARIANT" != head ]; then start_server "$BASE_BUILD" base 8181; fi
 if [ "$VARIANT" != base ]; then start_server "$HEAD_BUILD" head 8182; fi
 
-UDID="$(xcrun simctl list devices available --json | PYTHONPATH=scripts python3 -c '
+UDID="$(xcrun simctl list devices available --json | python3 -c '
 import json, re, sys
-from ios_toolchain import VERSION
 data = json.load(sys.stdin)["devices"]
 best = None
 for runtime, devices in data.items():
@@ -58,14 +57,16 @@ for runtime, devices in data.items():
     if not m:
         continue
     version = (int(m.group(1)), int(m.group(2)))
+    if version < (26, 0):
+        continue
     for d in devices:
         name = d.get("name", "")
         if name.startswith("iPhone") and "Duo" not in name and d.get("isAvailable", True):
-            rank = (version == tuple(map(int, VERSION.split("."))), version, "Pro" in name and "Max" not in name)
+            rank = (version, "Pro" in name and "Max" not in name)
             if best is None or rank > best[0]:
                 best = (rank, d["udid"], name, runtime)
 if not best:
-    sys.exit("No available iPhone simulator")
+    sys.exit("No available iPhone simulator with iOS 26 or newer")
 print(best[1]); print(best[2], best[3], file=sys.stderr)
 ')"
 xcrun simctl boot "$UDID" 2>/dev/null || true

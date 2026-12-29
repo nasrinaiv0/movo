@@ -598,12 +598,11 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
   }
 });
 
-test('simulators, Safari capture and IPA jobs queue across runs without replacing pending jobs', () => {
+test('native simulators and IPA jobs queue across runs without replacing pending jobs', () => {
   const { simulators } = workflowFor('ios-build.yml').jobs;
   const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
-  const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
   assert.equal(simulators.strategy['max-parallel'], 1);
-  for (const job of [capture, release, delivery]) {
+  for (const job of [release, delivery]) {
     assert.deepEqual(job.concurrency, { group: 'movo-xcode-27', queue: 'max' });
   }
   // Standalone device tests from the IPA menu keep their own queue.
@@ -750,6 +749,23 @@ test('only a protected dispatch can use the Apple API to check or repair listing
   assert.equal(last.run, 'node scripts/apple-release/listing.cjs');
   assert.doesNotMatch(JSON.stringify(listing.steps.slice(0,-1)), /secrets\./);
   assert.match(listing.steps.at(-2).run, /GITHUB_ACTOR_ID.*OWNER_ID[\s\S]+preflight\.cjs --recheck/);
+});
+
+test('browser screenshots do not reserve the signing pool or wait behind a native archive', () => {
+  const workflow = workflowFor('frosted-header-simulator.yml');
+  const { capture } = workflow.jobs;
+  assert.equal(capture['runs-on'], 'macos-26');
+  assert.equal(capture.concurrency, undefined);
+  assert.equal(workflow.concurrency['cancel-in-progress'], true);
+  assert.deepEqual(workflow.permissions, {contents:'read'});
+  assert.doesNotMatch(JSON.stringify(workflow), /movo-xcode-27|xcode-27|secrets\.|cap sync|apple-app-store-release/);
+  const steps = capture.steps;
+  assert.ok(steps.find(step => step.run?.includes('xcrun --sdk iphonesimulator --show-sdk-version')));
+  const select = steps.findIndex(step => step.run?.includes('git checkout --detach "$BUILD_SHA"'));
+  const install = steps.findIndex(step => step.run?.includes('npm@11.19.1 ci'));
+  assert.ok(select >= 0 && install > select, 'use dependencies from the selected revision');
+  assert.match(steps[select].env.BUILD_SHA, /matrix.variant.*base.sha.*head.sha/);
+  assert.match(steps.at(-2).run, /frost-header-simulator/);
 });
 
 test('Mobile Safari captures both builds on separate serial simulator instances and retains both sets', () => {
