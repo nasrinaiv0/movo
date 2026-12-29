@@ -30,6 +30,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Localized login choices · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. On 84e92a4 the new component caused [catalog coverage](https://github.com/nasrinaiv0/movo/actions/runs/52498709039) to fail on two method names. Reproduced locally, translated both complete actions in all 11 catalogs and reran 130 checks. [Evidence and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#biometric-translations).
 
+**Clear records test · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The local suite on 9924d88 found an assertion racing IndexedDB. A synthetic slow store reproduced the failure with the sheet still open. All 44 preference tests passed under that delay after waiting for the actual clear result. [Diagnosis and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#clear-records-completion).
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 

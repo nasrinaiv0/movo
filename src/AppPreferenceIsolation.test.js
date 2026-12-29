@@ -605,7 +605,7 @@ describe('account preference isolation through real App auth transitions', () =>
     expect(mockSavePreferences.mock.calls.filter(([owner]) => owner === B)).toEqual([]);
   });
 
-  const submitClear = async (name = 'clear') => {
+  const submitClear = async (name = 'clear', { pending = false } = {}) => {
     await act(async () => { if (name === 'deleteAccount') mockContext.openDeleteAccount(); else mockContext.setSheet({ name }); });
     const input = container.querySelector('input[aria-label="Type DELETE to confirm"]');
     await act(async () => {
@@ -614,8 +614,17 @@ describe('account preference isolation through real App auth transitions', () =>
     });
     await act(async () => {
       container.querySelector('[role="dialog"] form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-      await new Promise(resolve => setTimeout(resolve, 100));
     });
+    // Account-switch tests deliberately hold their cleanup promises open.
+    if (pending || name === 'deleteAccount') return;
+    // Cloud and IndexedDB cleanup may still be running after a fixed delay.
+    // Check the UI result before asserting on any owner's stored preferences.
+    const deadline = Date.now() + 4000;
+    while (!container.textContent.includes('Records cleared.') &&
+           !container.textContent.includes('Some records could not be cleared.')) {
+      if (Date.now() >= deadline) throw new Error('Clear records did not finish');
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 25)); });
+    }
   };
 
   test('a stale deletion opener cannot be reused after returning to the same account', async () => {
@@ -715,7 +724,7 @@ describe('account preference isolation through real App auth transitions', () =>
     let releaseClear;
     mockClearCloud.mockImplementation(() => new Promise(resolve => { releaseClear = resolve; }));
     await auth(A);
-    await submitClear();
+    await submitClear('clear', { pending: true });
     expect(releaseClear).toEqual(expect.any(Function));
     await auth(B);
     const b = localStorage.getItem(preferenceScopeKey(B));
