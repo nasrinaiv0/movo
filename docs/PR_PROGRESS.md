@@ -22,6 +22,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Single Aries · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The owner revised the lock artwork to one white Aries with glasses, peeking at the bottom only, and a much larger MOVO logo. Verified 105 focused cases and inspected mobile fixtures. See [scope, validation and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#one-white-aries-at-the-bottom). Recheck the new head before packaging.
 
+**Xcode fixture · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. [iPad on c7f5b19](https://github.com/nasrinaiv0/movo/actions/runs/52475693948/job/162346522929) exposed a test inventory that followed the host's real Xcode alias. Reproduced it and isolated the fixture. Verified the alias simulation, 181 Node and 194 Python cases with three Mac-only skips. [Evidence and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#hosted-xcode-alias-regression). Application and production tool selection are unchanged.
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 
