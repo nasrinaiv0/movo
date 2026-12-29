@@ -43,6 +43,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Safari cleanup · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. [Base capture](https://github.com/nasrinaiv0/movo/actions/runs/52599428986/job/162826134092) uploaded all six screenshots and exceeded its deadline during cleanup. Shut down the selected simulator before upload, store the PNGs without recompression and budget time for post-job work. Passed 131 Node tests, 146 Python tests and a simulated failed boot. Three more tests require macOS. [Timing, verification and rollback](engineering/updates/2026-12-29-mobile-release-runners.md#safari-cleanup).
 
+**Capacitor dependency audit · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. Reproduced the [dependency failure](https://github.com/nasrinaiv0/movo/actions/runs/52632167920/job/162873022800) on da9a284. Updated the existing development override for tar to 8.1.12. Both audits now report zero findings. The 18 security tests passed and all five Capacitor templates extracted correctly. [Evidence and recovery](engineering/updates/2026-12-29-mobile-release-runners.md#capacitor-archive-dependency).
+
 ## 2026-12-28 — Reporting rollout and compatibility
 
 Codex · [fix/report-notice-rollout-20261228](https://github.com/nasrinaiv0/movo/tree/fix/report-notice-rollout-20261228) · [Evidence, safeguards and rollback](engineering/updates/2026-12-28-report-notice-rollout.md). No open PRs after [#542](https://github.com/nasrinaiv0/movo/pull/542) merged as 30b7686. The owner approved the reporting rollout. Confirmed the live policy, tested Friends and AI reporting and preserved the notice on current clients. No store delivery, database changes or reviewer grants.

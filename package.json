@@ -98,7 +98,7 @@
     "node-forge": "1.4.4",
     "http-proxy-middleware": "2.0.12",
     "websocket-driver": "0.8.3",
-    "tar": "8.1.0",
+    "tar": "8.1.12",
     "ws@>=7 <8": "7.5.14",
     "ws@>=8 <9": "8.23.1",
     "minimatch@>=11 <12": "11.0.10",
