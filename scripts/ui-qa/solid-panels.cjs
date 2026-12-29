@@ -45,24 +45,40 @@ const output = process.env.QA_OUTPUT || '/tmp/movo-solid-panels';
         const measure = await page.evaluate(() => {
           const dialog = document.querySelector('[role=dialog]');
           const style = dialog && getComputedStyle(dialog), rect = dialog?.getBoundingClientRect();
-          const close = dialog?.querySelector('.sheet-close')?.getBoundingClientRect();
+          const close = dialog?.querySelector('.sheet-close');
+          const hitArea = button => {
+            const r = button.getBoundingClientRect();
+            const x = r.left + r.width / 2, y = r.top + r.height / 2;
+            // The close glyph has expanded hit padding. Test the actual clickable area.
+            return [-21.5, 0, 21.5].every(d =>
+              button.contains(document.elementFromPoint(x + d, y)) &&
+              button.contains(document.elementFromPoint(x, y + d)));
+          };
           return { overflow: document.documentElement.scrollWidth > innerWidth, dialog: dialog && {
             bg: style.backgroundColor, image: style.backgroundImage, blur: style.backdropFilter,
             x: rect.x, right: rect.right, y: rect.y, bottom: rect.bottom, scroll: dialog.scrollWidth, width: dialog.clientWidth,
-            close: close && { width: close.width, height: close.height }
+            reachable: close && hitArea(close)
           }};
         });
         assert.equal(measure.overflow, false, JSON.stringify({ width, mode, screen, measure }));
+        if (screen !== 'menu') assert.ok(measure.dialog, 'Expected ' + screen + ' dialog');
         if (measure.dialog) {
           const d = measure.dialog;
-          assert.equal(d.bg, mode === 'dark' ? 'rgb(28, 28, 30)' : 'rgb(255, 255, 255)');
-          assert.equal(d.image, 'none'); assert.equal(d.blur, 'none');
+          const base = mode === 'dark' ? 'rgb(27, 28, 31)' : 'rgb(244, 245, 248)';
+          const top = mode === 'dark' ? 'rgb(30, 31, 34)' : 'rgb(247, 248, 250)';
+          assert.equal(d.bg, base);
+          assert.equal(d.image, 'linear-gradient(' + top + ', ' + base + ' 150px)');
+          assert.equal(d.blur, 'none');
           assert.ok(d.x >= 0 && d.right <= width + 1 && d.y >= 0 && d.bottom <= 845, JSON.stringify(d));
           assert.ok(d.scroll <= d.width + 1, JSON.stringify({width,mode,screen,d,wide:await page.locator('[role=dialog] *').evaluateAll(es=>es.filter(e=>e.getBoundingClientRect().right>innerWidth-16).map(e=>({tag:e.tagName,cls:e.className,width:e.getBoundingClientRect().width,text:e.textContent?.slice(0,65)})).slice(0,15))}));
-          assert.deepEqual(d.close, { width: 44, height: 44 });
+          assert.equal(d.reachable, true, 'Close must have a 44px hit target');
         }
         results.push({ width, mode, screen, ...measure });
-        if (width === 390) await page.screenshot({ path: `${output}/${screen}-${mode}.png`, fullPage: true });
+        if (width === 390 || width === 320) await page.screenshot({ path: `${output}/${width}-${screen}-${mode}.png`, fullPage: true });
+        if (measure.dialog) {
+          await page.locator('[role=dialog] .sheet-close').click();
+          await page.locator('[role=dialog]').waitFor({state: 'hidden'});
+        }
       }
       await page.close();
     }
