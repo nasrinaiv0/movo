@@ -6,7 +6,7 @@ import { unlockProfile } from './protection';
 import { MovoMark } from '../../components/MovoLogo';
 import Icon from '../../components/Icon';
 import LockScreen from '../../components/LockScreen';
-import LockPeek from '../../components/LockPeek';
+import LockMascot from '../../components/LockMascot';
 import { lockState } from '../../lib/appLock';
 import '../companion.css';
 
@@ -71,8 +71,8 @@ export default function ProfileGate({owner, logout, onUnlockApp}) {
   return <main className="profile-safety" aria-labelledby="profile-lock-title">
     <section className="profile-unlock" aria-busy={pending}>
       <div className="profile-lock-mark" aria-hidden="true">
-        <MovoMark size={168} />
-        <span><Icon name="lock" size={22} /></span>
+        <MovoMark size={76} />
+        <span><Icon name="lock" size={17} /></span>
       </div>
       <h1 id="profile-lock-title">{tr('Movo is locked')}</h1>
       <p role="status" aria-live="polite">
@@ -93,7 +93,7 @@ export default function ProfileGate({owner, logout, onUnlockApp}) {
         confirmLabel:tr('Log out'),danger:true,action:logout,
       })}>{tr('Log out')}</button>
     </section>
-    <LockPeek />
+    <LockMascot />
     {element}
   </main>;
 }

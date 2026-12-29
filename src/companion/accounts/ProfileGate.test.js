@@ -12,13 +12,14 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
 const logout = jest.fn();
 function expectLockArt() {
-  const peek = host.querySelector('.lock-peek');
-  expect(peek.getAttribute('aria-hidden')).toBe('true');
-  expect(peek.children).toHaveLength(1);
-  expect(peek.querySelectorAll('.aries-mascot')).toHaveLength(1);
-  expect(peek.querySelector('.aries--focused .aries-head .aries-glasses')).not.toBeNull();
-  expect(peek.querySelector('.zodiac-mascot')).toBeNull();
-  expect(Number(host.querySelector('.movo-mark').getAttribute('width'))).toBeGreaterThanOrEqual(128);
+  const mascot = host.querySelector('.lock-mascot');
+  expect(mascot.getAttribute('aria-hidden')).toBe('true');
+  expect(mascot.children).toHaveLength(1);
+  expect(mascot.querySelectorAll('.aries-mascot')).toHaveLength(1);
+  expect(mascot.querySelector('.aries--focused .aries-head .aries-glasses')).not.toBeNull();
+  expect(mascot.querySelector('.zodiac-mascot')).toBeNull();
+  expect(mascot.querySelectorAll('.aries-leg')).toHaveLength(2);
+  expect(Number(host.querySelector('.movo-mark').getAttribute('width'))).toBe(host.querySelector('.lock-pad') ? 56 : 76);
 }
 beforeEach(() => {
   jest.resetAllMocks();

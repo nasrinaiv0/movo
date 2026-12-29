@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
-import LockPeek from './LockPeek';
+import LockMascot from './LockMascot';
 import { MovoMark } from './MovoLogo';
 import { verifyPasscode, unlockWithBiometric, lockState } from '../lib/appLock';
 import { t as tr } from '../lib/i18n';
@@ -76,9 +76,9 @@ export default function LockScreen({ onUnlock, onForgot, account, onBiometricUnl
       onResetDevice={onForgot} onRecovered={onUnlock}/>
   </div>;
 
-  return <div className="lock-screen" role="dialog" aria-modal="true" aria-label={tr('Movo is locked')}>
+  return <div className="lock-screen lock-entry" role="dialog" aria-modal="true" aria-label={tr('Movo is locked')}>
     <div className="lock-keyboard" aria-busy={busy}>
-      <MovoMark size={144} />
+      <MovoMark size={56} />
       <h2>{tr('Enter MOVO passcode')}</h2>
       <div className="lock-dots" aria-hidden="true">{Array.from({ length }, (_, i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
       <p className="lock-error" role="alert">{error}</p>
@@ -90,6 +90,6 @@ export default function LockScreen({ onUnlock, onForgot, account, onBiometricUnl
       </div>
       <button type="button" disabled={busy} className="link-button" onClick={() => onProfileFirst ? onProfileFirst() : setRecovering(true)}>{tr('Forgot passcode?')}</button>
     </div>
-    <LockPeek />
+    <LockMascot />
   </div>;
 }

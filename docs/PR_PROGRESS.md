@@ -24,6 +24,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Xcode fixture · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. [iPad on c7f5b19](https://github.com/nasrinaiv0/movo/actions/runs/52475693948/job/162346522929) exposed a test inventory that followed the host's real Xcode alias. Reproduced it and isolated the fixture. Verified the alias simulation, 181 Node and 194 Python cases with three Mac-only skips. [Evidence and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#hosted-xcode-alias-regression). Application and production tool selection are unchanged.
 
+**Standing Aries · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The owner requested standard lock logos and a single standing white Aries at the bottom. Restored 76px and 56px marks, reserved room for both feet, and limited motion to glasses and eyes. Verified 105 focused tests. [Design, validation and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#standing-aries-and-standard-logos). The previous iPhone run passed ten tests. Verify the revised commit separately.
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 
