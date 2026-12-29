@@ -765,7 +765,7 @@ test('browser screenshots do not reserve the signing pool or wait behind a nativ
   const install = steps.findIndex(step => step.run?.includes('npm@11.19.1 ci'));
   assert.ok(select >= 0 && install > select, 'use dependencies from the selected revision');
   assert.match(steps[select].env.BUILD_SHA, /matrix.variant.*base.sha.*head.sha/);
-  assert.match(steps.at(-2).run, /frost-header-simulator/);
+  assert.match(steps.find(step => step.id === 'safari').run, /frost-header-simulator/);
 });
 
 test('Mobile Safari captures both builds on separate serial simulator instances and retains both sets', () => {
@@ -774,5 +774,23 @@ test('Mobile Safari captures both builds on separate serial simulator instances 
   assert.equal(capture.strategy['max-parallel'], 1);
   assert.equal(capture.strategy['fail-fast'], false);
   assert.match(capture.steps.at(-1).with.name, /matrix\.variant/);
-  assert.match(capture.steps.at(-2).run, /frost-header-simulator\.sh.*matrix\.variant/);
+  assert.match(capture.steps.find(step => step.id === 'safari').run, /frost-header-simulator\.sh.*matrix\.variant/);
+});
+
+test('Safari releases just its iPhone before uploading screenshots and leaves time for runner cleanup', () => {
+  const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
+  const [safari, shutdown, upload] = capture.steps.slice(-3);
+  assert.equal(safari.id, 'safari');
+  assert.equal(safari['timeout-minutes'], 75);
+  assert.equal(shutdown.if, "always() && steps.safari.outputs.device != ''");
+  assert.equal(shutdown.env.DEVICE, '${{ steps.safari.outputs.device }}');
+  assert.equal(shutdown.run, 'python3 scripts/ios-simulator-smoke.py shutdown --device "$DEVICE"');
+  assert.equal(shutdown['timeout-minutes'], 6);
+  assert.ok(capture['timeout-minutes'] >= safari['timeout-minutes'] + shutdown['timeout-minutes'] + 30);
+  assert.match(upload.uses, /^actions\/upload-artifact@/);
+  assert.equal(upload.if, 'always()');
+  assert.equal(upload.with['if-no-files-found'], 'error');
+  assert.equal(upload.with['compression-level'], 0);
+  const script = readFileSync(path.join(__dirname, 'ui-qa/frost-header-simulator.sh'), 'utf8');
+  assert.match(script, /device=%s\\n' "\$UDID" >> "\$GITHUB_OUTPUT"[\s\S]*simctl boot "\$UDID"/);
 });

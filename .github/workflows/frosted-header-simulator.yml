@@ -22,7 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         variant: [base, head]
-    timeout-minutes: 75
+    # Run 52599428986 captured all six images, then ran out of time during runner cleanup.
+    # Bound the capture separately so the VM has time for shutdown, upload and post-job hooks.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -52,11 +54,20 @@ jobs:
           mv build "$RUNNER_TEMP/build-$VARIANT"
           git checkout --detach "$HEAD_SHA"
       - name: Capture Mobile Safari on an iPhone simulator
+        id: safari
+        timeout-minutes: 75
         run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim" "${{ matrix.variant }}"
+      - name: Shut down the capture simulator
+        if: always() && steps.safari.outputs.device != ''
+        timeout-minutes: 6
+        env:
+          DEVICE: ${{ steps.safari.outputs.device }}
+        run: python3 scripts/ios-simulator-smoke.py shutdown --device "$DEVICE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: movo-frost-header-simulator-${{ matrix.variant }}
           path: ${{ runner.temp }}/movo-frost-sim/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7

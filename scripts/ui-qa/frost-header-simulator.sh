@@ -69,6 +69,10 @@ if not best:
     sys.exit("No available iPhone simulator with iOS 26 or newer")
 print(best[1]); print(best[2], best[3], file=sys.stderr)
 ')"
+# Let Actions clean up this simulator even when boot or a later capture fails.
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  printf 'device=%s\n' "$UDID" >> "$GITHUB_OUTPUT"
+fi
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
 sleep "$SETTLE"
