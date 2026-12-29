@@ -9,3 +9,9 @@ Read CLAUDE.md, README.md, docs/PR_WORKFLOW.md, docs/PR_PROGRESS.md, relevant ne
 - Commit and push all task changes to the corresponding PR branches before handoff or merge. Verify the remote PR heads and working tree as described in [the PR workflow](docs/PR_WORKFLOW.md).
 - Document evidence, changes, contributor and tests in docs/PR_PROGRESS.md and a dated engineering update BEFORE every commit. Test isolated with fictional data and existing approved resources; inspect actual rendered screenshots; verify new exact-head CI. No fake tests, skipped required gates, blind dependency upgrades or duplicate implementation.
 - No merge, remote migration, paid provisioning, rollout flag activation, production deployment, signing credential use, store submission or production changes without separate explicit owner authorization. Do not upload private code or user data to unapproved external services. Keep all other independent review requirements, including configured GitHub approvals.
+
+## Owner approval for the MOVO reporting rollout
+
+On 28 December 2026 the owner explicitly approved all owner decisions for [PR #543](https://github.com/nasrinaiv0/movo/pull/543), including its merge, production deployment and activation of both AI response reporting and Friends message reporting. **No owner approval is pending for this rollout.** Do not ask again for those actions.
+
+The owner will build the IPA and AAB. Verify technical checks, signed builds and store review results separately. The authorization requirements above continue to apply to unrelated changes.

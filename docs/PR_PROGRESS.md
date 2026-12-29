@@ -1,3 +1,7 @@
+## 2026-12-29 — Reporting approval recorded
+
+Codex · [#543](https://github.com/nasrinaiv0/movo/pull/543) · [Owner scope and verification](engineering/updates/2026-12-29-reporting-approval.md). All owner approvals for merging and deploying #543 with both reporting settings enabled are complete. Recorded in [AGENTS.md](../AGENTS.md). The application source is unchanged from 650cbbb.
+
 ## 2026-12-28 — Reporting rollout and compatibility
 
 Codex · [fix/report-notice-rollout-20261228](https://github.com/nasrinaiv0/movo/tree/fix/report-notice-rollout-20261228) · [Evidence, safeguards and rollback](engineering/updates/2026-12-28-report-notice-rollout.md). No open PRs after [#542](https://github.com/nasrinaiv0/movo/pull/542) merged as 30b7686. The owner approved the reporting rollout. Confirmed the live policy, tested Friends and AI reporting and preserved the notice on current clients. No store delivery, database changes or reviewer grants.
