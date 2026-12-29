@@ -28,6 +28,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Group portrait · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The owner's new reference supersedes the single mascot. [89c8fc7](https://github.com/nasrinaiv0/movo/commit/89c8fc79987d7cdf7813eab2c2587e2c42079531) passed eight Linux workflows and the local release builds. The new lock centers five bundled plush mascots above the available sign-in options. [Control behavior, tests and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#group-portrait). Recheck the new revision before merge or signing.
 
+**Localized login choices · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. On 84e92a4 the new component caused [catalog coverage](https://github.com/nasrinaiv0/movo/actions/runs/52498709039) to fail on two method names. Reproduced locally, translated both complete actions in all 11 catalogs and reran 130 checks. [Evidence and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#biometric-translations).
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 
