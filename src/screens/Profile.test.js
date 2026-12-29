@@ -102,3 +102,20 @@ test('profile editing explains which fields can sync before a signed-in user sav
   expect(el.querySelector('.ep-note').textContent).toContain('With cloud sync enabled, your name, phone number and location can sync to your MOVO account.');
   act(() => root.unmount());
 });
+
+test('switching and editing use distinct buttons and the avatar advertises the right action', () => {
+  const c = makeContext({ openProfiles: jest.fn() });
+  const { el, root } = render(c);
+  const avatar = el.querySelector('.profile-card .avatar').closest('button');
+  expect(avatar.getAttribute('aria-label')).toBe('Switch account');
+  const edit = el.querySelector('.profile-card [aria-label="Edit profile"]');
+  expect(edit.contains(avatar)).toBe(false);
+  act(() => avatar.click());
+  expect(c.openProfiles).toHaveBeenCalledTimes(1);
+  expect(c.go).not.toHaveBeenCalled();
+  act(() => edit.click());
+  expect(c.go).toHaveBeenCalledWith('EditProfile');
+  act(() => el.querySelector('.profile-card-wrap .menu-row').click());
+  expect(c.openProfiles).toHaveBeenCalledTimes(2);
+  act(() => root.unmount());
+});

@@ -2,7 +2,7 @@ import { clearSurfaces, supportsWidgets } from './companion/widgets/bridge';
 import useWidgetLaunch from './companion/widgets/launch';
 import { useProfileGate } from './companion/accounts/protection';
 import ProfileGate from './companion/accounts/ProfileGate';
-import { maskEmail } from './lib/emailPrivacy';
+import { maskEmail, profileDisplayName } from './lib/emailPrivacy';
 import { sameProviderLogin } from './lib/authIdentity';
 import { watchWebAppUpdates } from './lib/webAppUpdate';
 import WebUpdateDialog, { OTHER_DIALOG } from './components/WebUpdateDialog';
@@ -1634,10 +1634,8 @@ function App() {
   const activeNotification = notifications.find(n => n.id === activeNotificationId);
   const markAllRead = () => setPref('readIds', Array.from(new Set([...prefs.readIds, ...allNotifications.map(n => n.id)])));
 
-  const metaName = session?.user?.user_metadata?.full_name;
   const email = session?.user?.email || tr('Local-only session');
-  const defaultName = session?.user?.email ? session.user.email.split('@')[0] : tr('Friend');
-  const name = prefs.profileName.trim() || metaName || defaultName;
+  const name = profileDisplayName(prefs.profileName, session?.user) || tr('Friend');
   const profilePhoto = useProfilePhoto(session, prefs.profilePhoto, setPref, authReady && process.env.NODE_ENV !== 'test');
   const user = { name, email, firstName: name.split(' ')[0], initial: name.slice(0, 1).toUpperCase(), photo: profilePhoto.photo };
 
@@ -3835,7 +3833,7 @@ function App() {
     !showRecoveryNotice&&!SETUP_READING.has(view)&&!logoutRef.current&&(!session?.user||offlineOwnerId===session.user.id);
   const syncInProgress = busy || syncState.status === 'checking';
   if (profileLocked && authReady && session?.user) return <div className={rootClass} style={rootStyle}>
-    <ProfileGate owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
+    <ProfileGate key={session.user.id} owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
   </div>;
   const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
   const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === (record || sheet).id) : null;

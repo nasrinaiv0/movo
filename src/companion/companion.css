@@ -1,5 +1,67 @@
 .companion-portrait { display: inline-grid; place-items: center; max-width: 100%; aspect-ratio: 1; vertical-align: middle; }
 .companion-portrait > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
-.movo-app .profile-safety { padding-inline: 24px; min-height: 100dvh; display: grid; justify-items: center; align-content: center; gap: 18px; }
+.movo-app .profile-safety {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+           max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--text);
+}
+.movo-app .profile-unlock {
+  --control-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto;
+  width: min(100%, 340px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.profile-lock-mark { position: relative; display: grid; margin-bottom: 24px; }
+.profile-lock-mark > span {
+  position: absolute;
+  inset-inline-end: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  background: var(--card-solid);
+  color: var(--accent-ink);
+}
+.movo-app .profile-unlock h1 { margin: 0; font-size: 1.65rem; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; }
+.movo-app .profile-unlock p {
+  margin: 10px 0 24px;
+  max-width: 29ch;
+  min-height: 3em;
+  line-height: 1.5;
+  font-size: 1rem;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.movo-app .profile-unlock > .primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  height: auto;
+  padding: 13px 16px;
+  gap: 9px;
+  font-size: 1rem;
+  white-space: normal;
+  border-radius: 999px;
+}
+.movo-app .profile-unlock > .link-button { padding: 10px 20px; min-height: 48px; margin-top: 10px; font-size: .95rem; color: var(--text); }
+@media (max-height: 440px) {
+  .profile-lock-mark { margin-bottom: 10px; }
+  .movo-app .profile-unlock p { margin: 6px 0 12px; min-height: 0; }
+}
 .movo-app .tx-owner { display: block; overflow-wrap: anywhere; max-width: 100%; text-align: center; font-size: .83rem; color: var(--muted); }

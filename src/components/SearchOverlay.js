@@ -100,11 +100,13 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
     <button type="button" className="search-scrim" data-lg-ignore="" aria-label={tr('Close search')} tabIndex={-1} onClick={() => close()} />
     <div className="search-panel">
       <div className="search-top">
-        <label className="search-bar">
-          <Icon name="search" size={18} />
-          <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" spellCheck="false" aria-label={tr('Filter transactions')} placeholder={tr('Search transactions')} value={query} onChange={(e) => setQuery(e.target.value)} />
-          {query && <button type="button" className="search-clear" aria-label={tr('Clear search')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><Icon name="close" size={14} strokeWidth={2.2} /></button>}
-        </label>
+        <div className="search-bar">
+          <label>
+            <Icon name="search" size={18} />
+            <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" spellCheck="false" aria-label={tr('Filter transactions')} placeholder={tr('Search transactions')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          {query && <button type="button" className="search-clear" aria-label={tr('Clear search')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><span><Icon name="close" size={13} strokeWidth={2.4} /></span></button>}
+        </div>
         <button type="button" className="search-cancel" onClick={() => close()}>{tr('Cancel')}</button>
       </div>
       <div className="search-results" aria-live="polite">

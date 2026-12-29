@@ -1,5 +1,7 @@
 // English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean, Hindi.
 export default [
+  ["Unlock with {method}","I-unlock gamit ang {method}","إلغاء القفل باستخدام {method}","使用{method}解锁","Desbloquear con {method}","Sblocca con {method}","Mit {method} entsperren","Déverrouiller avec {method}","Desbloquear com {method}","{method}でロック解除","{method}(으)로 잠금 해제","{method} से अनलॉक करें"],
+  ["Still locked. Try again.","Naka-lock pa rin. Subukan muli.","لا يزال مقفلاً. حاول مرة أخرى.","仍处于锁定状态。请重试。","Sigue bloqueado. Inténtalo de nuevo.","Ancora bloccato. Riprova.","Noch gesperrt. Versuche es erneut.","Toujours verrouillé. Réessayez.","Ainda bloqueado. Tente novamente.","まだロックされています。もう一度お試しください。","여전히 잠겨 있습니다. 다시 시도하세요.","अभी भी लॉक है। फिर कोशिश करें।"],
   ["MOVO accounts","Mga account sa MOVO","حسابات MOVO","MOVO 账户","Cuentas de MOVO","Account MOVO","MOVO-Konten","Comptes MOVO","Contas MOVO","MOVOアカウント","MOVO 계정","MOVO खाते"],
   ["Switch account","Palitan ang account","تبديل الحساب","切换账户","Cambiar de cuenta","Cambia account","Konto wechseln","Changer de compte","Trocar de conta","アカウントを切り替える","계정 전환","खाता बदलें"],
   ["Remove account","Alisin ang account","إزالة الحساب","移除账户","Quitar cuenta","Rimuovi account","Konto entfernen","Retirer le compte","Remover conta","アカウントを外す","계정 제거","खाता हटाएँ"],
