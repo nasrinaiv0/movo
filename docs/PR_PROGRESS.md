@@ -26,6 +26,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Standing Aries · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The owner requested standard lock logos and a single standing white Aries at the bottom. Restored 76px and 56px marks, reserved room for both feet, and limited motion to glasses and eyes. Verified 105 focused tests. [Design, validation and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#standing-aries-and-standard-logos). The previous iPhone run passed ten tests. Verify the revised commit separately.
 
+**Group portrait · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The owner's new reference supersedes the single mascot. [89c8fc7](https://github.com/nasrinaiv0/movo/commit/89c8fc79987d7cdf7813eab2c2587e2c42079531) passed eight Linux workflows and the local release builds. The new lock centers five bundled plush mascots above the available sign-in options. [Control behavior, tests and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#group-portrait). Recheck the new revision before merge or signing.
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 

@@ -4,6 +4,7 @@ import { nativeAuthenticate, nativeAuthenticateDeviceOwner, nativeBiometricStatu
 import { lockState, verifyPasscode, unlockWithBiometric } from '../../lib/appLock';
 import { unlockProfile } from './protection';
 import ProfileGate from './ProfileGate';
+import LockScreen from '../../components/LockScreen';
 
 jest.mock('../../lib/native', () => ({ nativeAuthenticate: jest.fn(), nativeAuthenticateDeviceOwner: jest.fn(), nativeBiometricStatus: jest.fn() }));
 jest.mock('../../lib/appLock', () => ({ lockState:jest.fn(), verifyPasscode:jest.fn(), unlockWithBiometric:jest.fn() }));
@@ -14,17 +15,24 @@ const logout = jest.fn();
 function expectLockArt() {
   const mascot = host.querySelector('.lock-mascot');
   expect(mascot.getAttribute('aria-hidden')).toBe('true');
-  expect(mascot.children).toHaveLength(1);
-  expect(mascot.querySelectorAll('.aries-mascot')).toHaveLength(1);
-  expect(mascot.querySelector('.aries--focused .aries-head .aries-glasses')).not.toBeNull();
-  expect(mascot.querySelector('.zodiac-mascot')).toBeNull();
-  expect(mascot.querySelectorAll('.aries-leg')).toHaveLength(2);
-  expect(Number(host.querySelector('.movo-mark').getAttribute('width'))).toBe(host.querySelector('.lock-pad') ? 56 : 76);
+  const portraits = [...mascot.querySelectorAll('img')];
+  expect(portraits).toHaveLength(5);
+  expect(new Set(portraits.map(image => image.getAttribute('src'))).size).toBe(5);
+  expect(portraits.every(image => image.alt === '')).toBe(true);
+  expect(mascot.querySelector('.lock-aries .lock-glasses')).not.toBeNull();
+  const brand = host.querySelector('.lock-brand');
+  expect(brand.textContent).toBe('MOVO');
+  expect(brand.compareDocumentPosition(mascot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const choices = host.querySelector('.lock-choices');
+  expect(mascot.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(choices.querySelectorAll('button')).toHaveLength(2);
+  expect(host.querySelector('.movo-mark').getAttribute('width')).toBe('76');
 }
 beforeEach(() => {
   jest.resetAllMocks();
   lockState.mockReturnValue({ enabled:false });
   nativeAuthenticateDeviceOwner.mockResolvedValue(false);
+  nativeBiometricStatus.mockResolvedValue({ available:false });
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -40,7 +48,7 @@ test.each([['faceId','Face ID'], ['touchId','Touch ID'], ['biometric','Verify yo
     await show(type);
     expect(host.querySelector('h1')?.textContent).toMatch(/MOVO is locked/i);
     expect(host.textContent).not.toContain('private-owner');
-    const verify = host.querySelector('.primary-button');
+    const verify = host.querySelector('.lock-choice');
     expect(verify.textContent).toContain(label);
     expect(host.textContent).not.toMatch(/passcode/i);
     let answer;
@@ -63,7 +71,7 @@ test('leaving the protected session invalidates an outstanding prompt', async ()
   await show();
   let answer;
   nativeAuthenticate.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
-  act(() => host.querySelector('.primary-button').click());
+  act(() => host.querySelector('.lock-choice').click());
   act(() => root.render(null));
   await act(async () => { answer(true); });
   expect(unlockProfile).not.toHaveBeenCalled();
@@ -83,8 +91,8 @@ test('Face ID and the iOS passcode option use separate system policies and seria
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} />); });
   expect(nativeAuthenticateDeviceOwner).toHaveBeenCalledTimes(1);
   nativeAuthenticateDeviceOwner.mockClear();
-  const face = host.querySelector('.primary-button');
-  const passcode = host.querySelector('.device-passcode');
+  const face = host.querySelector('.lock-choice');
+  const passcode = host.querySelector('.lock-passcode');
   expect(face.textContent).toContain('Face ID');
   expect(passcode.textContent).toMatch(/device passcode/i);
   expect(host.querySelector('input')).toBeNull();
@@ -105,7 +113,7 @@ test('Face ID and the iOS passcode option use separate system policies and seria
 test('iOS can verify the owner during biometric lockout and drops a late result after switching', async () => {
   nativeBiometricStatus.mockResolvedValue({ available:false, type:'faceId', deviceOwnerAvailable:true });
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} />); });
-  const passcode = host.querySelector('.primary-button');
+  const passcode = host.querySelector('.lock-choice');
   expect(passcode.textContent).toMatch(/device passcode/i);
   expect(host.textContent).not.toContain('Face ID');
   nativeAuthenticateDeviceOwner.mockResolvedValueOnce(true);
@@ -117,7 +125,7 @@ test('iOS can verify the owner during biometric lockout and drops a late result 
   await act(async () => { root.render(<ProfileGate owner="account-b" logout={logout} />); });
   await act(async () => { finish(true); });
   expect(unlockProfile).toHaveBeenCalledTimes(1);
-  expect(host.querySelector('.primary-button').disabled).toBe(false);
+  expect(host.querySelector('.lock-choice').disabled).toBe(false);
   expect(nativeAuthenticate).not.toHaveBeenCalled();
 });
 
@@ -126,12 +134,12 @@ test('a successful passcode response while the app is hidden leaves the account 
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} />); });
   let finish;
   nativeAuthenticateDeviceOwner.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
-  act(() => { host.querySelector('.device-passcode').click(); });
+  act(() => { host.querySelector('.lock-passcode').click(); });
   const visibility = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
   try {
     await act(async () => { finish(true); });
     expect(unlockProfile).not.toHaveBeenCalled();
-    expect(host.querySelector('.device-passcode').disabled).toBe(false);
+    expect(host.querySelector('.lock-passcode').disabled).toBe(false);
   } finally { visibility.mockRestore(); }
 });
 
@@ -147,7 +155,7 @@ test('iOS offers Face ID on entry once, with no prompt loop after cancellation o
   expectLockArt();
   expect(host.querySelector('.lock-pad')).toBeNull();
   nativeAuthenticate.mockResolvedValueOnce(true);
-  await act(async () => { host.querySelector('.primary-button').click(); });
+  await act(async () => { host.querySelector('.lock-choice').click(); });
   expect(unlockProfile).toHaveBeenCalledWith('account-a');
 });
 
@@ -176,6 +184,10 @@ test('the matching MOVO PIN can clear App Lock but cannot authorize the protecte
   expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
   expect(host.textContent).toMatch(/MOVO passcode/i);
   expectLockArt();
+  expect(host.querySelector('.lock-pad')).toBeNull();
+  expect(host.querySelector('.lock-choice').textContent).toContain('Face ID');
+  act(() => host.querySelector('.lock-passcode').click());
+  expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
   const keys = [...host.querySelectorAll('.lock-pad button')];
   expect(keys.map(k=>k.textContent)).toEqual(['1','2','3','4','5','6','7','8','9','','0','']);
   expect(keys[9].getAttribute('aria-label')).toContain('Face ID');
@@ -213,6 +225,7 @@ test('automatic cancellation leaves the MOVO keypad ready, and manual retry igno
   nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
   unlockWithBiometric.mockResolvedValueOnce(false);
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} onUnlockApp={onUnlockApp} />); });
+  act(() => host.querySelector('.lock-passcode').click());
   expect(host.querySelector('.lock-error').textContent).toBe('');
   let finish;
   unlockWithBiometric.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
@@ -224,4 +237,49 @@ test('automatic cancellation leaves the MOVO keypad ready, and manual retry igno
   await act(async () => { finish(true); });
   expect(unlockProfile).not.toHaveBeenCalled();
   expect(onUnlockApp).not.toHaveBeenCalled();
+});
+
+test('app-only passcode opens the keypad directly without offering an unenrolled biometric', async () => {
+  lockState.mockReturnValue({enabled:true, length:6, biometric:false});
+  await act(async () => { root.render(<LockScreen onUnlock={jest.fn()} />); });
+  expect(host.querySelector('.lock-choices')).toBeNull();
+  expect(host.querySelectorAll('.lock-pad button')).toHaveLength(11);
+  expect(unlockWithBiometric).not.toHaveBeenCalled();
+});
+
+test('opening the MOVO keypad and going back clears partial digits without another biometric prompt', async () => {
+  lockState.mockReturnValue({enabled:true, length:6, biometric:true});
+  unlockWithBiometric.mockResolvedValue(false);
+  await act(async () => { root.render(<LockScreen onUnlock={jest.fn()} />); });
+  expectLockArt();
+  act(() => host.querySelector('.lock-passcode').click());
+  act(() => host.querySelector('.lock-pad button').click());
+  expect(host.querySelectorAll('.lock-dots .on')).toHaveLength(1);
+  act(() => host.querySelector('.lock-back').click());
+  expectLockArt();
+  act(() => host.querySelector('.lock-passcode').click());
+  expect(host.querySelectorAll('.lock-dots .on')).toHaveLength(0);
+  expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
+  expect(verifyPasscode).not.toHaveBeenCalled();
+});
+
+test('standalone App Lock names the device biometric and keeps the attempt limit when returning to the group', async () => {
+  lockState.mockReturnValue({ enabled:true, length:4, biometric:true });
+  nativeBiometricStatus.mockResolvedValue({available:true, type:'faceId', deviceOwnerAvailable:true});
+  unlockWithBiometric.mockResolvedValue(false);
+  verifyPasscode.mockResolvedValue(false);
+  await act(async () => { root.render(<LockScreen onUnlock={jest.fn()} />); });
+  expect(host.querySelector('.lock-choice').textContent).toContain('Face ID');
+  expect(host.querySelector('.lock-passcode').textContent).toMatch(/MOVO passcode/);
+  act(() => host.querySelector('.lock-passcode').click());
+  for (let digit = 0; digit < 20; digit++) {
+    await act(async () => { host.querySelector('.lock-pad button').click(); });
+  }
+  expect(verifyPasscode).toHaveBeenCalledTimes(5);
+  act(() => host.querySelector('.lock-back').click());
+  act(() => host.querySelector('.lock-passcode').click());
+  act(() => host.querySelector('.lock-pad button').click());
+  expect(host.querySelector('.lock-error').textContent).toMatch(/Too many attempts/);
+  expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
+  expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
 });
