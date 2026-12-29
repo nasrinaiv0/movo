@@ -11,6 +11,15 @@ jest.mock('./protection', () => ({ unlockProfile: jest.fn() }));
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
 const logout = jest.fn();
+function expectLockArt() {
+  const peek = host.querySelector('.lock-peek');
+  expect(peek.getAttribute('aria-hidden')).toBe('true');
+  expect(peek.children).toHaveLength(1);
+  expect(peek.querySelectorAll('.aries-mascot')).toHaveLength(1);
+  expect(peek.querySelector('.aries--focused .aries-head .aries-glasses')).not.toBeNull();
+  expect(peek.querySelector('.zodiac-mascot')).toBeNull();
+  expect(Number(host.querySelector('.movo-mark').getAttribute('width'))).toBeGreaterThanOrEqual(128);
+}
 beforeEach(() => {
   jest.resetAllMocks();
   lockState.mockReturnValue({ enabled:false });
@@ -134,8 +143,7 @@ test('iOS offers Face ID on entry once, with no prompt loop after cancellation o
   await showAgain();
   expect(nativeAuthenticateDeviceOwner).toHaveBeenCalledTimes(1);
   expect(unlockProfile).not.toHaveBeenCalled();
-  expect(host.querySelectorAll('.lock-peek .zodiac-mascot').length).toBeGreaterThanOrEqual(2);
-  expect(host.querySelector('.lock-peek').getAttribute('aria-hidden')).toBe('true');
+  expectLockArt();
   expect(host.querySelector('.lock-pad')).toBeNull();
   nativeAuthenticate.mockResolvedValueOnce(true);
   await act(async () => { host.querySelector('.primary-button').click(); });
@@ -166,6 +174,7 @@ test('the matching MOVO PIN can clear App Lock but cannot authorize the protecte
   expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
   expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
   expect(host.textContent).toMatch(/MOVO passcode/i);
+  expectLockArt();
   const keys = [...host.querySelectorAll('.lock-pad button')];
   expect(keys.map(k=>k.textContent)).toEqual(['1','2','3','4','5','6','7','8','9','','0','']);
   expect(keys[9].getAttribute('aria-label')).toContain('Face ID');

@@ -77,9 +77,8 @@ export default function LockScreen({ onUnlock, onForgot, account, onBiometricUnl
   </div>;
 
   return <div className="lock-screen" role="dialog" aria-modal="true" aria-label={tr('Movo is locked')}>
-    <LockPeek />
     <div className="lock-keyboard" aria-busy={busy}>
-      <MovoMark size={56} />
+      <MovoMark size={144} />
       <h2>{tr('Enter MOVO passcode')}</h2>
       <div className="lock-dots" aria-hidden="true">{Array.from({ length }, (_, i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
       <p className="lock-error" role="alert">{error}</p>
@@ -91,5 +90,6 @@ export default function LockScreen({ onUnlock, onForgot, account, onBiometricUnl
       </div>
       <button type="button" disabled={busy} className="link-button" onClick={() => onProfileFirst ? onProfileFirst() : setRecovering(true)}>{tr('Forgot passcode?')}</button>
     </div>
+    <LockPeek />
   </div>;
 }

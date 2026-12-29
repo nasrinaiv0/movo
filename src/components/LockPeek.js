@@ -1,14 +1,13 @@
 import React from 'react';
-import { ZodiacMascot } from './ZodiacMascots';
+import AriesMascot from './AriesMascot';
+import { ChristmasBonnetContext } from './ChristmasBonnet';
 import './LockPeek.css';
 
-// The same cast for every owner. No account details or interactive targets
-// are exposed before verification.
+// Keep the lock independent of the signed-in owner's theme and mascot.
 export default React.memo(function LockPeek() {
   return <div className="lock-peek" aria-hidden="true">
-    <ZodiacMascot sign="aries" />
-    <ZodiacMascot sign="leo" />
-    <ZodiacMascot sign="taurus" />
-    <ZodiacMascot sign="pisces" />
+    <ChristmasBonnetContext.Provider value={false}>
+      <AriesMascot state="focused" size="100%" animated={false} />
+    </ChristmasBonnetContext.Provider>
   </div>;
 });

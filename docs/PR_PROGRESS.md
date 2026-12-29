@@ -20,6 +20,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **iOS 27.3 and lock screen · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. Fixed the blocking policy check on 80ffb59. Added one automatic iOS challenge, a shared MOVO keypad for matching enrolled locks, animated edge mascots and clear search glass. Pin the final 27C47 toolchain while keeping the iOS 15 minimum. Passed 95 focused Jest, 181 Node and 194 Python cases with three more macOS-only checks deferred. [Evidence, risk and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#automatic-face-id-peeking-mascots-and-the-ios-273-sdk). Repeat hosted tests before merge and signed delivery.
 
+**Single Aries · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. The owner revised the lock artwork to one white Aries with glasses, peeking at the bottom only, and a much larger MOVO logo. Verified 105 focused cases and inspected mobile fixtures. See [scope, validation and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#one-white-aries-at-the-bottom). Recheck the new head before packaging.
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 
