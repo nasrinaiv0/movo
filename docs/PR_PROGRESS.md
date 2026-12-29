@@ -1,3 +1,13 @@
+## 2026-12-29 — Reporting approval recorded
+
+Codex · [#543](https://github.com/nasrinaiv0/movo/pull/543) · [Owner scope and verification](engineering/updates/2026-12-29-reporting-approval.md). All owner approvals for merging and deploying #543 with both reporting settings enabled are complete. Recorded in [AGENTS.md](../AGENTS.md). The application source is unchanged from 650cbbb.
+
+## 2026-12-28 — Reporting rollout and compatibility
+
+Codex · [fix/report-notice-rollout-20261228](https://github.com/nasrinaiv0/movo/tree/fix/report-notice-rollout-20261228) · [Evidence, safeguards and rollback](engineering/updates/2026-12-28-report-notice-rollout.md). No open PRs after [#542](https://github.com/nasrinaiv0/movo/pull/542) merged as 30b7686. The owner approved the reporting rollout. Confirmed the live policy, tested Friends and AI reporting and preserved the notice on current clients. No store delivery, database changes or reviewer grants.
+
+**Build isolation · Codex · [#543](https://github.com/nasrinaiv0/movo/pull/543)** — Reproduced 23 deployment-dependent test failures on the AI-enabled rebuild. Made the legacy fixtures explicit and added checks for reportable history. [Both modes passed 62 API tests](engineering/updates/2026-12-28-report-notice-rollout.md#build-isolation-follow-up). No change to shipped behavior.
+
 ## 2026-12-28 — Reported transaction card regression
 
 Codex · [fix/report-card-checks-20261228](https://github.com/nasrinaiv0/movo/tree/fix/report-card-checks-20261228) · [Failure, validation, security and rollback](engineering/updates/2026-12-28-friend-report-card-regression.md). [#541](https://github.com/nasrinaiv0/movo/pull/541) merged as f9eca6d with all three required checks green. On main the PostgreSQL 18 fixture mistook timestamp digits for an amount. The follow-up compares the exact server response and stored record. No open PRs at start.

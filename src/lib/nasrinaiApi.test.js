@@ -69,7 +69,7 @@ describe('MOVO chat history reads', () => {
 
   beforeEach(() => {
     env = process.env;
-    process.env = { ...env, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'anon', NASRINAI_API_KEY: '' };
+    process.env = { ...env, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'anon', NASRINAI_API_KEY: '', MOVO_AI_REPORTS_ENABLED: 'false' };
     db = { auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'owner-1' } } }) }, from: jest.fn() };
     createClient.mockReturnValue(db);
   });
@@ -172,6 +172,28 @@ describe('MOVO chat history reads', () => {
     await handler({ method: 'GET', headers, query: { conversationId: 'chat-1' } }, res);
     expect(res.statusCode).toBeGreaterThanOrEqual(400);
     expect(res.body).not.toContain('CANARY');
+  });
+
+  test.each(['false', 'true'])('only verified assistant history can be reported with reporting set to %s', async flag => {
+    process.env.MOVO_AI_REPORTS_ENABLED = flag;
+    const conversations = query();
+    conversations.maybeSingle.mockResolvedValue({ data: { id: 'chat-1', user_id: 'owner-1' } });
+    const messages = query();
+    const row = { user_id: 'owner-1', conversation_id: 'chat-1', role: 'assistant', content: 'Fixture' };
+    messages.range.mockResolvedValue({ data: [
+      { ...row, id: 'verified', server_generated: true },
+      { ...row, id: 'legacy', server_generated: false },
+      { ...row, id: 'prompt', role: 'user', server_generated: false },
+    ] });
+    db.from.mockReturnValueOnce(conversations).mockReturnValueOnce(messages);
+    const res = response();
+    await handler({ method: 'GET', headers, query: { conversationId: 'chat-1' } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(messages.select.mock.calls[0][0].split(',').includes('server_generated')).toBe(flag === 'true');
+    const history = JSON.parse(res.body).messages;
+    expect(history).toHaveLength(3);
+    expect(history.filter(message => message.reportable).map(message => message.id))
+      .toEqual(flag === 'true' ? ['verified'] : []);
   });
 
   test('returns recent messages in chronological order and exposes another page', async () => {

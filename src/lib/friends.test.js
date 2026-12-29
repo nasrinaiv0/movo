@@ -76,3 +76,26 @@ test('uses native HTTP and decodes string JSON from older WebViews', async () =>
   await expect(friendsRequest({ access_token: 'account-token' })).resolves.toEqual({ friends: [] });
   expect(CapacitorHttp.request).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', headers: { Authorization: 'Bearer account-token' } }));
 });
+
+test.each(['directory', 'report_message', 'block'])('web and native %s send the same notice capability without changing the payload', async action => {
+  const originalFetch = global.fetch;
+  const session = { access_token: 'fixture' };
+  const payload = action === 'directory' ? {} : { connectionId: 'connection', messageId: 'message' };
+  try {
+    global.fetch = jest.fn().mockResolvedValue({ status: 200, json: async () => ({ ok: true }) });
+    isNativeApp.mockReturnValue(false);
+    await friendsRequest(session, action, payload);
+    const web = global.fetch.mock.calls[0][1];
+    isNativeApp.mockReturnValue(true);
+    CapacitorHttp.request.mockResolvedValue({ status: 200, data: { ok: true } });
+    await friendsRequest(session, action, payload);
+    const native = CapacitorHttp.request.mock.calls.at(-1)[0];
+    expect(web.headers['X-MOVO-Report-Notice']).toBe(action === 'block' ? undefined : 'message-copy-v1');
+    expect(native.headers).toEqual(web.headers);
+    expect(native.data).toEqual({ ...payload, action });
+    expect(JSON.parse(web.body)).toEqual(native.data);
+  } finally {
+    global.fetch = originalFetch;
+    isNativeApp.mockReturnValue(false);
+  }
+});
