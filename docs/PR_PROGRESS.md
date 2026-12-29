@@ -2,6 +2,8 @@
 
 Codex · [fix/audit-privacy-ui-isolation-20261229](https://github.com/nasrinaiv0/movo/tree/fix/audit-privacy-ui-isolation-20261229) · [Reproduction, tests, scope and rollback](engineering/updates/2026-12-29-audit-repairs.md). Started from c1c6db2 with no open PRs. Corrected profile sync wording, billing layout and Wallet canvas sizing. Added the missing SQL suites to disposable CI and updated the UI checks. No production changes.
 
+**Billing follow-up · Codex · [#544](https://github.com/nasrinaiv0/movo/pull/544)** — A longer synthetic price overlapped the active badge at 320px. Let the price group move below the tier and assert that the boxes never intersect. [Database CI](https://github.com/nasrinaiv0/movo/actions/runs/52426254475) passed on both versions at fcd1156. See the [updated verification notes](engineering/updates/2026-12-29-audit-repairs.md#long-price-follow-up).
+
 ## 2026-12-29 — Reporting approval recorded
 
 Codex · [#543](https://github.com/nasrinaiv0/movo/pull/543) · [Owner scope and verification](engineering/updates/2026-12-29-reporting-approval.md). All owner approvals for merging and deploying #543 with both reporting settings enabled are complete. Recorded in [AGENTS.md](../AGENTS.md). The application source is unchanged from 650cbbb.

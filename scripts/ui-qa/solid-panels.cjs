@@ -75,6 +75,41 @@ const output = process.env.QA_OUTPUT || '/tmp/movo-solid-panels';
         }
         results.push({ width, mode, screen, ...measure });
         if (width === 390 || width === 320) await page.screenshot({ path: `${output}/${width}-${screen}-${mode}.png`, fullPage: true });
+        if (screen === 'usage') {
+          // A tier badge can overlap the price without increasing dialog.scrollWidth.
+          // Exercise long localized text in the fixture only, after the normal screenshot.
+          const overlaps = await page.evaluate(() => {
+            const dialog = document.querySelector('[role=dialog]');
+            const rows = [...dialog.querySelectorAll('.plan-tier-prices li')];
+            if (rows.length !== 2) throw Error('Expected both plan tiers');
+            const issues = [];
+            for (const row of rows) {
+              const amounts = row.querySelectorAll('.plan-tier-amounts span');
+              if (amounts.length !== 2) throw Error('Expected monthly and annual prices');
+              const check = phase => {
+                for (const part of row.querySelectorAll('.plan-tier-name strong, .plan-tier-name em')) {
+                  const label = part.getBoundingClientRect();
+                  for (const amount of amounts) {
+                    const price = amount.getBoundingClientRect();
+                    if (price.left < label.right && price.right > label.left &&
+                        price.top < label.bottom && price.bottom > label.top) issues.push(phase + ' overlap');
+                  }
+                }
+                if (dialog.scrollWidth > dialog.clientWidth + 1) issues.push(phase + ' overflow');
+              };
+              check('regular');
+              amounts.forEach((amount, i) => {
+                const value = amount.querySelector('b');
+                value.textContent = '123.456.789,00 IDR';
+                amount.replaceChildren(value, i ? ' Jahresabonnement' : ' Monatsabonnement');
+                amount.style.fontSize = '16px';
+              });
+              check('long');
+            }
+            return issues;
+          });
+          assert.deepEqual(overlaps, [], JSON.stringify({ width, mode, overlaps }));
+        }
         if (measure.dialog) {
           await page.locator('[role=dialog] .sheet-close').click();
           await page.locator('[role=dialog]').waitFor({state: 'hidden'});
