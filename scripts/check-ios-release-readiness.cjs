@@ -105,7 +105,7 @@ function checkReleaseContract({ capacitor, project, swift, info, icon, codemagic
     const compliance = scripts.indexOf('script: node scripts/check-store-compliance.cjs apple build');
     const toolchain = scripts.indexOf('script: python3 scripts/apple-release/release.py tools');
     const install = scripts.findIndex(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line));
-    return exact(environment, "xcode: '27.2'")
+    return exact(environment, "xcode: '27.3'")
       && exact(signing, 'distribution_type: app_store')
       && exact(signing, 'bundle_identifier: ' + BUNDLE_ID)
       && exact(integrations, 'app_store_connect: MOVO_ASC')

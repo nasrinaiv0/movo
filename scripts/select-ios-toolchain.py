@@ -27,7 +27,12 @@ def main():
         try:
             # A versioned alias on the runner can resolve to a release candidate.
             actual = os.path.realpath(app)
-            if re.search(r"beta|release[\s_.-]*candidate|rc\d*\.app|preview|[\r\n]", app + " " + actual, re.I):
+            # Apple shipped 27C47 as final on Dec 14. The hosted runner retained
+            # this directory name. Still require the exact binary and SDKs below.
+            final_alias = (VERSION == "27.3" and BUILD == "27C47" and
+                           actual == "/Applications/Xcode_27.3_Release_Candidate.app" and
+                           app in (actual, "/Applications/Xcode_27.3.app", "/Applications/Xcode_27.3.0.app"))
+            if not final_alias and re.search(r"beta|release[\s_.-]*candidate|rc\d*\.app|preview|[\r\n]", app + " " + actual, re.I):
                 continue
             with open(os.path.join(app, "Contents", "Info.plist"), "rb") as source:
                 value = plistlib.load(source).get("CFBundleShortVersionString")

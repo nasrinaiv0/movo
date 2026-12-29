@@ -1,13 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirmController } from '../../components/ConfirmDialog';
 import { nativeAuthenticate, nativeAuthenticateDeviceOwner, nativeBiometricStatus } from '../../lib/native';
 import { t as tr } from '../../lib/i18n';
 import { unlockProfile } from './protection';
 import { MovoMark } from '../../components/MovoLogo';
 import Icon from '../../components/Icon';
+import LockScreen from '../../components/LockScreen';
+import LockPeek from '../../components/LockPeek';
+import { lockState } from '../../lib/appLock';
 import '../companion.css';
 
-export default function ProfileGate({owner, logout}) {
+export default function ProfileGate({owner, logout, onUnlockApp}) {
   const { confirm, element } = useConfirmController();
   const [phase, setPhase] = useState('ready');
   const [status, setStatus] = useState(null);
@@ -15,10 +18,17 @@ export default function ProfileGate({owner, logout}) {
   const biometric = status?.available || !deviceOwner;
   const method = status?.type === 'faceId' ? 'Face ID' : status?.type === 'touchId' ? 'Touch ID' : '';
   const activePrompt = useRef(null);
+  const attempted = useRef(false);
+  const [profileFirst, setProfileFirst] = useState(false);
+  const appLock = onUnlockApp && lockState();
+  const sharedPad = !profileFirst && deviceOwner && status?.available && appLock?.enabled &&
+    appLock.biometric && appLock.ownerId === owner;
   const pending = phase === 'biometric' || phase === 'owner';
 
   useEffect(() => {
     let active = true;
+    attempted.current = false;
+    setProfileFirst(false);
     setPhase('ready');
     setStatus(null);
     nativeBiometricStatus().then(value => {
@@ -27,8 +37,9 @@ export default function ProfileGate({owner, logout}) {
     return () => { active = false; activePrompt.current = null; };
   }, [owner]);
 
-  async function verify(policy) {
+  const verify = useCallback(async (policy, automatic = false) => {
     if (document.hidden || activePrompt.current || element) return;
+    attempted.current = true;
     const prompt = {};
     activePrompt.current = prompt;
     setPhase(policy);
@@ -39,10 +50,26 @@ export default function ProfileGate({owner, logout}) {
     if (verified && !document.hidden) {
       setPhase('ready');
       unlockProfile(owner);
-    } else setPhase('retry');
-  }
+    } else setPhase(automatic ? 'ready' : 'retry');
+  }, [owner, element]);
+
+  // One system challenge per locked session. Cancelling returns control to
+  // the person, even if the system prompt causes a visibility change.
+  useEffect(() => {
+    if (sharedPad || !deviceOwner || !status?.available || status.type !== 'faceId') return;
+    const start = () => { if (!attempted.current) verify('owner', true); };
+    start();
+    document.addEventListener('visibilitychange', start);
+    return () => document.removeEventListener('visibilitychange', start);
+  }, [sharedPad, deviceOwner, status, verify]);
+
+  // Both locks have opted into the same native biometric policy. The MOVO
+  // PIN alone clears only App Lock. Recovery must first pass the profile gate.
+  if (sharedPad) return <LockScreen onUnlock={onUnlockApp} onProfileFirst={() => setProfileFirst(true)}
+    onBiometricUnlock={() => { unlockProfile(owner); onUnlockApp(); }} />;
 
   return <main className="profile-safety" aria-labelledby="profile-lock-title">
+    <LockPeek />
     <section className="profile-unlock" aria-busy={pending}>
       <div className="profile-lock-mark" aria-hidden="true">
         <MovoMark size={76} />

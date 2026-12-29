@@ -17,7 +17,7 @@ def inspect_app(app, platform):
     if info.get('CFBundleIdentifier') != 'com.nasrinai.movo' or info.get('DTPlatformName') != platform:
         raise ValueError('Incorrect MOVO app or platform.')
     if not ios_toolchain.matches_product(info, platform):
-        raise ValueError('Expected Xcode 27.2 (27B52) and the 27.2 SDK in the built product.')
+        raise ValueError('Expected Xcode 27.3 (27C47) and the 27.3 SDK in the built product.')
     if any(p.is_symlink() or p.suffix.lower() in {'.mobileprovision', '.p8', '.p12', '.key', '.pem'}
            for p in app.rglob('*')):
         raise ValueError('Unexpected link or signing material in the unsigned app.')

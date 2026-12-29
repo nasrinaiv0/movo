@@ -1,16 +1,20 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { nativeAuthenticate, nativeAuthenticateDeviceOwner, nativeBiometricStatus } from '../../lib/native';
+import { lockState, verifyPasscode, unlockWithBiometric } from '../../lib/appLock';
 import { unlockProfile } from './protection';
 import ProfileGate from './ProfileGate';
 
 jest.mock('../../lib/native', () => ({ nativeAuthenticate: jest.fn(), nativeAuthenticateDeviceOwner: jest.fn(), nativeBiometricStatus: jest.fn() }));
+jest.mock('../../lib/appLock', () => ({ lockState:jest.fn(), verifyPasscode:jest.fn(), unlockWithBiometric:jest.fn() }));
 jest.mock('./protection', () => ({ unlockProfile: jest.fn() }));
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
 const logout = jest.fn();
 beforeEach(() => {
   jest.resetAllMocks();
+  lockState.mockReturnValue({ enabled:false });
+  nativeAuthenticateDeviceOwner.mockResolvedValue(false);
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -67,6 +71,8 @@ test('log out still requires a separate confirmation', async () => {
 test('Face ID and the iOS passcode option use separate system policies and serialize prompts', async () => {
   nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
   await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} />); });
+  expect(nativeAuthenticateDeviceOwner).toHaveBeenCalledTimes(1);
+  nativeAuthenticateDeviceOwner.mockClear();
   const face = host.querySelector('.primary-button');
   const passcode = host.querySelector('.device-passcode');
   expect(face.textContent).toContain('Face ID');
@@ -117,4 +123,95 @@ test('a successful passcode response while the app is hidden leaves the account 
     expect(unlockProfile).not.toHaveBeenCalled();
     expect(host.querySelector('.device-passcode').disabled).toBe(false);
   } finally { visibility.mockRestore(); }
+});
+
+test('iOS offers Face ID on entry once, with no prompt loop after cancellation or a re-render', async () => {
+  nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
+  const showAgain = () => act(async () => {
+    root.render(<React.StrictMode><ProfileGate owner="account-a" logout={logout} /></React.StrictMode>);
+  });
+  await showAgain();
+  await showAgain();
+  expect(nativeAuthenticateDeviceOwner).toHaveBeenCalledTimes(1);
+  expect(unlockProfile).not.toHaveBeenCalled();
+  expect(host.querySelectorAll('.lock-peek .zodiac-mascot').length).toBeGreaterThanOrEqual(2);
+  expect(host.querySelector('.lock-peek').getAttribute('aria-hidden')).toBe('true');
+  expect(host.querySelector('.lock-pad')).toBeNull();
+  nativeAuthenticate.mockResolvedValueOnce(true);
+  await act(async () => { host.querySelector('.primary-button').click(); });
+  expect(unlockProfile).toHaveBeenCalledWith('account-a');
+});
+
+test('iOS waits for the foreground to start the owner challenge, then unlocks the active profile only', async () => {
+  const visibility = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  try {
+    nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
+    nativeAuthenticateDeviceOwner.mockResolvedValue(true);
+    await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} />); });
+    expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
+    visibility.mockReturnValue(false);
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(nativeAuthenticateDeviceOwner).toHaveBeenCalledTimes(1);
+    expect(unlockProfile).toHaveBeenCalledWith('account-a');
+  } finally { visibility.mockRestore(); }
+});
+
+test('the matching MOVO PIN can clear App Lock but cannot authorize the protected profile', async () => {
+  const onUnlockApp = jest.fn();
+  lockState.mockReturnValue({ enabled:true, ownerId:'account-a', biometric:true, length:4 });
+  nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
+  unlockWithBiometric.mockResolvedValue(false);
+  verifyPasscode.mockResolvedValue(true);
+  await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} onUnlockApp={onUnlockApp} />); });
+  expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
+  expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
+  expect(host.textContent).toMatch(/MOVO passcode/i);
+  const keys = [...host.querySelectorAll('.lock-pad button')];
+  expect(keys.map(k=>k.textContent)).toEqual(['1','2','3','4','5','6','7','8','9','','0','']);
+  expect(keys[9].getAttribute('aria-label')).toContain('Face ID');
+  expect(keys[11].getAttribute('aria-label')).toMatch(/delete/i);
+  for (const index of [0,1,8,11,2,10]) await act(async () => { keys[index].click(); });
+  expect(verifyPasscode).toHaveBeenCalledWith('1230');
+  expect(onUnlockApp).toHaveBeenCalledTimes(1);
+  expect(unlockProfile).not.toHaveBeenCalled();
+});
+
+test('one authorized native biometric can satisfy both enrolled locks without two prompts', async () => {
+  const onUnlockApp = jest.fn();
+  lockState.mockReturnValue({ enabled:true, ownerId:'account-a', biometric:true, length:6 });
+  nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
+  unlockWithBiometric.mockResolvedValue(true);
+  await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} onUnlockApp={onUnlockApp} />); });
+  expect(unlockWithBiometric).toHaveBeenCalledTimes(1);
+  expect(onUnlockApp).toHaveBeenCalledTimes(1);
+  expect(unlockProfile).toHaveBeenCalledWith('account-a');
+  expect(nativeAuthenticateDeviceOwner).not.toHaveBeenCalled();
+});
+
+test('another owner’s MOVO passcode is never offered as a profile credential', async () => {
+  lockState.mockReturnValue({ enabled:true, ownerId:'account-b', biometric:true, length:4 });
+  nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
+  await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} onUnlockApp={jest.fn()} />); });
+  expect(host.querySelector('.lock-pad')).toBeNull();
+  expect(unlockWithBiometric).not.toHaveBeenCalled();
+  expect(unlockProfile).not.toHaveBeenCalled();
+});
+
+test('automatic cancellation leaves the MOVO keypad ready, and manual retry ignores stale responses', async () => {
+  const onUnlockApp = jest.fn();
+  lockState.mockReturnValue({ enabled:true, ownerId:'account-a', biometric:true, length:6 });
+  nativeBiometricStatus.mockResolvedValue({ available:true, type:'faceId', deviceOwnerAvailable:true });
+  unlockWithBiometric.mockResolvedValueOnce(false);
+  await act(async () => { root.render(<ProfileGate owner="account-a" logout={logout} onUnlockApp={onUnlockApp} />); });
+  expect(host.querySelector('.lock-error').textContent).toBe('');
+  let finish;
+  unlockWithBiometric.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  const retry = host.querySelector('.lock-alt');
+  act(() => { retry.click(); retry.click(); });
+  expect(unlockWithBiometric).toHaveBeenCalledTimes(2);
+  expect(host.querySelector('.lock-pad button').disabled).toBe(true);
+  act(() => root.render(null));
+  await act(async () => { finish(true); });
+  expect(unlockProfile).not.toHaveBeenCalled();
+  expect(onUnlockApp).not.toHaveBeenCalled();
 });

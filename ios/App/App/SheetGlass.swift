@@ -7,7 +7,7 @@ import WebKit
 /// web app keeps it invisible for a frame or two while `capture` snapshots the page at screen resolution. Once the
 /// sheet has slid in, `show` places that snapshot, the dim layer and a glass panel the size of the sheet under the web
 /// view's scroll view and makes the web view transparent, and the page then draws only the sheet's content on top.
-/// Modal sheets have a stationary backdrop. The live guide supplies its own opaque background instead of a snapshot.
+/// Modal sheets have a stationary backdrop. The guide and search supply their own opaque backgrounds instead of a snapshot.
 final class SheetGlass {
     private weak var webView: WKWebView?
     private var captures: [String: UIImage] = [:]
@@ -101,19 +101,35 @@ final class SheetGlass {
         glow.endPoint = CGPoint(x: glow.startPoint.x + 0.84, y: glow.startPoint.y + 0.38)
         glow.colors = [accent.withAlphaComponent(dark ? 0.27 : 0.16).cgColor, accent.withAlphaComponent(0).cgColor]
         container.layer.addSublayer(glow)
+        // Give the search lens a contrasting curved edge to refract without
+        // ever sampling transactions, keyboard contents or a web snapshot.
+        let search = id.hasPrefix("guide-search-") && !UIAccessibility.isDarkerSystemColorsEnabled
+        if search {
+            let band = CAShapeLayer()
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: frame.minX - frame.height, y: frame.maxY))
+            path.addCurve(to: CGPoint(x: frame.maxX + frame.height, y: frame.minY - frame.height),
+                          controlPoint1: CGPoint(x: frame.midX, y: frame.maxY + frame.height * 0.5),
+                          controlPoint2: CGPoint(x: frame.midX, y: frame.minY - frame.height * 0.8))
+            band.path = path.cgPath
+            band.fillColor = nil
+            band.strokeColor = accent.withAlphaComponent(dark ? 0.18 : 0.10).cgColor
+            band.lineWidth = frame.height * 0.6
+            container.layer.addSublayer(band)
+        }
         let tint = UIColor(white: dark ? 0.11 : 1, alpha: UIAccessibility.isDarkerSystemColorsEnabled ? 0.72 : 0.28)
         install(id: id, in: web, container: container, frame: frame, radius: radius,
-                bottomRadius: radius, tint: tint, dark: dark)
+                bottomRadius: radius, tint: tint, dark: dark, search: search)
         return true
     }
 
     private func install(id: String, in web: WKWebView, container: UIView, frame: CGRect, radius: CGFloat,
-                         bottomRadius: CGFloat, tint: UIColor, dark: Bool) {
+                         bottomRadius: CGFloat, tint: UIColor, dark: Bool, search: Bool = false) {
         hide()
         container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         container.isUserInteractionEnabled = false
         container.accessibilityElementsHidden = true
-        let panel = UIVisualEffectView(effect: Self.effect(tint: tint, dark: dark))
+        let panel = UIVisualEffectView(effect: Self.effect(tint: tint, dark: dark, search: search))
         panel.frame = frame
         panel.layer.cornerRadius = radius
         panel.layer.cornerCurve = .continuous
@@ -162,10 +178,10 @@ final class SheetGlass {
         self.saved = nil
     }
 
-    private static func effect(tint: UIColor, dark: Bool) -> UIVisualEffect {
+    private static func effect(tint: UIColor, dark: Bool, search: Bool) -> UIVisualEffect {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            let glass = UIGlassEffect(style: .regular)
+            let glass = UIGlassEffect(style: search ? .clear : .regular)
             glass.tintColor = tint
             glass.isInteractive = false
             return glass

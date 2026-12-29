@@ -86,7 +86,7 @@ jobs:
           package-manager-cache: false
       - name: Install locked dependencies referenced by the Xcode project
         run: npx --yes npm@11.19.1 ci --ignore-scripts
-      - name: Select stable Xcode 27.2
+      - name: Select stable Xcode 27.3
         run: python3 scripts/select-ios-toolchain.py --watch-simulator
       - name: Test companion privacy and build only MOVOWatch for watchOS Simulator
         run: |
@@ -240,7 +240,7 @@ jobs:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
         run: node scripts/apple-release/preflight.cjs --allocate
 
-      - name: Select stable Xcode 27.2
+      - name: Select stable Xcode 27.3
         run: python3 scripts/select-ios-toolchain.py
 
       - name: Check Xcode and selected device SDKs
@@ -403,7 +403,7 @@ jobs:
           artifact-ids: ${{ needs.release.outputs.artifact }}
           merge-multiple: true
           path: ${{ runner.temp }}/movo-ipa
-      - name: Select stable Xcode 27.2
+      - name: Select stable Xcode 27.3
         run: python3 scripts/select-ios-toolchain.py
       - name: Verify protected deployment, owner upload selection and current main
         id: permission

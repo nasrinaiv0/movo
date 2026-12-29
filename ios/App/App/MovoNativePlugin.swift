@@ -680,7 +680,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
 
     // Only the active profile gate requests this policy. iOS chooses the
     // initial challenge and owns all passcode entry, retries and cancellation.
-    @objc func authenticateDeviceOwner(_ call: CAPPluginCall) {
+    @objc func authenticateDeviceOwner(_ call: CAPPluginCall) { deviceQueue.async { self.verifyDeviceOwner(call) } }
+
+    private func verifyDeviceOwner(_ call: CAPPluginCall) {
         let context = LAContext()
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else {
             call.resolve(["success": false])

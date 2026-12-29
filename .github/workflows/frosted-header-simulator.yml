@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Select stable Xcode 27.2 and verify the simulator SDK
+      - name: Select stable Xcode 27.3 and verify the simulator SDK
         run: python3 scripts/select-ios-toolchain.py --simulator
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:

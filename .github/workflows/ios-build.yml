@@ -14,7 +14,7 @@ on:
         type: string
         required: false
       require_duo:
-        description: Require Xcode 27.2 and an actual iPhone Duo simulator (fails if unavailable)
+        description: Require Xcode 27.3 and an actual iPhone Duo simulator (fails if unavailable)
         type: boolean
         default: false
       duo_only:
@@ -111,7 +111,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ matrix.variant == 'svg-candidate' && github.event.pull_request.head.sha || github.sha }}
-      - name: Select stable Xcode 27.2 and verify simulator SDKs
+      - name: Select stable Xcode 27.3 and verify simulator SDKs
         env:
           REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
         run: |

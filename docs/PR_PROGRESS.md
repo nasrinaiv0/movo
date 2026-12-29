@@ -18,6 +18,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 
 **Native iOS follow-up · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — On 29 December 2026 the owner requested native Face ID and device passcode for the active protected profile, native search glass and merge after verification. Added a separate Apple device owner policy, strict success checks, localized controls and a palette-only search surface. No change to the separate MOVO PIN, account switching policy or Android unlock methods. All 57 focused tests passed. See [review, risk and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#native-ios-authentication-and-search). Hosted checks, signed builds and device confirmation are separate.
 
+**iOS 27.3 and lock screen · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. Fixed the blocking policy check on 80ffb59. Added one automatic iOS challenge, a shared MOVO keypad for matching enrolled locks, animated edge mascots and clear search glass. Pin the final 27C47 toolchain while keeping the iOS 15 minimum. Passed 95 focused Jest, 181 Node and 194 Python cases with three more macOS-only checks deferred. [Evidence, risk and rollback](engineering/updates/2026-12-29-mobile-control-repairs.md#automatic-face-id-peeking-mascots-and-the-ios-273-sdk). Repeat hosted tests before merge and signed delivery.
+
 
 ## 2026-12-28 — Reporting rollout and compatibility
 

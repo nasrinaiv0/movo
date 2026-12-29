@@ -90,7 +90,8 @@ test('slow Keychain and Face ID answers cannot hold up the native header and tab
   expect(waits.length).toBeGreaterThanOrEqual(6);
   waits.forEach(m => expect(m).toMatch(/^ {4}private func /));
   for (const [name, worker] of [['secureGet', 'readSecure'], ['secureSet', 'writeSecure'], ['secureRemove', 'deleteSecure'],
-    ['referralDevice', 'readReferralDevice'], ['biometricStatus', 'readBiometricStatus']]) {
+    ['referralDevice', 'readReferralDevice'], ['biometricStatus', 'readBiometricStatus'],
+    ['authenticateDeviceOwner', 'verifyDeviceOwner']]) {
     expect(swift).toContain(`@objc func ${name}(_ call: CAPPluginCall) { deviceQueue.async { self.${worker}(call) } }`);
   }
 });

@@ -3833,7 +3833,7 @@ function App() {
     !showRecoveryNotice&&!SETUP_READING.has(view)&&!logoutRef.current&&(!session?.user||offlineOwnerId===session.user.id);
   const syncInProgress = busy || syncState.status === 'checking';
   if (profileLocked && authReady && session?.user) return <div className={rootClass} style={rootStyle}>
-    <ProfileGate key={session.user.id} owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
+    <ProfileGate key={session.user.id} owner={session.user.id} onUnlockApp={deviceLocked ? unlock : undefined} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
   </div>;
   const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
   const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === (record || sheet).id) : null;
