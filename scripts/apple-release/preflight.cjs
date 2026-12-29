@@ -2,18 +2,18 @@
 
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
-const { checkReleaseCI, INITIAL_CI_WAIT } = require('../check-movo-release-ci.cjs');
+const { checkReleaseCI } = require('../check-movo-release-ci.cjs');
 const { run, readRegister, reviewStatus, ownerApprovalNote } = require('../check-store-compliance.cjs');
 const { distribution, production } = require('./targets.cjs');
 
-async function provenance(env, head, { waitForCI = false } = {}) {
+async function provenance(env, head) {
   const sha = env.GITHUB_SHA;
   if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_REPOSITORY !== 'nasrinaiv0/movo'
       || env.GITHUB_REF !== 'refs/heads/main' || head !== sha || !/^[a-f0-9]{40}$/.test(sha)) {
     throw Error('Dispatch the reviewed main commit in nasrinaiv0/movo.');
   }
   const token = env.MOVO_GITHUB_RELEASE_TOKEN;
-  return checkReleaseCI(sha, token, 'apple-app-store-release', waitForCI ? INITIAL_CI_WAIT : {});
+  return checkReleaseCI(sha, token, 'apple-app-store-release');
 }
 
 // Validate the selected TestFlight audience before reserving a Mac and again
@@ -163,9 +163,9 @@ async function main() {
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
   }
   // Report current provenance even when metadata or signing inputs are missing.
-  // Only spend time polling if the build could proceed when CI turns green.
+  // Only the Linux request may wait. Never hold a Mac needed by a new simulator run.
   try {
-    const runs = await provenance(env, head, { waitForCI: initial && !errors.length });
+    const runs = await provenance(env, head);
     console.log(runs.join('\n'));
   } catch (e) {
     errors.push('Provenance: ' + e.message);

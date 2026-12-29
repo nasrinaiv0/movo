@@ -21,6 +21,8 @@ The [optional notes](build-records.json) help track these reviews. The [iPhone g
 
 ## Resolve a hold
 
+Both workflows wait on Linux for pending checks on the selected main commit. Allow up to 150 minutes for the two simulator jobs and runner allocation. If GitHub still shows **Pending**, **Queued** or **In progress**, follow the linked check and leave the existing release running. A failed check or a change to main stops the release. The signing jobs check the results again before signing.
+
 - **Simulator had no runner** — Both stores require the iPhone and iPad tests on the current `main` commit. Open the simulator job linked in the release summary. If GitHub cancelled it before any steps ran, use **Re-run job** on that device. If an assertion failed, inspect the screenshots and test log first. Wait for both devices and the combined **build-ios** check to pass. Then select **Run workflow** for a fresh AAB or IPA. Re-running an old release attempt cannot assign a fresh number.
 - **Public distribution records pending** — A TestFlight upload can proceed while these records are pending. Before public submission, follow the [review order](IPHONE_REVIEW.md#prepare-delivery-or-submission-separately). Complete the Apple rights records first, then check the new source fingerprint and attach independent reviews.
 - **Main and CI** — Use a merged PR. Check [Actions](https://github.com/nasrinaiv0/movo/actions) on the same commit for Phase 1, finance on PostgreSQL 17.11 and 18, native Android, iPhone and iPad. Wait for pending jobs. Inspect failed tests before retrying. Retain main-only environments, administrator bypass disabled, required checks and existing reviewer protections.

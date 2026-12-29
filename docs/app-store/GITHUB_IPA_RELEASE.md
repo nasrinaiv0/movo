@@ -29,7 +29,7 @@ Choose the distribution on a fresh run of reviewed main.
 | **App Store Production Build** | Upload the signed IPA to TestFlight, verify processing and check App Store eligibility for iOS 1.0. No submission. | `false` |
 | **Check latest Apple build** | Read the latest build or pending upload for iOS 1.0. No signing or upload. | No export |
 
-For both signed targets, **Check IPA request** checks the exact commit and store metadata on Linux before reserving a Mac. Both TestFlight options also require a clean checkout and the privacy, terms, support, deletion and license files. The protected job repeats the checks. Public distribution worksheets are separate from the TestFlight upload.
+For both signed targets, **Check IPA request** verifies the reviewed main commit and store metadata on Linux. It waits for the required checks, including iPhone and iPad, before requesting a signing Mac. If a check fails, open the linked run and follow [Resolve a hold](../store-compliance/OWNER_RELEASE.md#resolve-a-hold). Both TestFlight options also require a clean checkout and the privacy, terms, support, deletion and license files. The protected job repeats the checks. Public distribution worksheets are separate from the TestFlight upload.
 
 For testing and later App Review, choose **App Store Production Build**. A successful **Download IPA only** run never sends its artifact to Apple. Start a new run for delivery. The source check verifies the 1024×1024 MOVO icon. Both the signing and delivery jobs inspect the primary iPhone and iPad icon declarations and compiled PNGs. The signed artifact summary shows the source icon from that commit.
 

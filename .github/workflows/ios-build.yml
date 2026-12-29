@@ -91,6 +91,11 @@ jobs:
     if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios (${{ matrix.device }})${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
     runs-on: xcode-27
+    # max-parallel only covers one matrix. Keep other refs and IPA jobs
+    # pending in GitHub instead of competing for the same hosted Mac.
+    concurrency:
+      group: movo-xcode-27${{ inputs.devices && format('-test-{0}', github.run_id) || '' }}
+      queue: max
     timeout-minutes: 60
     strategy:
       fail-fast: false

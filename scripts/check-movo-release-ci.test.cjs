@@ -6,7 +6,7 @@ const { readFileSync, readdirSync } = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { load, JSON_SCHEMA } = require('js-yaml');
-const { checkReleaseCI } = require('./check-movo-release-ci.cjs');
+const { checkReleaseCI, checkReleaseCommand, INITIAL_CI_WAIT } = require('./check-movo-release-ci.cjs');
 
 const SHA = 'a'.repeat(40);
 const TOKEN = 'fixture-actions-reader';
@@ -386,7 +386,7 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
   });
   await assert.rejects(provenance(env,SHA), /ios-build/);
   assert.equal(delay.mock.callCount(),0);
-  assert.equal((await provenance(env,SHA,{waitForCI:true})).length,4);
+  assert.equal((await checkReleaseCommand([SHA, 'apple-app-store-release', '--wait'], TOKEN)).length, 4);
   assert.equal(delay.mock.callCount(),21);
   for (const invalid of [[], [{ ...merged, merged_at: null }], [{ ...merged, merge_commit_sha: 'b'.repeat(40) }],
     [{ ...merged, base: { ref: 'other' } }]]) {
@@ -409,6 +409,27 @@ function playFixture(t) {
     base:{ref:'main',repo:{full_name:'nasrinaiv0/movo'}} }]);
   return { views, env, google, associated };
 }
+
+test('both store requests report both unassigned Macs and stop before signing', async t => {
+  const { views, env, google } = playFixture(t);
+  for (const suffix of ['', '/deployment-branch-policies']) {
+    views.set('/environments/apple-app-store-release' + suffix, views.get(google + suffix));
+  }
+  const run = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  const [gate, phone, pad] = views.get('/actions/runs/3/jobs').jobs;
+  run.conclusion = gate.conclusion = 'failure';
+  for (const [id, job] of [[41, phone], [42, pad]]) {
+    Object.assign(job, { id, runner_id: 0, runner_name: '', steps: [], conclusion: 'cancelled' });
+  }
+  t.mock.method(require('node:timers/promises'), 'setTimeout', assert.fail);
+  for (const store of [env, 'apple-app-store-release']) {
+    await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), error => {
+      assert.match(error.simulatorDetail, /job\/41.*iPhone.*no runner/);
+      assert.match(error.simulatorDetail, /job\/42.*iPad.*no runner/);
+      return true;
+    });
+  }
+});
 
 test('Play preflight waits for pending iOS and repeats all guards before accepting it', async t => {
   const { views, env } = playFixture(t);
@@ -577,25 +598,43 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
   }
 });
 
-test('initial Play wait covers a simulator job and reports the exact blocked run', async t => {
-  const { INITIAL_CI_WAIT } = require('./check-movo-release-ci.cjs');
+test('simulators and IPA jobs queue across runs without replacing pending jobs', () => {
+  const { simulators } = workflowFor('ios-build.yml').jobs;
+  const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
+  assert.equal(simulators.strategy['max-parallel'], 1);
+  for (const job of [release, delivery]) {
+    assert.deepEqual(job.concurrency, { group: 'movo-xcode-27', queue: 'max' });
+  }
+  // Standalone device tests from the IPA menu keep their own queue.
+  assert.deepEqual(simulators.concurrency, {
+    group: "movo-xcode-27${{ inputs.devices && format('-test-{0}', github.run_id) || '' }}", queue: 'max',
+  });
+});
+
+test('both Linux preflights cover two serial simulator jobs plus runner acquisition', () => {
+  const minutes = INITIAL_CI_WAIT.retries * INITIAL_CI_WAIT.pollMs / 60_000;
+  assert.ok(minutes >= 2 * (workflowFor('ios-build.yml').jobs.simulators['timeout-minutes'] + 15));
+  const { request, release } = workflowFor('apple-app-store-release.yml').jobs;
+  const play = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  for (const [job, remaining] of [[request, 5], [play, 45]]) {
+    const entry = job.steps.find(s => s.run?.endsWith('-release --wait'));
+    assert.equal(job['runs-on'], 'ubuntu-latest');
+    assert.ok(entry['timeout-minutes'] >= minutes + 5);
+    assert.ok(job['timeout-minutes'] >= entry['timeout-minutes'] + remaining);
+  }
+  const gate = release.steps.find(s => s.id === 'gate');
+  assert.ok(gate['timeout-minutes'] <= 5);
+  assert.ok(release['timeout-minutes'] >= gate['timeout-minutes'] + 90);
+});
+
+test('initial Play wait covers slow serial jobs and reports the exact blocked run', async t => {
   const { views, env } = playFixture(t);
   const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
-  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
-  const entry = job.steps.find(s => s.run?.includes('google-play-release --wait'));
-  const minutes = INITIAL_CI_WAIT.retries * INITIAL_CI_WAIT.pollMs / 60_000;
-  assert.equal(minutes, workflowFor('ios-build.yml').jobs.simulators['timeout-minutes']);
-  const apple = workflowFor('apple-app-store-release.yml').jobs.release;
-  const appleGate = apple.steps.find(s => s.id === 'gate');
-  assert.ok(appleGate['timeout-minutes'] >= minutes + 3);
-  assert.ok(apple['timeout-minutes'] >= appleGate['timeout-minutes'] + 90);
-  assert.ok(entry['timeout-minutes'] >= minutes + 3);
-  assert.ok(job['timeout-minutes'] >= entry['timeout-minutes'] + 42);
   Object.assign(ios, { status: 'queued', conclusion: null });
   let elapsed = 0;
   const wait = async ms => {
     elapsed += ms;
-    if (elapsed >= 41 * 60_000) Object.assign(ios, { status: 'completed', conclusion: 'success' });
+    if (elapsed >= 121 * 60_000) Object.assign(ios, { status: 'completed', conclusion: 'success' });
   };
   assert.equal((await checkReleaseCI(SHA, TOKEN, env, { ...INITIAL_CI_WAIT, wait })).length, 4);
   Object.assign(ios, { status: 'in_progress', conclusion: null });

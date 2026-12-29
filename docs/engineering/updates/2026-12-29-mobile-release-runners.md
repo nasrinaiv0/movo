@@ -1,0 +1,28 @@
+# Keep the signing Mac free while MOVO waits for simulator checks
+
+29 December 2026 · Codex · `fix/mobile-runner-contention-20261229` · [main c1c6db2](https://github.com/nasrinaiv0/movo/commit/c1c6db2f418be186e5d4f44c6e2ae968bf008a72)
+
+## Incident
+
+[Apple](https://github.com/nasrinaiv0/movo/actions/runs/52418487057) passed the Linux request check. GitHub cancelled [release](https://github.com/nasrinaiv0/movo/actions/runs/52418487057/job/162148327521) with runner ID 0, no runner name and no steps. Delivery was skipped. [Play v231](https://github.com/nasrinaiv0/movo/actions/runs/52418964201/job/162149718138) stopped before allocating a number or loading the keystore. Both devices in the required [main simulator run](https://github.com/nasrinaiv0/movo/actions/runs/52414104672) had the same unassigned state across two attempts. The aggregate correctly failed. Both release runs had zero artifacts.
+
+The original Apple workflow requested a Mac while the device checks were still pending. A Mac that started before the simulators could spend an hour polling for them. The Play job saw a completed failure while polling. The one-hour wait was also too short for two serial 60-minute jobs. GitHub controls runner availability. The logs do not establish the cause of the capacity shortage.
+
+## Changes
+
+- In `.github/workflows/apple-app-store-release.yml`, the request job on Ubuntu runs the existing read-only verifier after the source check. It can read workflow and pull request results. It has no signing environment or signing secrets. In `scripts/apple-release/preflight.cjs`, the protected job and all later checks verify current results immediately. A changed main, failed test, missing evidence or new pending check stops signing.
+- In `.github/workflows/ios-build.yml` and the Apple release workflow, use [GitHub's concurrency queue](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) for standard simulator, archive and delivery jobs across refs. Keep the separate test-only menu queue and the existing workflow and matrix limits. A busy queue can still delay a release.
+- In `scripts/check-movo-release-ci.cjs` allow both Linux preflights 75 two-minute waits for pending results. The 150 minutes cover two 60-minute jobs plus 15 minutes per device for runner acquisition. Adjust step and job timeouts in both store workflows, including `.github/workflows/google-play-release.yml`. Preserve the time for compilation and signing. Each poll rechecks the main commit, review and environment policies, required workflows and actual job and step results.
+- Keep the existing Xcode 27.2 selection, Play version history, Apple identity and first-attempt requirements, and all signing and delivery protections. No workflow write permission, automatic retries, credentials, customer data, schema changes, deployments or uploads.
+
+## Validation and review
+
+The regression tests in `scripts/apple-release/release.test.cjs` and `scripts/check-movo-release-ci.test.cjs` reproduced the missing Linux check, competing queues and early timeout. They also exercise delayed success past two hours, both devices unassigned, changed main, skipped XCTest, different commits and real test failures. A failed workflow cannot become successful through polling.
+
+Node 26.14.0 passed 181 release tests. Python passed 193 tests and skipped three requiring macOS. The 19 wearable checks, Android toolchain pins, iOS readiness and store metadata checks passed. JDK 21 verified a disposable signed fixture and rejected unsigned, missing pin, wrong certificate, unsigned addition and modified payload cases. GitHub's official workflow parser 0.3.62 accepted the three workflows. Actionlint 1.7.12 flags only the newer `queue` property in the two workflows, which the [GitHub schema](https://github.com/actions/languageservices/blob/main/workflow-parser/src/workflow-v1.0.json) supports.
+
+The production build completed with TypeScript and 3,511 passing app tests across 417 suites. The original-only App Store web bundle passed asset checks. Capacitor sync in isolated copies matched the iOS package manifest and both Android Gradle inputs. The nine Android launcher asset tests, 28 selection cases and Java compatibility fixture passed. No native distribution archive was signed or uploaded.
+
+## Release and rollback
+
+Verify hosted checks for this PR and the exact merged main revision. A Mac may still be unavailable. For an unassigned device use [Resolve a hold](../../store-compliance/OWNER_RELEASE.md#resolve-a-hold) and check both families and the aggregate. Only then start fresh owner builds. Check signed device behavior and store processing separately. Revert this change together through review to restore the old queue and wait policies. No data rollback is involved.
