@@ -734,3 +734,29 @@ test('production builds require no manual input and link to the signed artifact 
     }
   }
 });
+
+test('only a protected dispatch can use the Apple API to check or repair listing text', () => {
+  const workflow = workflowFor('apple-listing-eula.yml');
+  const { test, listing } = workflow.jobs;
+  assert.equal(workflow.on.workflow_dispatch.inputs.mode.default, 'check');
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.mode.options, ['check', 'repair']);
+  assert.equal(test.environment, undefined);
+  assert.doesNotMatch(JSON.stringify(test), /secrets\./);
+  assert.equal(listing.needs, 'test');
+  assert.equal(listing.environment, 'apple-app-store-release');
+  for (const value of ["github.event_name == 'workflow_dispatch'", "github.ref == 'refs/heads/main'",
+    "github.repository == 'nasrinaiv0/movo'", "github.run_attempt == '1'"]) assert.ok(listing.if.includes(value));
+  const last = listing.steps.at(-1);
+  assert.equal(last.run, 'node scripts/apple-release/listing.cjs');
+  assert.doesNotMatch(JSON.stringify(listing.steps.slice(0,-1)), /secrets\./);
+  assert.match(listing.steps.at(-2).run, /GITHUB_ACTOR_ID.*OWNER_ID[\s\S]+preflight\.cjs --recheck/);
+});
+
+test('Mobile Safari captures both builds on separate serial simulator instances and retains both sets', () => {
+  const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
+  assert.deepEqual(capture.strategy.matrix.variant, ['base', 'head']);
+  assert.equal(capture.strategy['max-parallel'], 1);
+  assert.equal(capture.strategy['fail-fast'], false);
+  assert.match(capture.steps.at(-1).with.name, /matrix\.variant/);
+  assert.match(capture.steps.at(-2).run, /frost-header-simulator\.sh.*matrix\.variant/);
+});

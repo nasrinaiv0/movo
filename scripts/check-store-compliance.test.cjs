@@ -203,3 +203,14 @@ test('platform CI exercises the same download checks without release credentials
     }
   }
 });
+
+test('Apple description carries a functional standalone standard EULA URL even when the service terms URL is present', () => {
+  const url = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+  assert.equal(m.apple.description.split(/\r?\n/).filter(line => line === url).length, 1);
+  for (const bad of [m.termsUrl, '', url + 'oops', 'https://example.org/?next=' + url, url.replace('https:', 'http:')]) {
+    const copy = structuredClone(m);
+    copy.apple.description = 'Example\n' + bad;
+    assert.ok(metadataGaps(copy).includes('apple.eula'));
+  }
+  assert.ok(!m.google.description.includes(url));
+});

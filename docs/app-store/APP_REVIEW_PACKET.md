@@ -1,6 +1,6 @@
 # MOVO App Store submission packet — 2026-11-21
 
-**State: preparation candidate; not submitted or approved by Apple.** The owner confirmed there is no rejection yet. Preserve the current app/records/bundle ID. Name clearance and ownership evidence remain open.
+**29 December 2026** — Apple stopped the first review because the subscription listing lacked a functional Terms of Use link. Follow the [localized description check](../store-compliance/README.md#apple-subscription-listing) before resubmission. The original preparation notes below predate that message. Preserve the existing app record and bundle ID.
 
 ## Review requirements and present evidence
 

@@ -2,6 +2,8 @@
 
 ## Build for Apple or Android
 
+For iOS 1.0, [check every App Store description](docs/store-compliance/README.md#apple-subscription-listing) for the Terms of Use link before submitting for review. Signing or uploading an IPA leaves those descriptions unchanged.
+
 After the approved release PR merges, open a production build below. Select **Run workflow** on **main**. For a signed build, tap **Download** in the successful run summary. Open the ZIP in Files within seven days.
 
 | Build | Download |

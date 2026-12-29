@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const BASE = 'docs/store-compliance';
 const REVIEW_SCHEMA = 3;
+const standardEula = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const COMMON = ['identityRights', 'commercialAssetsAndMarketData', 'legalAndPrivacy', 'ageAndFinancialDeclarations', 'moderationAndAIConsent', 'accountDeletion', 'internationalAvailability', 'metadataAndReviewAccess'];
 
 const PLATFORM = { apple: ['applePrivacyAndExport', 'appleStoreSetup'], google: ['googleDataSafetyAndFinancial', 'googleStoreSetup'] };
@@ -33,6 +34,8 @@ function metadataGaps(m) {
       if (typeof value !== 'string' || !value.trim() || Array.from(value).length > max || (key === 'keywords' && Buffer.byteLength(value,'utf8') > max)) gaps.push(platform+'.'+key);
     }
   }
+  if (typeof m?.apple?.description !== 'string' ||
+      !m.apple.description.split(/\r?\n/).includes(standardEula)) gaps.push('apple.eula');
   const publicPages = {privacyUrl:'/privacy', termsUrl:'/terms', deletionUrl:'/account-deletion.html', supportUrl:'/support.html'};
   for (const [key, route] of Object.entries(publicPages)) {
     if (m?.[key] !== 'https://movo.nasrinai.com' + route) gaps.push(key);
@@ -169,4 +172,4 @@ if (require.main === module) {
     process.exitCode=1;
   }
 }
-module.exports = { buildGaps, recordNote, ownerApprovalNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };
+module.exports = { standardEula, buildGaps, recordNote, ownerApprovalNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };

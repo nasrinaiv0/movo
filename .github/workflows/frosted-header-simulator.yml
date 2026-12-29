@@ -20,7 +20,12 @@ jobs:
     concurrency:
       group: movo-xcode-27
       queue: max
-    # Twelve Mobile Safari captures take 40-50 minutes on the Xcode 27 image.
+    # Avoid a second round of six screenshots on an increasingly slow simulator.
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        variant: [base, head]
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -35,10 +40,12 @@ jobs:
           node-version-file: .nvmrc
       - run: npx --yes npm@11.19.1 ci
       - name: Build the PR head
+        if: matrix.variant == 'head'
         run: |
           CI=true npx react-scripts build
           mv build "$RUNNER_TEMP/build-head"
       - name: Build the base
+        if: matrix.variant == 'base'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -48,11 +55,11 @@ jobs:
           mv build "$RUNNER_TEMP/build-base"
           git checkout --detach "$HEAD_SHA"
       - name: Capture Mobile Safari on an iPhone simulator
-        run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim"
+        run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim" "${{ matrix.variant }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: movo-frost-header-simulator
+          name: movo-frost-header-simulator-${{ matrix.variant }}
           path: ${{ runner.temp }}/movo-frost-sim/
           if-no-files-found: error
           retention-days: 7

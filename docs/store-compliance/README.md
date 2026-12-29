@@ -6,6 +6,19 @@
 
 Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or signed approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
+## Apple subscription listing
+
+The [MOVO 1.0 listing](https://appstoreconnect.apple.com/apps/6848014802/distribution/ios/version/inflight) must include the license link in **Description** in every language when Apple’s standard license applies. MOVO’s service terms and the privacy URL serve separate purposes. Use the following footer, translating the label as needed.
+
+```text
+Terms of Use (EULA)
+https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+```
+
+The [listing workflow](https://github.com/nasrinaiv0/movo/actions/workflows/apple-listing-eula.yml) defaults to a read-only check. It runs the live step only for a fresh owner dispatch on verified main. The repair option checks the app, license, iOS version, editable state and all existing translations before appending only missing links. It reads each changed field immediately before saving and verifies the full set afterward. If an update fails partway, check all locales again. A repeated repair preserves existing links. If the license is custom or unknown, check **App Information → License Agreement** and resolve that separately. Never replace a custom agreement with this footer.
+
+After a successful repair, run the check again and inspect the localized descriptions. App Review submission is a separate action. Changing the repository draft, uploading a binary and adding review notes cannot update the published description.
+
 ## Solo GitHub releases
 
 Start with the [owner guide](OWNER_RELEASE.md). Both protected release environments allow only the main branch with administrator bypass disabled. Retain existing required reviewers and self-review prevention. The checks accept an environment with a main-only policy and no GitHub reviewer rule. Preserve existing pull request and strict CI rules. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android.

@@ -37,6 +37,8 @@ Codex · [fix/mobile-runner-contention-20261229](https://github.com/nasrinaiv0/m
 **Mobile Safari queue · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. On 9924d88 the [Safari job](https://github.com/nasrinaiv0/movo/actions/runs/52499954029/job/162419019189) expired after 15 minutes unassigned. Queue its Mac request with both simulators and release jobs. [Validation and rollback](engineering/updates/2026-12-29-mobile-release-runners.md#mobile-safari-queue).
 
 
+**App Store description and Safari verification · Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545)** — 29 December 2026. Apple stopped the first review for a missing EULA link. Added the standard link to the English draft, a protected check and repair for all existing 1.0 localizations and separate Safari captures for the two revisions. Passed 129 Node and nine Python cases. [Evidence, risks and rollback](engineering/updates/2026-12-29-apple-listing.md). Live description checks, hosted simulator checks, packaging and review remain separate.
+
 ## 2026-12-28 — Reporting rollout and compatibility
 
 Codex · [fix/report-notice-rollout-20261228](https://github.com/nasrinaiv0/movo/tree/fix/report-notice-rollout-20261228) · [Evidence, safeguards and rollback](engineering/updates/2026-12-28-report-notice-rollout.md). No open PRs after [#542](https://github.com/nasrinaiv0/movo/pull/542) merged as 30b7686. The owner approved the reporting rollout. Confirmed the live policy, tested Friends and AI reporting and preserved the notice on current clients. No store delivery, database changes or reviewer grants.

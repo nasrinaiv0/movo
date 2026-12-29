@@ -1,0 +1,79 @@
+name: Verify MOVO App Store descriptions
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check every iOS description or append the missing standard EULA link
+        type: choice
+        required: true
+        default: check
+        options: [check, repair]
+  pull_request:
+    paths:
+      - '.github/workflows/apple-listing-eula.yml'
+      - 'docs/store-compliance/metadata.json'
+      - 'scripts/check-store-compliance*.cjs'
+      - 'scripts/apple-release/targets.cjs'
+      - 'scripts/apple-release/listing*.cjs'
+      - 'scripts/apple-release/connect.cjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movo-apple-listing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - run: node --test scripts/apple-release/listing.test.cjs
+      - run: node scripts/check-store-compliance.cjs --lint
+
+  listing:
+    needs: test
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      (inputs.mode == 'check' || inputs.mode == 'repair')
+    runs-on: ubuntu-latest
+    environment: apple-app-store-release
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - name: Verify current main and owner before using the Apple API
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+          OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
+        run: |
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 && "$OWNER_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_ACTOR_ID" == "$OWNER_ID" ]]
+          node scripts/apple-release/preflight.cjs --recheck
+      - name: Check the standard EULA and apply the selected description operation
+        env:
+          LISTING_MODE: ${{ inputs.mode }}
+          OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: node scripts/apple-release/listing.cjs

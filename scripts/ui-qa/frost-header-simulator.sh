@@ -3,9 +3,11 @@
 # for a base build and a head build: Home with the grey winter scenery, at the top and scrolled under the header,
 # in light and dark. QA copies of each build get one same-origin script that seeds the guest preferences before the
 # app starts and then scrolls; the product build itself is not changed. No network access is needed beyond localhost.
-# Usage: frost-header-simulator.sh <base-build-dir> <head-build-dir> <output-dir>
+# Usage: frost-header-simulator.sh <base-build-dir> <head-build-dir> <output-dir> [base|head|both]
 set -euo pipefail
 BASE_BUILD="$1"; HEAD_BUILD="$2"; OUT="$3"
+VARIANT="${4:-both}"
+case "$VARIANT" in base|head|both) ;; *) echo "Expected base, head or both" >&2; exit 2 ;; esac
 READY_LIMIT="${READY_LIMIT:-150}"
 SETTLE="${SETTLE:-20}"
 mkdir -p "$OUT"
@@ -35,13 +37,16 @@ JS
   grep -q 'qa-frost.js' "$2/index.html"
 }
 
-qa_copy "$BASE_BUILD" "$WORK/base"
-qa_copy "$HEAD_BUILD" "$WORK/head"
-python3 -m http.server 8181 --bind 127.0.0.1 --directory "$WORK/base" >/dev/null 2>>"$WORK/requests.log" &
-BASE_PID=$!
-python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null 2>>"$WORK/requests.log" &
-HEAD_PID=$!
-trap 'kill $BASE_PID $HEAD_PID 2>/dev/null || true' EXIT
+PIDS=()
+cleanup() { for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done; }
+start_server() {
+  qa_copy "$1" "$WORK/$2"
+  python3 -m http.server "$3" --bind 127.0.0.1 --directory "$WORK/$2" >/dev/null 2>>"$WORK/requests.log" &
+  PIDS+=("$!")
+}
+trap cleanup EXIT
+if [ "$VARIANT" != head ]; then start_server "$BASE_BUILD" base 8181; fi
+if [ "$VARIANT" != base ]; then start_server "$HEAD_BUILD" head 8182; fi
 
 UDID="$(xcrun simctl list devices available --json | PYTHONPATH=scripts python3 -c '
 import json, re, sys
@@ -99,10 +104,12 @@ capture() {
 }
 
 for which in base head; do
+  [ "$VARIANT" = both ] || [ "$VARIANT" = "$which" ] || continue
   port=8181; [ "$which" = head ] && port=8182
   for theme in light dark; do
     for y in 0 260 330; do
       capture "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y" "$OUT/$which-$theme-$y.png"
+      test -s "$OUT/$which-$theme-$y.png"
       echo "captured $which-$theme-$y"
     done
   done
