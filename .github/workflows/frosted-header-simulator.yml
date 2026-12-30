@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   capture:
-    # Safari renders the web build. Keep native compilation and signing on their own Xcode 27 pool.
-    runs-on: macos-26
+    # Use the standard 14 GB Intel runner for Safari. Keep native builds on the Xcode 27 ARM pool.
+    runs-on: macos-26-intel
     # Each revision gets its own Mac. A slow base capture must not hold the PR head.
     strategy:
       fail-fast: false

@@ -761,10 +761,10 @@ test('only a protected dispatch can use the Apple API to check or repair listing
   assert.match(listing.steps.at(-2).run, /GITHUB_ACTOR_ID.*OWNER_ID[\s\S]+preflight\.cjs --recheck/);
 });
 
-test('browser screenshots do not reserve the signing pool or wait behind a native archive', () => {
+test('browser screenshots run on standard Intel Macs outside the native ARM pool', () => {
   const workflow = workflowFor('frosted-header-simulator.yml');
   const { capture } = workflow.jobs;
-  assert.equal(capture['runs-on'], 'macos-26');
+  assert.equal(capture['runs-on'], 'macos-26-intel');
   assert.equal(capture.concurrency, undefined);
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   assert.deepEqual(workflow.permissions, {contents:'read'});

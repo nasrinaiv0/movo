@@ -68,7 +68,7 @@ class ToolchainTests(unittest.TestCase):
             self.assertNotIn("macos-26", source)
         # Browser-only QA uses a separate pool. Keep every native workflow pinned above.
         browser = (folder / "frosted-header-simulator.yml").read_text()
-        self.assertIn("runs-on: macos-26", browser)
+        self.assertIn("runs-on: macos-26-intel", browser)
         self.assertIn("xcrun --sdk iphonesimulator --show-sdk-version", browser)
         self.assertNotIn("xcodebuild -project", browser)
         self.assertLess(workflow.index("scripts/select-ios-toolchain.py"), workflow.index("npx cap sync ios"))
