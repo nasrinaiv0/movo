@@ -6,6 +6,8 @@ For iOS 1.0, [check every App Store description](docs/store-compliance/README.md
 
 After the approved release PR merges, open a production build below. Select **Run workflow** on **main**. For a signed build, tap **Download** in the successful run summary. Open the ZIP in Files within seven days.
 
+Both builds check [iPhone and iPad](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) on the merged commit. If GitHub reports that a simulator received no Mac and ran zero steps, retry that simulator job as soon as the run ends. [Leave any release still waiting open](docs/store-compliance/OWNER_RELEASE.md). It can pick up the retry without a duplicate request.
+
 | Build | Download |
 | --- | --- |
 | [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | Signed `app-release.aab` |
