@@ -77,8 +77,14 @@ async function checkReleaseCI(sha, token, environment = 'movo-release-verificati
 
 // A retry can keep the request pending, never authorize a build. Require the
 // exact failed aggregate and a complete accounting of both simulator jobs.
-async function simulatorFailure(runId, sha, token, jobs) {
-  const { jobs: completed } = await readGitHub(`/actions/runs/${runId}/jobs?filter=latest&per_page=100`, token);
+async function simulatorFailure(run, sha, token, jobs) {
+  // A retry can replace the latest jobs between the workflow and job reads.
+  // Diagnose only the attempt that returned the failure. Success still needs
+  // the current run and its latest jobs on the next complete inspection.
+  const { id: runId, run_attempt: attempt } = run;
+  if (!Number.isSafeInteger(attempt) || attempt < 1) return {};
+  const { jobs: completed } = await readGitHub(`/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`, token);
+  if (!Array.isArray(completed) || completed.some(job => job.run_attempt !== attempt)) return {};
   const details = [];
   const unassigned = [];
   let onlyCapacity = true;
@@ -150,7 +156,7 @@ async function inspectReleaseCI(sha, token, environment, recoveryRun) {
     }
     if (run.status !== 'completed' || run.conclusion !== 'success') {
       const { detail, retry } = workflow === 'ios-build.yml' && run.status === 'completed'
-        ? await simulatorFailure(run.id, sha, token, jobs).catch(() => ({})) : {};
+        ? await simulatorFailure(run, sha, token, jobs).catch(() => ({})) : {};
       if (retry && run.event === 'push' && run.id === recoveryRun && run.conclusion === 'failure') {
         return { pending: 'iOS simulator retry ' + url, simulatorRun: run.id, unassigned: retry };
       }
@@ -163,6 +169,8 @@ async function inspectReleaseCI(sha, token, environment, recoveryRun) {
     for (const [name, ...steps] of jobs) {
       const job = completed?.find(candidate => candidate.name === name && candidate.head_sha === sha);
       requireEvidence(job?.status === 'completed' && job.conclusion === 'success', `${workflow} is missing successful job ${name}`);
+      requireEvidence(Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0 && job.run_attempt === run.run_attempt,
+        `${workflow} has inconsistent attempt data for ${name}. Verify the latest job before signing.`);
       for (const step of steps) {
         requireEvidence(job.steps?.some(candidate => candidate.name === step && candidate.conclusion === 'success'), `${workflow} is missing successful step ${step}`);
       }
