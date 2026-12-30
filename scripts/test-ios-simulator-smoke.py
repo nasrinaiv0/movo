@@ -211,7 +211,8 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]
         self.assertIn("try checkWelcomeTitle", welcome)
-        self.assertIn('try checkWelcomeTitles(web.buttons["Sign up"], signIn', welcome)
+        self.assertIn("try checkWelcomeTitles(app, initial: buttons", welcome)
+        self.assertIn('let signIn = web.buttons["Sign in"]', welcome)
         check = source.split("private func checkWelcomeTitles(", 1)[1].split("private func tapIfVisible", 1)[0]
         self.assertIn("let shot = XCUIScreen.main.screenshot()", check)
         self.assertIn("shot.image.cgImage", check)
@@ -225,6 +226,25 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertNotIn("typeText", welcome)
         self.assertIn('web.buttons["Back"]', welcome)
         self.assertIn('attach("MOVO-appearance")', source)
+
+    def test_welcome_uses_the_current_snapshot_then_refreshes_both_frames_together(self):
+        # Run 52673081889 spent over 16s resolving four live element queries
+        # after finding Skip. The saved screenshot already passed both crops.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanning", 1)[0]
+        self.assertIn("let buttons = guestButtons(in: snapshot)", polling)
+        self.assertIn("return (step, buttons)", polling)
+        self.assertIn("func testWelcomeSnapshot", source)
+        check = source.split("private func checkWelcomeTitles(", 1)[1].split("private func tapIfVisible", 1)[0]
+        self.assertNotIn(".exists", check)
+        self.assertNotIn(".frame", check)
+        self.assertNotIn(".buttons[", check)
+        self.assertIn("min(overallDeadline, ProcessInfo.processInfo.systemUptime + 10)", check)
+        self.assertLess(check.index("initial.welcomeFrames"), check.index("XCUIScreen.main.screenshot()"))
+        self.assertLess(check.index("systemUptime >= deadline"), check.index("visible.allSatisfy"))
+        self.assertLess(check.index("visible.allSatisfy"), check.index("try app.snapshot()"))
+        self.assertIn("frames = guestButtons(in: try app.snapshot()).welcomeFrames", check)
+        self.assertEqual(check.count("try app.snapshot()"), 1)
 
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
