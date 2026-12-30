@@ -98,3 +98,51 @@ test('removed listeners cannot exchange late launch URLs', async () => {
   await Promise.resolve();
   expect(onAuth).not.toHaveBeenCalled();
 });
+
+test.each([['ios', true], ['android', false]])('%s delivers a launch payment once without putting it in history', async (platform, eventFirst) => {
+  Capacitor.getPlatform.mockReturnValue(platform);
+  const url = 'movo://log?amount=12.34&merchant=Simulator%20Test&k=sample';
+  CapApp.getLaunchUrl.mockResolvedValue({ url });
+  const onLog = jest.fn();
+  const before = window.history.length;
+  const stop = listenForAppUrls({ onLog });
+  if (!eventFirst) await Promise.resolve();
+  activeHandler({ url });
+  await Promise.resolve();
+  expect(onLog).toHaveBeenCalledTimes(1);
+  expect(onLog).toHaveBeenCalledWith('#/log?amount=12.34&merchant=Simulator+Test&k=sample');
+  expect(window.location.hash).toBe('');
+  expect(window.history.length).toBe(before);
+  activeHandler({ url });
+  expect(onLog).toHaveBeenCalledTimes(2);
+  stop();
+  activeHandler({ url: 'movo://log?amount=7' });
+  expect(onLog).toHaveBeenCalledTimes(2);
+});
+
+test('an old launch payment cannot overwrite a newer payment event', async () => {
+  CapApp.getLaunchUrl.mockResolvedValue({ url: 'movo://log?amount=1' });
+  const onLog = jest.fn();
+  const stop = listenForAppUrls({ onLog });
+  activeHandler({ url: 'movo://log?amount=2' });
+  await Promise.resolve();
+  expect(onLog.mock.calls).toEqual([['#/log?amount=2']]);
+  stop();
+});
+
+test('a later identical payment remains deliverable when only the launch callback fired', async () => {
+  jest.useFakeTimers();
+  const url = 'movo://log?amount=23';
+  CapApp.getLaunchUrl.mockResolvedValue({ url });
+  const onLog = jest.fn();
+  const stop = listenForAppUrls({ onLog });
+  try {
+    await Promise.resolve();
+    jest.advanceTimersByTime(2001);
+    activeHandler({ url });
+    expect(onLog).toHaveBeenCalledTimes(2);
+  } finally {
+    stop();
+    jest.useRealTimers();
+  }
+});

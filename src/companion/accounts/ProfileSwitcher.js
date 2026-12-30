@@ -30,7 +30,9 @@ export default function ProfileSwitcher({c, close}) {
   const owner = c.session.user.id;
   const confirm = useConfirm();
   const [profiles,setProfiles] = useState(null);
-  const [auth,setAuth] = useState(false);
+  const [auth,setAuth] = useState(null);
+  const authLabel = auth?.deviceOwnerAvailable
+    ? tr('Unlock with biometrics or device passcode') : tr('Use biometrics for this account');
   const [busy,setBusy] = useState(false);
   const [mask,setMask] = useState(false);
   const [problem,setProblem] = useState('');
@@ -51,7 +53,7 @@ export default function ProfileSwitcher({c, close}) {
     guard.current = controller;
     const live = () => !controller.signal.aborted;
     listProfiles(owner).then(value=>{ if (live()) setProfiles(value); }).catch(error=>{ if (live()) setProblem(failure(error)); });
-    nativeBiometricStatus().then(value=>{ if (live()) setAuth(!!value.available); });
+    nativeBiometricStatus().then(value=>{ if (live()) setAuth(value); });
     if (!paid && STORE_PRODUCTS.some(p=>p.edition === 'platinum')) getStoreProducts().then(items=>{
       if (live()) setOffers(items.filter(p=>p.priceString && STORE_PRODUCT_BY_ID[p.productIdentifier]?.edition==='platinum'));
     }).catch(()=>{});
@@ -129,9 +131,9 @@ export default function ProfileSwitcher({c, close}) {
               </>}
             </li>)}
           </ul>
-          {auth && mine && <div className="profile-vault-head">
-            <span>{tr('Use biometrics for this account')}</span>
-            <Toggle label={tr('Use biometrics for this account')} checked={mine.biometric} disabled={busy}
+          {auth?.available && mine && <div className="profile-vault-head">
+            <span>{authLabel}</span>
+            <Toggle label={authLabel} checked={mine.biometric} disabled={busy}
               onChange={()=>run(async options=>setProfiles(await biometric(options)))} />
           </div>}
           {sponsor && paid && profiles.slots.length<3 && <button className="primary-button" disabled={busy} onClick={()=>start({})}>{tr('Add account')}</button>}

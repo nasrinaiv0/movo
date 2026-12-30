@@ -6,6 +6,7 @@ import { relativeDay, shown, signed } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
+import { openSearchGlass } from '../lib/nativeSheetGlass';
 import { lockPageScroll } from '../lib/scrollLock';
 
 const LIMIT = 40;
@@ -45,6 +46,11 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const closeTimer = useRef(null);
+  useEffect(() => {
+    if (closing) return;
+    const overlay = dialogRef.current;
+    return openSearchGlass({ overlay, bar: overlay.querySelector('.search-bar') });
+  }, [closing]);
   // Filtering follows the typed text a beat behind, so typing stays instant even over thousands of records.
   const deferredQuery = useDeferredValue(query);
   const terms = useMemo(() => deferredQuery.trim().toLowerCase().split(/\s+/).filter(Boolean), [deferredQuery]);
@@ -100,11 +106,13 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
     <button type="button" className="search-scrim" data-lg-ignore="" aria-label={tr('Close search')} tabIndex={-1} onClick={() => close()} />
     <div className="search-panel">
       <div className="search-top">
-        <label className="search-bar">
-          <Icon name="search" size={18} />
-          <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" spellCheck="false" aria-label={tr('Filter transactions')} placeholder={tr('Search transactions')} value={query} onChange={(e) => setQuery(e.target.value)} />
-          {query && <button type="button" className="search-clear" aria-label={tr('Clear search')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><Icon name="close" size={14} strokeWidth={2.2} /></button>}
-        </label>
+        <div className="search-bar">
+          <label>
+            <Icon name="search" size={18} />
+            <input ref={inputRef} type="search" enterKeyHint="search" autoComplete="off" spellCheck="false" aria-label={tr('Filter transactions')} placeholder={tr('Search transactions')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          {query && <button type="button" className="search-clear" aria-label={tr('Clear search')} onClick={() => { setQuery(''); inputRef.current?.focus(); }}><span><Icon name="close" size={13} strokeWidth={2.4} /></span></button>}
+        </div>
         <button type="button" className="search-cancel" onClick={() => close()}>{tr('Cancel')}</button>
       </div>
       <div className="search-results" aria-live="polite">

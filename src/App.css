@@ -409,7 +409,7 @@ button:disabled { cursor: not-allowed; }
 .round-button:active, .chip-row button:active, .quick-actions button:active span, .accent-row button:active, .back-button:active { transform: scale(.92); }
 .primary-button:active, .secondary-button:active, .danger-button:active, .wide-button:active, .manage-button:active, .sheet-menu button:active { transform: scale(.97); filter: brightness(.96); }
 .tx-row:active, .menu-row:active, .note-row:active, .account-row:active, .sheet-card:active, .mini-card:active, .theme-option:active, .balance-row:active, .profile-card:active { background-color: rgba(120,128,145,.12); }
-.mini-card:active, .balance-row:active, .profile-card:active { transform: scale(.985); }
+.mini-card:active, .balance-row:active, .profile-edit:active { transform: scale(.985); }
 .action-strip button:active { opacity: .55; }
 .nav-item:active .nav-icon { transform: scale(.88); }
 .nav-icon { display: grid; place-items: center; transition: transform .18s cubic-bezier(.3,.7,.4,1.4); }
@@ -921,13 +921,34 @@ html.appearance-reveal *, html.appearance-reveal *::before, html.appearance-reve
 .search-panel { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 430px; max-height: 100%; max-height: 100dvh; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.14); border-radius: 0 0 24px 24px; animation: search-panel-in .3s var(--spring) both; }
 @keyframes search-panel-in { from { clip-path: inset(0 0 calc(100% - 76px - env(safe-area-inset-top)) 0 round 0 0 24px 24px); } to { clip-path: inset(0 0 0 0 round 0 0 24px 24px); } }
 .search-top { display: flex; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 18px 10px; }
-.search-bar { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; height: 46px; padding: 0 6px 0 14px; border-radius: 999px; background: var(--field); color: var(--muted); animation: search-grow .38s var(--spring) both; }
+.search-bar { flex: 1; display: flex; align-items: center; min-width: 0; min-height: 48px; padding-inline: 14px 0; border-radius: 999px; background: var(--field); color: var(--muted); animation: search-grow .38s var(--spring) both; }
 @keyframes search-grow { from { clip-path: inset(0 0 0 calc(100% - 46px) round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
-.search-bar input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--text); font-size: 14.5px; outline: none; -webkit-appearance: none; appearance: none; }
+.search-bar > label { display: flex; flex: 1; align-items: center; gap: 9px; min-width: 0; min-height: 48px; }
+.search-bar input { flex: 1; min-width: 0; min-height: 48px; border: 0; padding: 0; padding-inline-end: 6px; background: transparent; color: var(--text); font-size: max(16px, 1rem); outline: none; -webkit-appearance: none; appearance: none; }
 .search-bar input::-webkit-search-cancel-button { display: none; }
-.search-clear { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: rgba(120,128,145,.2); color: var(--text); }
+/* The hit target follows the field. Only the inner disc draws the clear control. */
+.movo-app .search-bar .search-clear {
+  display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px;
+  padding: 0; border-radius: 50%; background: transparent; color: var(--text);
+}
+.search-clear > span { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); }
+.search-clear:active > span { background: color-mix(in srgb, currentColor 24%, transparent); }
 .search-cancel { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--accent-ink, var(--accent)); font-size: 14px; font-weight: 600; animation: item-in .3s var(--spring) .08s both; --dx: 12px; --dy: 0px; }
 .theme-dark .search-cancel { color: var(--text); }
+/* UIKit supplies the backdrop only after the field settles. The field,
+   results and all accessible actions stay in the live web view. */
+html.native-search-glass, html.native-search-glass body, html.native-search-glass #root { background: transparent !important; }
+html.native-search-glass .movo-app:has(.search-overlay[data-search-glass]) { visibility: hidden; }
+html.native-search-glass .movo-app :is(.search-overlay[data-search-glass], .toast, .confirm-layer, .lock-screen, .profile-safety) { visibility: visible; }
+html.native-search-glass .movo-app .search-overlay[data-search-glass],
+html.native-search-glass .movo-app .search-overlay[data-search-glass] :is(.search-scrim, .search-panel, .search-bar) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ios-interface .movo-app.layout-phone .search-bar input { caret-color: var(--accent-ink); font-size: max(17px, 1rem); }
+.ios-interface .movo-app.layout-phone .search-cancel { font-size: 1rem; font-weight: 500; min-height: 48px; }
+.ios-interface .movo-app.layout-phone .search-clear > span { background: var(--muted); color: var(--bg); }
+.ios-interface .movo-app.layout-phone .search-clear:active > span { opacity: .7; }
 .search-results { overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 18px; -webkit-overflow-scrolling: touch; }
 .search-caption { margin: 4px 2px 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; }
 .search-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 6px; border: 0; border-radius: 14px; background: transparent; text-align: left; color: var(--text); animation: item-in .3s var(--spring) both; animation-delay: calc(var(--i, 0) * 22ms + 80ms); --dx: 0px; --dy: 8px; }
@@ -6035,7 +6056,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   width: 15px !important;
   height: 15px !important;
 }
-.movo-app.movo-app :is(.search-clear, .movo-ai-error button, .app-alert button, .style-remove) {
+.movo-app.movo-app :is(.movo-ai-error button, .app-alert button, .style-remove) {
   box-sizing: border-box;
   width: 26px !important;
   height: 26px !important;
@@ -6044,8 +6065,8 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   padding: 0;
   border-radius: 50%;
 }
-.movo-app.movo-app :is(.search-clear, .movo-ai-error button, .app-alert button, .style-remove) > .movo-icon,
-.movo-app.movo-app :is(.search-clear, .movo-ai-error button, .app-alert button, .style-remove) > svg {
+.movo-app.movo-app :is(.movo-ai-error button, .app-alert button, .style-remove) > .movo-icon,
+.movo-app.movo-app :is(.movo-ai-error button, .app-alert button, .style-remove) > svg {
   width: 13px !important;
   height: 13px !important;
 }
@@ -8634,7 +8655,22 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 
 /* Profile actions and private friend invites */
 .movo-app .profile-card-wrap > .profile-card { gap: 12px; min-height: 84px; padding: 12px 14px; }
-.profile-card .avatar.big { width: 50px; height: 50px; flex: 0 0 50px; }
+.movo-app .profile-card :is(.profile-switch-avatar, .profile-edit) {
+  display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 48px;
+  padding: 0; text-align: start; background: transparent; border-radius: 14px;
+}
+.movo-app .profile-card .profile-switch-avatar { flex: none; border-radius: 50%; }
+.movo-app .profile-card .profile-edit { flex: 1; }
+.movo-app .profile-card-wrap > .menu-row {
+  position: relative; padding: 12px 14px; gap: 12px; min-height: 72px; text-align: start;
+}
+.movo-app .profile-card-wrap > .menu-row::before {
+  content: ''; position: absolute; inset-inline: 14px; top: 0; height: 1px; background: var(--line);
+}
+.movo-app .profile-card-wrap > .menu-row > .menu-icon { margin-inline: 7px; }
+.profile-card .avatar.big { width: 50px; height: 50px; flex: 0 0 50px; font-size: 22px; }
+.profile-card .avatar.big i { right: auto; inset-inline-end: -4px; bottom: -4px; width: 22px; height: 22px; }
+.profile-card .profile-text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .profile-text strong, .profile-text small { overflow-wrap: anywhere; }
 .profile-edit-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; flex: none; background: var(--field); color: var(--text); }
 .profile-social-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }

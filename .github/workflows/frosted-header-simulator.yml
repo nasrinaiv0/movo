@@ -14,40 +14,59 @@ concurrency:
   cancel-in-progress: true
 jobs:
   capture:
-    runs-on: xcode-27
-    # Twelve Mobile Safari captures take 40-50 minutes on the Xcode 27 image.
-    timeout-minutes: 75
+    # Use the standard 14 GB Intel runner for Safari. Keep native builds on the Xcode 27 ARM pool.
+    runs-on: macos-26-intel
+    # Each revision gets its own Mac. A slow base capture must not hold the PR head.
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, head]
+    # Run 52599428986 captured all six images, then ran out of time during runner cleanup.
+    # Bound the capture separately so the VM has time for shutdown, upload and post-job hooks.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Select stable Xcode 27.2 and verify the simulator SDK
-        run: python3 scripts/select-ios-toolchain.py --simulator
+      - name: Check Mobile Safari simulator support and select the web revision
+        env:
+          BUILD_SHA: ${{ matrix.variant == 'base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          echo "Safari screenshot SDK $sdk" >> "$GITHUB_STEP_SUMMARY"
+          test "${sdk%%.*}" -ge 26
+          git checkout --detach "$BUILD_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
       - run: npx --yes npm@11.19.1 ci
-      - name: Build the PR head
-        run: |
-          CI=true npx react-scripts build
-          mv build "$RUNNER_TEMP/build-head"
-      - name: Build the base
+      - name: Build the selected revision and restore the PR capture script
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          VARIANT: ${{ matrix.variant }}
         run: |
-          git checkout --detach "$BASE_SHA"
+          set -euo pipefail
           CI=true npx react-scripts build
-          mv build "$RUNNER_TEMP/build-base"
+          mv build "$RUNNER_TEMP/build-$VARIANT"
           git checkout --detach "$HEAD_SHA"
       - name: Capture Mobile Safari on an iPhone simulator
-        run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim"
+        id: safari
+        timeout-minutes: 75
+        run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim" "${{ matrix.variant }}"
+      - name: Shut down the capture simulator
+        if: always() && steps.safari.outputs.device != ''
+        timeout-minutes: 6
+        env:
+          DEVICE: ${{ steps.safari.outputs.device }}
+        run: python3 scripts/ios-simulator-smoke.py shutdown --device "$DEVICE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: movo-frost-header-simulator
+          name: movo-frost-header-simulator-${{ matrix.variant }}
           path: ${{ runner.temp }}/movo-frost-sim/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7

@@ -60,11 +60,11 @@ test('a read-only request check must succeed before the protected Mac can run', 
   assert.equal(request.if, release.if);
   assert.doesNotMatch(release.if, /always\(|cancelled\(|failure\(/);
   assert.equal(request['runs-on'], 'ubuntu-latest');
-  assert.deepEqual(request.permissions, { contents:'read' });
+  assert.deepEqual(request.permissions, { contents:'read', actions:'read', 'pull-requests':'read' });
   assert.equal(request.environment, undefined);
   assert.doesNotMatch(JSON.stringify(request), /secrets\.|vars\.|continue-on-error|provision\.cjs|connect\.cjs|upload-artifact/);
-  const [checkout, node, check] = request.steps;
-  assert.equal(request.steps.length, 3);
+  const [checkout, node, check, wait] = request.steps;
+  assert.equal(request.steps.length, 4);
   assert.equal(checkout.uses, steps[0].uses);
   assert.equal(checkout.with.ref, '${{ github.sha }}');
   assert.equal(checkout.with['persist-credentials'], false);
@@ -73,6 +73,10 @@ test('a read-only request check must succeed before the protected Mac can run', 
   assert.equal(check.if, undefined);
   assert.deepEqual(check.env, { MOVO_DISTRIBUTION: '${{ inputs.distribution }}' });
   assert.equal(check.run, 'node scripts/apple-release/preflight.cjs --check-request');
+  assert.equal(wait.run, 'node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" apple-app-store-release --wait');
+  assert.deepEqual(wait.env, { MOVO_GITHUB_RELEASE_TOKEN: '${{ github.token }}' });
+  assert.equal(wait.if, undefined);
+  assert.doesNotMatch(JSON.stringify([release, workflow.jobs.delivery]), /--wait/);
   assert.equal(steps.find(s=>s.id==='gate').run, 'node scripts/apple-release/preflight.cjs');
   assert.equal(workflow.jobs.delivery.needs, 'release');
 });

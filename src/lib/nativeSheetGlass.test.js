@@ -1,4 +1,4 @@
-import { configureSheetGlass, openGuideGlass, openSheetGlass, parseColor, sheetGlassSupported, CAPTURE_TIMEOUT_MS } from './nativeSheetGlass';
+import { configureSheetGlass, openGuideGlass, openSearchGlass, openSheetGlass, parseColor, sheetGlassSupported, CAPTURE_TIMEOUT_MS } from './nativeSheetGlass';
 
 const flush = async () => { for (let i = 0; i < 20; i += 1) await Promise.resolve(); };
 
@@ -376,4 +376,72 @@ test('system appearance passes the resolved night theme to UIKit', async () => {
   await flush();
   expect(native.showSheetGlass).toHaveBeenCalledWith(expect.objectContaining({ dark: true }));
   glass.release();
+});
+
+function makeSearch() {
+  const app = document.createElement('div');
+  app.className = 'movo-app layout-phone glass-on theme-dark';
+  app.style.cssText = '--bg: #0f0f0f; --accent: #086b3a';
+  app.innerHTML = '<div class="search-overlay" aria-modal="true"><div class="search-panel"><div class="search-top"><div class="search-bar"><input value="private"></div></div></div></div>';
+  document.body.appendChild(app);
+  const overlay = app.firstElementChild;
+  const bar = app.querySelector('.search-bar');
+  bar.getBoundingClientRect = () => ({ left:18, top:52, width:270, height:48 });
+  return { app, overlay, bar };
+}
+
+test('search sends only the rounded frame and palette to UIKit, with no snapshot or query', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform:'ios', bridge:native });
+  const ui = makeSearch();
+  const release = openSearchGlass(ui);
+  await flush();
+  expect(native.showGuideGlass).toHaveBeenCalledWith({
+    id:expect.any(String), x:18, y:52, width:270, height:48, radius:24,
+    dark:true, base:'#0f0f0f', accent:'#086b3a',
+  });
+  expect(native.captureSheetBackdrop).not.toHaveBeenCalled();
+  expect(ui.overlay.hasAttribute('data-search-glass')).toBe(true);
+  const lock = document.createElement('div');
+  lock.className = 'lock-screen';
+  ui.app.appendChild(lock);
+  await flush();
+  expect(ui.overlay.hasAttribute('data-search-glass')).toBe(false);
+  lock.remove();
+  await flush();
+  expect(ui.overlay.hasAttribute('data-search-glass')).toBe(true);
+  document.documentElement.classList.add('ios-reduce-transparency');
+  await flush();
+  expect(ui.overlay.hasAttribute('data-search-glass')).toBe(false);
+  release();
+  expect(document.documentElement.classList.contains('native-search-glass')).toBe(false);
+});
+
+test.each(['android', 'web'])('%s search keeps the original field', async platform => {
+  const native = bridge();
+  configureSheetGlass({ platform, bridge:native });
+  const release = openSearchGlass(makeSearch());
+  await flush();
+  release();
+  expect(native.showGuideGlass).not.toHaveBeenCalled();
+});
+
+test('a closing phone search cannot reveal a late native surface', async () => {
+  let answer;
+  const native = bridge({ showGuideGlass:jest.fn(() => new Promise(resolve => { answer = resolve; })) });
+  configureSheetGlass({ platform:'ios', bridge:native });
+  const ui = makeSearch();
+  ui.bar.getAnimations = () => [{ animationName:'search-grow', playState:'running' }];
+  const release = openSearchGlass(ui);
+  await flush();
+  expect(native.showGuideGlass).not.toHaveBeenCalled();
+  ui.bar.getAnimations = () => [];
+  ui.bar.dispatchEvent(new Event('animationend'));
+  ui.overlay.classList.add('closing');
+  await flush();
+  answer({ shown:true });
+  await flush();
+  expect(native.hideSheetGlass).toHaveBeenCalledTimes(1);
+  expect(ui.overlay.hasAttribute('data-search-glass')).toBe(false);
+  release();
 });

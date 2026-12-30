@@ -75,3 +75,23 @@ test('wraps keyboard focus and restores the opener after each way of closing Sea
     host.remove();
   }
 });
+
+test('clear is a separate touch target that restores the input and recent transactions', () => {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  act(() => root.render(<SearchOverlay txs={transactions} show refDate={new Date()} onOpen={() => {}} onClose={() => {}} />));
+  const input = host.querySelector('input');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'nonexistent');
+    input.dispatchEvent(new Event('input', { bubbles:true }));
+  });
+  const clear = host.querySelector('button[aria-label="Clear search"]');
+  expect(clear.closest('label')).toBeNull();
+  act(() => { clear.focus(); clear.click(); });
+  expect(document.activeElement).toBe(input);
+  expect(input.value).toBe('');
+  expect(host.querySelectorAll('.search-row')).toHaveLength(transactions.length);
+  act(() => root.unmount());
+  host.remove();
+});

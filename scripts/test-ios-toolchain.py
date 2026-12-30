@@ -21,11 +21,13 @@ class ToolchainTests(unittest.TestCase):
         for value in (None, "", "27.1 beta", "27.1.0.1", "latest"):
             self.assertIsNone(toolchain.stable_version(value))
 
-    def execute(self, *args, versions=None, xcode="Xcode 27.2\nBuild version 27B52", sdks=None):
+    def execute(self, *args, versions=None, xcode="Xcode 27.3\nBuild version 27C47", sdks=None, links=None):
         versions = versions or {"/Applications/Xcode_26.6.app": "26.6", "/Applications/Xcode.app": "27.1",
-                                "/Applications/Xcode_27.2.app": "27.2", "/Applications/Xcode_27.3.app": "27.3",
+                                "/Applications/Xcode_27.3.app": "27.3", "/Applications/Xcode_27.2.app": "27.2",
                                 "/Applications/Xcode_28_beta.app": "28.0"}
         sdks = sdks or {}
+        # The fake inventory must not follow the host Mac's real Xcode symlinks.
+        links = links or {}
         actual_open = open
         def read(path, mode, **kwargs):
             if mode != "rb":
@@ -33,12 +35,13 @@ class ToolchainTests(unittest.TestCase):
             app = path.split("/Contents/")[0]
             return io.BytesIO(plistlib.dumps({"CFBundleShortVersionString": versions[app]}))
         def run_tool(cmd, **kwargs):
-            return mock.Mock(stdout=xcode if cmd[0] == 'xcodebuild' else sdks.get(cmd[2], '27.2'))
+            return mock.Mock(stdout=xcode if cmd[0] == 'xcodebuild' else sdks.get(cmd[2], '27.3'))
         files = tempfile.TemporaryDirectory()
         self.addCleanup(files.cleanup)
         self.env = Path(files.name) / "env"
         self.summary = Path(files.name) / "summary"
         with mock.patch.object(toolchain.glob, "glob", return_value=list(versions)), \
+                mock.patch.object(toolchain.os.path, "realpath", side_effect=lambda path: links.get(path, path)), \
                 mock.patch("builtins.open", side_effect=read), \
                 mock.patch.dict(os.environ, {"GITHUB_ENV": str(self.env), "GITHUB_STEP_SUMMARY": str(self.summary)}), \
                 mock.patch("sys.argv", ["select-ios-toolchain.py", *args]), \
@@ -48,21 +51,26 @@ class ToolchainTests(unittest.TestCase):
 
     def test_uses_exact_stable_version_even_with_newer_installations_and_an_older_default(self):
         calls = self.execute()
-        developer = "/Applications/Xcode_27.2.app/Contents/Developer"
+        developer = "/Applications/Xcode_27.3.app/Contents/Developer"
         self.assertTrue(all(call.kwargs["env"]["DEVELOPER_DIR"] == developer for call in calls))
         self.assertEqual(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], calls[1].args[0])
         self.assertEqual(self.env.read_text(), f"DEVELOPER_DIR={developer}\n")
-        self.assertIn("27B52", self.summary.read_text())
-        self.assertIn("iphoneos 27.2", self.summary.read_text())
+        self.assertIn("27C47", self.summary.read_text())
+        self.assertIn("iphoneos 27.3", self.summary.read_text())
 
     def test_duo_build_uses_capable_runner_and_exercises_the_native_ui(self):
         folder = Path(__file__).resolve().parents[1] / ".github/workflows"
         workflow = (folder / "ios-build.yml").read_text()
-        for name, count in [("ios-build", 1), ("apple-app-store-release", 3), ("frosted-header-simulator", 1)]:
+        for name, count in [("ios-build", 1), ("apple-app-store-release", 3), ("companion-apple", 1)]:
             source = (folder / (name + ".yml")).read_text()
             self.assertEqual(count, source.count("runs-on: xcode-27"))
             self.assertEqual(count, source.count("scripts/select-ios-toolchain.py"))
             self.assertNotIn("macos-26", source)
+        # Browser-only QA uses a separate pool. Keep every native workflow pinned above.
+        browser = (folder / "frosted-header-simulator.yml").read_text()
+        self.assertIn("runs-on: macos-26-intel", browser)
+        self.assertIn("xcrun --sdk iphonesimulator --show-sdk-version", browser)
+        self.assertNotIn("xcodebuild -project", browser)
         self.assertLess(workflow.index("scripts/select-ios-toolchain.py"), workflow.index("npx cap sync ios"))
         self.assertIn("--simulator", workflow)
         self.assertIn("--watch-simulator", (folder / "apple-app-store-release.yml").read_text())
@@ -84,24 +92,37 @@ class ToolchainTests(unittest.TestCase):
         self.assertNotIn("secrets.", step)
 
     def test_no_substitutions_or_prerelease_symlinks(self):
-        for version in ("26.6", "27.1", "27.3", "28", "27.2 beta"):
-            with self.subTest(version), self.assertRaisesRegex(SystemExit, "27.2"):
+        for version in ("26.6", "27.1", "27.2", "28", "27.3 beta"):
+            with self.subTest(version), self.assertRaisesRegex(SystemExit, "27.3"):
                 self.execute("--require-duo", versions={"/Applications/Xcode.app": version})
             self.assertFalse(self.env.exists())
-        for name in ("27.2_beta", "27.2_Release_Candidate", "27.2_RC2", "27.2_Preview"):
-            with mock.patch.object(toolchain.os.path, "realpath", return_value=f"/Applications/Xcode_{name}.app"), \
-                    self.assertRaisesRegex(SystemExit, "27.2"):
-                self.execute(versions={"/Applications/Xcode_27.2.app": "27.2"})
+        for name in ("27.3_beta", "27.3_Release_Candidate_2", "27.3_RC2", "27.3_Preview"):
+            alias = "/Applications/Xcode_27.3.app"
+            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, "27.3"):
+                self.execute(versions={alias:"27.3"}, links={alias:f"/Applications/Xcode_{name}.app"})
+            self.assertFalse(self.env.exists())
+
+    def test_hosted_release_alias_must_match_apple_published_final_build(self):
+        path = "/Applications/Xcode_27.3_Release_Candidate.app"
+        alias = "/Applications/Xcode_27.3.app"
+        versions = {alias:"27.3", path:"27.3"}
+        links = {alias:path}
+        calls = self.execute("--simulator", versions=versions, links=links)
+        self.assertEqual(sum(call.args[0][0] == "xcodebuild" for call in calls), 1)
+        self.assertIn(path + "/Contents/Developer", self.env.read_text())
+        for build in ("27C46", "27C48", "27C47a"):
+            with self.subTest(build=build), self.assertRaises(SystemExit):
+                self.execute(versions=versions, links=links, xcode="Xcode 27.3\nBuild version " + build)
             self.assertFalse(self.env.exists())
 
     def test_mismatched_binary_and_sdks_fail_before_exporting_developer_dir(self):
-        for result in ["Xcode 27.1\nBuild version 27A9275", "Xcode 27.2\nBuild version 27B01a", "", "Xcode 27.2 beta"]:
-            with self.subTest(result), self.assertRaisesRegex(SystemExit, "27.2"):
+        for result in ["Xcode 27.1\nBuild version 27A9275", "Xcode 27.3\nBuild version 27B01a", "", "Xcode 27.3 beta"]:
+            with self.subTest(result), self.assertRaisesRegex(SystemExit, "27.3"):
                 self.execute(xcode=result)
             self.assertFalse(self.env.exists())
         for arg, sdk in (("--simulator","iphoneos"), ("--simulator","iphonesimulator"),
                          ("--require-duo","iphonesimulator"), ("--watch-simulator","watchsimulator")):
-            for value in ("26.5", "27.1", "27.3", "27.2 beta", ""):
+            for value in ("26.5", "27.1", "27.2", "27.3 beta", ""):
                 with self.subTest(sdk=sdk, value=value), self.assertRaisesRegex(SystemExit, sdk):
                     self.execute(arg, sdks={sdk:value})
                 self.assertFalse(self.env.exists())
@@ -125,7 +146,7 @@ class ToolchainTests(unittest.TestCase):
         for arg, sdk in (("--simulator","iphonesimulator"), ("--require-duo","iphonesimulator"),
                          ("--watch-simulator","watchsimulator")):
             self.execute(arg)
-            self.assertIn(sdk+" 27.2", self.summary.read_text())
+            self.assertIn(sdk+" 27.3", self.summary.read_text())
 
 
 if __name__ == "__main__":

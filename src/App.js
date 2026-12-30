@@ -2,7 +2,7 @@ import { clearSurfaces, supportsWidgets } from './companion/widgets/bridge';
 import useWidgetLaunch from './companion/widgets/launch';
 import { useProfileGate } from './companion/accounts/protection';
 import ProfileGate from './companion/accounts/ProfileGate';
-import { maskEmail } from './lib/emailPrivacy';
+import { maskEmail, profileDisplayName } from './lib/emailPrivacy';
 import { sameProviderLogin } from './lib/authIdentity';
 import { watchWebAppUpdates } from './lib/webAppUpdate';
 import WebUpdateDialog, { OTHER_DIALOG } from './components/WebUpdateDialog';
@@ -443,6 +443,8 @@ function App() {
   const openedFriendInvite = useRef('');
   const [inbox, setInbox] = useState([]); // phone automations that could not be logged (cloud only)
   const [pendingLog, setPendingLog] = useState(null);
+  const nativeLog = useRef(null);
+  const [nativeLogTick, setNativeLogTick] = useState(0);
   const [widgetRequest,setWidgetRequest]=useState(null);
   const [wearLogRequested, setWearLogRequested] = useState(''); // one of WEAR_ACTIONS; no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
@@ -1124,9 +1126,15 @@ function App() {
   // controls where iOS would otherwise replace them with native ones.
   useEffect(() => touring ? undefined : startNativeChrome(), [touring]);
 
-  /* iOS app: movo://auth-callback finishes Google/Apple sign-in (the auth listener below picks up the session);
-     movo://log links become the same #/log links the web app already handles. No-op on the web. */
+  // Keep a cold-start payment in memory while the initial session restores. A URL
+  // fragment would also trigger device Back and could dismiss the sheet it opens.
   useEffect(() => listenForAppUrls({
+    onLog: hash => {
+      if (logoutRef.current) return;
+      const bound = currentState.current.authReady || preferenceOwnerRef.current;
+      nativeLog.current = { hash, epoch: bound ? preferenceEpochRef.current : null };
+      setNativeLogTick(tick => tick + 1);
+    },
     onFriend: token => setFriendInvite(saveFriendInvite(token)),
     onAuth: ({ code, error: failure }) => {
       if (failure || !code) {
@@ -1197,6 +1205,7 @@ function App() {
       const previous=cloudAuthUserRef.current;
       const sameLogin=sameProviderLogin(sessionRef.current,next);
       const replaced=!!previous&&!sameLogin;
+      if (replaced || event === 'SIGNED_OUT' || event === 'REVOKED') nativeLog.current = null;
       if(logoutRef.current&&owner&&sameLogin)return;
       if(replaced&&owner)logoutRef.current=false;
       const recovery=event==='PASSWORD_RECOVERY';
@@ -1235,6 +1244,8 @@ function App() {
         clearFriendInvite();
       }
       activatePreferenceOwner(owner);
+      // Bind an early launch to the first restored workspace, including a guest.
+      if (nativeLog.current?.epoch === null) nativeLog.current.epoch = preferenceEpochRef.current;
       // No already-persisted account data is retained in a signed-out recovery map.
       if(previous&&previous!==owner&&!preferenceBlockedRef.current.has(previous))preferenceRecoveryRef.current.delete(previous);
       cloudSyncRequestedRef.current=!!owner&&prefsRef.current.cloudSyncEnabled!==false;
@@ -1623,10 +1634,8 @@ function App() {
   const activeNotification = notifications.find(n => n.id === activeNotificationId);
   const markAllRead = () => setPref('readIds', Array.from(new Set([...prefs.readIds, ...allNotifications.map(n => n.id)])));
 
-  const metaName = session?.user?.user_metadata?.full_name;
   const email = session?.user?.email || tr('Local-only session');
-  const defaultName = session?.user?.email ? session.user.email.split('@')[0] : tr('Friend');
-  const name = prefs.profileName.trim() || metaName || defaultName;
+  const name = profileDisplayName(prefs.profileName, session?.user) || tr('Friend');
   const profilePhoto = useProfilePhoto(session, prefs.profilePhoto, setPref, authReady && process.env.NODE_ENV !== 'test');
   const user = { name, email, firstName: name.split(' ')[0], initial: name.slice(0, 1).toUpperCase(), photo: profilePhoto.photo };
 
@@ -3335,13 +3344,7 @@ function App() {
 
   useEffect(() => {
     if (!authReady || (session?.user && !cloudMode)) return undefined;
-    const handle = () => {
-      const hash = window.location.hash;
-      const entry = readLogLink(hash);
-      if (!entry) return;
-      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-      // Handle each link once: a link that needs Platinum opens the plans sheet a single time (it used to re-open on
-      // every render while the link stayed in the address bar, which looped).
+    const handle = entry => {
       if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; }
       if (entry.invalid) { notify(tr('That payment link had no valid amount, so nothing was logged.')); return; }
       const trusted = sameKey(entry.key, prefs.autoLogKey);
@@ -3354,10 +3357,23 @@ function App() {
       if (trusted && prefs.autoLog) autoLogFor(entry);
       else setPendingLog({ ...entry, trusted });
     };
-    handle();
-    window.addEventListener('hashchange', handle);
-    return () => window.removeEventListener('hashchange', handle);
-  }, [authReady, session, cloudMode, prefs.autoLog, prefs.autoLogKey, autoLogFor, notify, entitlement]);
+    const handleWeb = () => {
+      const entry = readLogLink(window.location.hash);
+      if (!entry) return;
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      handle(entry);
+    };
+    // Consume before opening a sheet or posting, even if the effect runs again.
+    const request = nativeLog.current;
+    nativeLog.current = null;
+    if (request && (request.epoch === null || request.epoch === preferenceEpochRef.current)) {
+      const entry = readLogLink(request.hash);
+      if (entry) handle(entry);
+    }
+    handleWeb();
+    window.addEventListener('hashchange', handleWeb);
+    return () => window.removeEventListener('hashchange', handleWeb);
+  }, [authReady, session, cloudMode, prefs.autoLog, prefs.autoLogKey, autoLogFor, notify, entitlement, nativeLogTick]);
   /*
    * NasrinAI's briefing opens once a day (not in unit tests). It never opens over another sheet: when
    * "While you were away" (or anything else) is showing, it waits and opens once that is closed, e.g. after Done.
@@ -3817,7 +3833,7 @@ function App() {
     !showRecoveryNotice&&!SETUP_READING.has(view)&&!logoutRef.current&&(!session?.user||offlineOwnerId===session.user.id);
   const syncInProgress = busy || syncState.status === 'checking';
   if (profileLocked && authReady && session?.user) return <div className={rootClass} style={rootStyle}>
-    <ProfileGate owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
+    <ProfileGate key={session.user.id} owner={session.user.id} onUnlockApp={deviceLocked ? unlock : undefined} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
   </div>;
   const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
   const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === (record || sheet).id) : null;
@@ -4281,7 +4297,7 @@ function App() {
         notify(tr('New device key created. Keep this screen open to register it, then update your Shortcut.'));
       }} />}
       {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
-      {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && !locked && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
       <LoggedBurst scene={scene} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (
         <ReconnectSyncPrompt busy={busy} count={unsyncedChangeCount(loadOfflineWorkspace(session.user.id))}

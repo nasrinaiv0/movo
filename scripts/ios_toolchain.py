@@ -1,6 +1,6 @@
 """Apple builder identity shared by runner selection and compiled-product checks."""
-VERSION = '27.2'
-BUILD = '27B52'
+VERSION = '27.3'
+BUILD = '27C47'
 
 
 def matches_xcode(output):

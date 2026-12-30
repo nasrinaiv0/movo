@@ -30,7 +30,7 @@ jobs:
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: google-play-release
-    timeout-minutes: 110
+    timeout-minutes: 205
     env:
       GENERATE_SOURCEMAP: 'false'
     permissions:
@@ -76,7 +76,7 @@ jobs:
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
-        timeout-minutes: 65
+        timeout-minutes: 160
         run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release --wait
       - name: Check the automatic or reserved Android number against GitHub build history
         env: &build-history

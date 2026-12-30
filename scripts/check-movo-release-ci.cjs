@@ -2,9 +2,9 @@
 
 const REPO = '/repos/nasrinaiv0/movo';
 const RUN_URL = 'https://github.com/nasrinaiv0/movo/actions/runs/';
-// A simulator job can take 60 minutes. Limit API usage while rechecking all
-// guards. Only the initial store checks opt in. Signing never waits for CI.
-const INITIAL_CI_WAIT = Object.freeze({ retries: 30, pollMs: 120_000 });
+// The iPhone and iPad run serially. Budget 60 minutes plus 15 for runner
+// acquisition per device. Only the initial Linux checks opt into polling.
+const INITIAL_CI_WAIT = Object.freeze({ retries: 75, pollMs: 120_000 });
 const GITHUB_ACTIONS_INTEGRATION = 15368;
 const CHECKS = [
   ['phase1-ci.yml', [['Automated verification']]],
@@ -143,11 +143,15 @@ async function checkMergedMainPR(sha, token) {
   'Require a merged MOVO pull request for this main SHA.');
 }
 
-module.exports = { checkReleaseCI, checkMergedMainPR, INITIAL_CI_WAIT };
+function checkReleaseCommand([sha, environment, flag], token) {
+  const wait = flag === '--wait' && ['google-play-release', 'apple-app-store-release'].includes(environment);
+  return checkReleaseCI(sha, token, environment, wait ? INITIAL_CI_WAIT : {});
+}
+
+module.exports = { checkReleaseCI, checkMergedMainPR, checkReleaseCommand, INITIAL_CI_WAIT };
 
 if (require.main === module) {
-  const options = process.argv[3] === 'google-play-release' && process.argv[4] === '--wait' ? INITIAL_CI_WAIT : {};
-  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3], options).then(runs => {
+  checkReleaseCommand(process.argv.slice(2), process.env.MOVO_GITHUB_RELEASE_TOKEN).then(runs => {
     for (const run of runs) console.log(`- ${run}`);
   }).catch(error => {
     process.exitCode = 1;

@@ -49,7 +49,7 @@ def icon_files(base):
 def info(bundle):
     return dict(CFBundleIdentifier=bundle, CFBundleDisplayName='MOVO', CFBundlePackageType='APPL',
                 CFBundleShortVersionString='1.0', CFBundleVersion='1000.1.1',
-                DTXcodeBuild='27B52', DTSDKName='iphoneos27.2' if bundle == APP else 'watchos27.2',
+                DTXcodeBuild='27C47', DTSDKName='iphoneos27.3' if bundle == APP else 'watchos27.3',
                 DTPlatformName='iphoneos' if bundle == APP else 'watchos',
                 CFBundleSupportedPlatforms=['iPhoneOS' if bundle == APP else 'WatchOS'],
                 WKCompanionAppBundleIdentifier=APP, WKApplication=True,
@@ -109,7 +109,7 @@ class Contract(unittest.TestCase):
             release.check_info(info(bundle), bundle, '1.0', '1000.1.1')
             for change in [{'CFBundleVersion': '1'}, {'CFBundleIdentifier': 'another'},
                            {'DTSDKName': info(bundle)['DTPlatformName'] + '27.1'}, {'DTSDKName': None},
-                           {'DTSDKName': info(bundle)['DTPlatformName'] + '27.3'}, {'DTXcodeBuild': '27A9275'},
+                           {'DTSDKName': info(bundle)['DTPlatformName'] + '27.2'}, {'DTXcodeBuild': '27A9275'},
                            {'DTPlatformName': 'iphonesimulator'}, {'CFBundleSupportedPlatforms': ['WatchSimulator']}]:
                 with self.assertRaises(Held):
                     release.check_info({**info(bundle), **change}, bundle, '1.0', '1000.1.1')
@@ -148,12 +148,12 @@ class Contract(unittest.TestCase):
             for sdk in ('27.1', '27.2', '27.3', '28.0'):
                 data = {**info(APP), 'DTPlatformName':platform, 'DTSDKName':platform + sdk}
                 (app / 'Info.plist').write_bytes(plistlib.dumps(data))
-                if sdk != '27.2':
+                if sdk != '27.3':
                     with self.assertRaises(ValueError):
                         inspect_app(app, platform)
                 else:
                     self.assertEqual(inspect_app(app, platform)['sdk'], platform + sdk)
-            data.update(DTSDKName=platform + '27.2', DTXcodeBuild='27B99')
+            data.update(DTSDKName=platform + '27.3', DTXcodeBuild='27B99')
             (app / 'Info.plist').write_bytes(plistlib.dumps(data))
             with self.assertRaises(ValueError):
                 inspect_app(app, platform)
@@ -163,14 +163,14 @@ class Contract(unittest.TestCase):
             inspect_app(app, 'iphoneos')
 
     def test_exact_xcode_and_device_sdks(self):
-        current = b'Xcode 27.2\nBuild version 27B52'
-        with patch.object(release, 'run', side_effect=[current, b'27.2', b'27.2']):
-            self.assertEqual(release.tools(), {'xcode':'27.2', 'xcodeBuild':'27B52',
-                                               'iphoneos':'27.2', 'watchos':'27.2'})
+        current = b'Xcode 27.3\nBuild version 27C47'
+        with patch.object(release, 'run', side_effect=[current, b'27.3', b'27.3']):
+            self.assertEqual(release.tools(), {'xcode':'27.3', 'xcodeBuild':'27C47',
+                                               'iphoneos':'27.3', 'watchos':'27.3'})
         for versions in [[b'Xcode 26.6\nBuild version 17F113', b'26.5', b'26.5'],
-                         [b'Xcode 27.2\nBuild version 27B00a', b'27.2', b'27.2'],
-                         [current, b'27.2', b'27.1'], [current, b'27.3', b'27.2'],
-                         [current, b'27.2 beta', b'27.2'], [b'', b'27.2', b'27.2']]:
+                         [b'Xcode 27.3\nBuild version 27B00a', b'27.3', b'27.3'],
+                         [current, b'27.3', b'27.1'], [current, b'27.2', b'27.3'],
+                         [current, b'27.3 beta', b'27.3'], [b'', b'27.3', b'27.3']]:
             with self.subTest(versions), patch.object(release, 'run', side_effect=versions), self.assertRaises(Held):
                 release.tools()
 
@@ -439,14 +439,58 @@ class Contract(unittest.TestCase):
                 signing.ipa_bundles(target)
 
     def test_phone_only_uses_the_iphone_sdk_and_reports_only_that_product(self):
-        with patch.object(release, 'run', side_effect=[b'Xcode 27.2\nBuild version 27B52', b'27.2']) as run:
+        with patch.object(release, 'run', side_effect=[b'Xcode 27.3\nBuild version 27C47', b'27.3']) as run:
             versions = release.tools('iPhone + iPad + Duo')
         self.assertEqual(run.call_count, 2)
         self.assertIn('iphoneos', versions)
         self.assertNotIn('watchos', versions)
-        with patch.object(release, 'run', side_effect=[b'Xcode 27.2\nBuild version 27B52', b'25.9']), \
+        with patch.object(release, 'run', side_effect=[b'Xcode 27.3\nBuild version 27C47', b'25.9']), \
                 self.assertRaises(Held):
             release.tools('iPhone + iPad + Duo')
+
+    @patch("builtins.print")
+    def test_transient_capacitor_download_retries_once_without_changing_the_unsigned_build(self, _output):
+        diagnostic = ("xcodebuild: error: Could not resolve package dependencies:\n"
+                      "  failed downloading 'https://github.com/ionic-team/capacitor-swift-pm/releases/download/"
+                      "8.6.0/Capacitor.xcframework.zip' which is required by binary target 'Capacitor': "
+                      "Could not connect to the server.\n  fatalError")
+        failure = subprocess.CompletedProcess([], 74, diagnostic)
+        success = subprocess.CompletedProcess([], 0, 'ok')
+        with patch('time.sleep') as wait, patch.object(subprocess, 'run', side_effect=[failure, success]) as run:
+            check_targets.xcodebuild('-target', 'MOVOWatch')
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+            self.assertIn('CODE_SIGNING_ALLOWED=NO', run.call_args.args[0])
+            wait.assert_called_once()
+        with patch('time.sleep'), patch.object(subprocess, 'run', return_value=failure) as run:
+            with self.assertRaisesRegex(Held, 'Unsigned target'):
+                check_targets.xcodebuild('-target', 'MOVOWatch')
+            self.assertEqual(run.call_count, 2)
+        for error in ('error: Swift compile error', diagnostic.replace('Could not connect to the server.', 'checksum mismatch'),
+                      diagnostic.replace('ionic-team', 'different-owner'), diagnostic.replace('8.6.0', '8.6.1'),
+                      diagnostic + '\n  error: checksum mismatch'):
+            with self.subTest(error=error), patch('time.sleep'), patch.object(
+                    subprocess, 'run', return_value=subprocess.CompletedProcess([], 74, error)) as run:
+                with self.assertRaisesRegex(Held, 'Unsigned target'):
+                    check_targets.xcodebuild('-target', 'MOVOWatch')
+                self.assertEqual(run.call_count, 1)
+
+    def test_only_pinned_package_resolution_can_retry_before_archiving(self):
+        diagnostic = ("xcodebuild: error: Could not resolve package dependencies:\n"
+                      "  failed downloading 'https://github.com/ionic-team/capacitor-swift-pm/releases/download/"
+                      "8.6.0/Cordova.xcframework.zip' which is required by binary target 'Cordova': "
+                      "The request timed out.")
+        failure = subprocess.CompletedProcess([], 74, diagnostic)
+        with patch('time.sleep'), patch.object(subprocess, 'run', side_effect=[failure, subprocess.CompletedProcess([], 0, '')]) as run:
+            result = release.xcode_preflight('-resolvePackageDependencies', '-onlyUsePackageVersionsFromResolvedFile')
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+        for args in [('archive',), ('-exportArchive',), ('-resolvePackageDependencies',), ('build',)]:
+            with self.subTest(args=args), patch.object(subprocess, 'run') as run:
+                with self.assertRaises(Held):
+                    release.xcode_preflight(*args)
+                run.assert_not_called()
 
     def test_watch_job_runs_only_the_unsigned_simulator_build(self):
         with patch.object(check_targets, 'check_watch_product') as check, \
@@ -468,7 +512,7 @@ class Contract(unittest.TestCase):
         watch = products / 'MOVOWatch.app'
         watch.mkdir(parents=True)
         data = {**info(WATCH), 'CFBundleExecutable':'MOVOWatch', 'DTPlatformName':'watchsimulator',
-                'CFBundleSupportedPlatforms':['WatchSimulator'], 'DTSDKName':'watchsimulator27.2'}
+                'CFBundleSupportedPlatforms':['WatchSimulator'], 'DTSDKName':'watchsimulator27.3'}
         plist = watch / 'Info.plist'
         (watch / 'MOVOWatch').write_bytes(b'fixture')
         with patch.object(check_targets.subprocess, 'check_output', return_value=' platform WATCHOSSIMULATOR\n') as tool:
@@ -525,7 +569,7 @@ class Contract(unittest.TestCase):
         out = self.temp / 'artifact'
         env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a' * 40, GITHUB_RUN_ID='1',
                    GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='false', MOVO_DISTRIBUTION=signing.DOWNLOAD, APPLE_TEAM_ID='do-not-print')
-        digest = release.evidence(source, out, env, {'xcode': '27.2'}, 3)
+        digest = release.evidence(source, out, env, {'xcode': '27.3'}, 3)
         self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
         self.assertEqual((out / 'MOVO.ipa.sha256').read_text(), digest + '  MOVO.ipa\n')
         manifest = json.loads((out / 'manifest.json').read_text())
@@ -551,7 +595,7 @@ class Contract(unittest.TestCase):
             with self.assertRaises(Held):
                 release.evidence(source, self.temp / 'bad', {**store, **invalid}, {}, 3)
         internal = self.temp / 'internal'
-        release.evidence(source, internal, {**env, 'UPLOAD_REQUESTED':'true', 'MOVO_DISTRIBUTION':signing.INTERNAL}, {'xcode':'27.2'}, 3, internal_only=True)
+        release.evidence(source, internal, {**env, 'UPLOAD_REQUESTED':'true', 'MOVO_DISTRIBUTION':signing.INTERNAL}, {'xcode':'27.3'}, 3, internal_only=True)
         internal_receipt = json.loads((internal / 'manifest.json').read_text())
         self.assertIs(internal_receipt['testFlightInternalTestingOnly'], True)
         self.assertEqual(internal_receipt['compliance']['internalOnlyExport'], 'confirmed')
@@ -560,7 +604,7 @@ class Contract(unittest.TestCase):
             release.evidence(source, self.temp / 'unconfirmed', {**env, 'UPLOAD_REQUESTED':'true', 'MOVO_DISTRIBUTION':signing.INTERNAL}, {}, 3)
         self.assertNotIn('do-not-print', json.dumps(manifest))
         phone = self.temp / 'phone'
-        release.evidence(source, phone, {**env, 'MOVO_BUILD_TARGET': 'iPhone + iPad + Duo'}, {'xcode':'27.2'}, 3)
+        release.evidence(source, phone, {**env, 'MOVO_BUILD_TARGET': 'iPhone + iPad + Duo'}, {'xcode':'27.3'}, 3)
         result = json.loads((phone / 'manifest.json').read_text())
         self.assertEqual(result['buildTarget'], 'iPhone + iPad + Duo')
         self.assertNotIn('watchBundleId', result)

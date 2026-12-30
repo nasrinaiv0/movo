@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -56,6 +57,37 @@ def verify_export(options, internal_only):
     return internal_only
 
 
+# Only a transport error for the pinned public package can justify retrying.
+# Never repeat signing, exporting, validation or delivery on a runner.
+SWIFT_NETWORK_ERROR = re.compile(
+    r"failed downloading 'https://github\.com/ionic-team/capacitor-swift-pm/releases/download/"
+    r"8\.6\.0/(Capacitor|Cordova)\.xcframework\.zip' which is required by binary target '\1': "
+    r"(?:Could not connect to the server|The request timed out|The network connection was lost)\.?"
+)
+
+
+def xcode_preflight(*args):
+    resolving = args[:1] == ('-resolvePackageDependencies',) and '-onlyUsePackageVersionsFromResolvedFile' in args
+    unsigned = args[-3:] == ('CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'build')
+    require((resolving or unsigned) and 'archive' not in args and '-exportArchive' not in args,
+            'Expected pinned package resolution or unsigned build.')
+    command = ['xcodebuild', *args]
+
+    def execute():
+        return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    result = execute()
+    marker = 'xcodebuild: error: Could not resolve package dependencies:'
+    if result.returncode and marker in result.stdout:
+        diagnostics = result.stdout.rsplit(marker, 1)[1]
+        failures = [line.strip() for line in diagnostics.splitlines() if line.strip() not in ('', 'fatalError')]
+        if failures and all(SWIFT_NETWORK_ERROR.fullmatch(line) for line in failures):
+            print('Pinned Swift package download interrupted. Retrying the same preflight once.')
+            time.sleep(10)
+            return execute()
+    return result
+
+
 def resolve(temp):
     native = temp / 'movo-native'
     verify('build', native / 'ios/App/App/public')
@@ -63,9 +95,9 @@ def resolve(temp):
     require(any(item.get('NSPrivacyAccessedAPIType') == 'NSPrivacyAccessedAPICategoryUserDefaults'
                 and 'CA92.1' in item.get('NSPrivacyAccessedAPITypeReasons', [])
                 for item in privacy.get('NSPrivacyAccessedAPITypes', [])), 'Check Preferences privacy manifest.')
-    run('xcodebuild', '-resolvePackageDependencies', '-project', native / PROJECT, '-scheme', 'App',
-        '-onlyUsePackageVersionsFromResolvedFile', '-derivedDataPath', native / 'DerivedData',
-        error='Cannot resolve pinned Swift packages. Verify the App scheme, network and Capacitor pin.')
+    result = xcode_preflight('-resolvePackageDependencies', '-project', native / PROJECT, '-scheme', 'App',
+                             '-onlyUsePackageVersionsFromResolvedFile', '-derivedDataPath', native / 'DerivedData')
+    require(result.returncode == 0, 'Cannot resolve pinned Swift packages. Verify the App scheme, network and Capacitor pin.')
 
 
 def archive(native, work, team, profiles, number, target=COMBINED, widgets=False):

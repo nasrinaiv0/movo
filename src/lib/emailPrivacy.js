@@ -13,3 +13,16 @@ export function maskEmail(value) {
   const exposedLocal = [...local].slice(0, local.length > 2 ? 2 : 1).join('');
   return exposedLocal + '••••@' + [...base].slice(0,1).join('') + '••••' + suffix;
 }
+
+// A provider can supply the address itself or a private relay ID as the name.
+// Do not undo the email mask in the greeting or the row above it.
+export function profileDisplayName(preferred, user) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  const relay = email.endsWith('@privaterelay.appleid.com') ? email.split('@')[0] : '';
+  for (const value of [preferred, user?.user_metadata?.full_name]) {
+    const name = typeof value === 'string' ? value.trim() : '';
+    if (!name || name.toLowerCase() === email || name.toLowerCase() === relay) continue;
+    return name;
+  }
+  return '';
+}

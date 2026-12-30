@@ -771,10 +771,10 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         devices = {"devices": {
             f"com.apple.CoreSimulator.SimRuntime.iOS-{key}": [
                 {"name": "iPhone 17", "udid": key, "isAvailable": True,
-                 "state": "Shutdown" if key == "27-2" else "Booted"}
+                 "state": "Shutdown" if key == "27-3" else "Booted"}
             ] for key in ("27-1", "27-2", "27-3")
         }}
-        self.assertEqual("27-2", smoke.choose_iphone(json.dumps(devices))["udid"])
+        self.assertEqual("27-3", smoke.choose_iphone(json.dumps(devices))["udid"])
 
     def test_prefers_newest_ios_runtime_over_booted_older_one(self):
         devices = {"devices": {

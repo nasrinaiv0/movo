@@ -9,14 +9,13 @@ import sys
 import tempfile
 
 from release import (NOTICE_SOURCE, PROJECT, app_paths, check_companion, check_disclosures, check_info,
-                     file_sha256, ios_toolchain, verify_resources, verify_widgets)
+                     file_sha256, ios_toolchain, verify_resources, verify_widgets, xcode_preflight)
 from intent_metadata import check_intents
 from signing import WATCH, WIDGET, Held, ipa_bundles, require, widgets_selected
 
 
 def xcodebuild(*args):
-    result = subprocess.run(['xcodebuild', *args, 'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'build'],
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    result = xcode_preflight(*args, 'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'build')
     print('\n'.join(result.stdout.splitlines()[-100:]))
     require(result.returncode == 0, 'Unsigned target build failed.')
 

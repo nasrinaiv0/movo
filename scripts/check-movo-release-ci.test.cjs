@@ -6,7 +6,7 @@ const { readFileSync, readdirSync } = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { load, JSON_SCHEMA } = require('js-yaml');
-const { checkReleaseCI } = require('./check-movo-release-ci.cjs');
+const { checkReleaseCI, checkReleaseCommand, INITIAL_CI_WAIT } = require('./check-movo-release-ci.cjs');
 
 const SHA = 'a'.repeat(40);
 const TOKEN = 'fixture-actions-reader';
@@ -386,7 +386,7 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
   });
   await assert.rejects(provenance(env,SHA), /ios-build/);
   assert.equal(delay.mock.callCount(),0);
-  assert.equal((await provenance(env,SHA,{waitForCI:true})).length,4);
+  assert.equal((await checkReleaseCommand([SHA, 'apple-app-store-release', '--wait'], TOKEN)).length, 4);
   assert.equal(delay.mock.callCount(),21);
   for (const invalid of [[], [{ ...merged, merged_at: null }], [{ ...merged, merge_commit_sha: 'b'.repeat(40) }],
     [{ ...merged, base: { ref: 'other' } }]]) {
@@ -409,6 +409,27 @@ function playFixture(t) {
     base:{ref:'main',repo:{full_name:'nasrinaiv0/movo'}} }]);
   return { views, env, google, associated };
 }
+
+test('both store requests report both unassigned Macs and stop before signing', async t => {
+  const { views, env, google } = playFixture(t);
+  for (const suffix of ['', '/deployment-branch-policies']) {
+    views.set('/environments/apple-app-store-release' + suffix, views.get(google + suffix));
+  }
+  const run = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  const [gate, phone, pad] = views.get('/actions/runs/3/jobs').jobs;
+  run.conclusion = gate.conclusion = 'failure';
+  for (const [id, job] of [[41, phone], [42, pad]]) {
+    Object.assign(job, { id, runner_id: 0, runner_name: '', steps: [], conclusion: 'cancelled' });
+  }
+  t.mock.method(require('node:timers/promises'), 'setTimeout', assert.fail);
+  for (const store of [env, 'apple-app-store-release']) {
+    await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), error => {
+      assert.match(error.simulatorDetail, /job\/41.*iPhone.*no runner/);
+      assert.match(error.simulatorDetail, /job\/42.*iPad.*no runner/);
+      return true;
+    });
+  }
+});
 
 test('Play preflight waits for pending iOS and repeats all guards before accepting it', async t => {
   const { views, env } = playFixture(t);
@@ -577,25 +598,53 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
   }
 });
 
-test('initial Play wait covers a simulator job and reports the exact blocked run', async t => {
-  const { INITIAL_CI_WAIT } = require('./check-movo-release-ci.cjs');
+test('only newer PR commits can cancel superseded iOS tests and release their Mac', () => {
+  const { concurrency, jobs } = workflowFor('ios-build.yml');
+  assert.match(concurrency.group, /github\.ref/);
+  assert.equal(concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
+  assert.match(jobs.simulators.if, /!cancelled\(\) &&/);
+  assert.match(jobs.simulators.if, /needs\.prepare-branding\.result == 'success'/);
+  assert.equal(jobs['build-ios'].if, 'always()');
+  assert.equal(jobs['build-ios'].steps[0].run, 'test "$SIMULATORS" = success');
+});
+
+test('native simulators and IPA jobs queue across runs without replacing pending jobs', () => {
+  const { simulators } = workflowFor('ios-build.yml').jobs;
+  const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
+  assert.equal(simulators.strategy['max-parallel'], 1);
+  for (const job of [release, delivery]) {
+    assert.deepEqual(job.concurrency, { group: 'movo-xcode-27', queue: 'max' });
+  }
+  // Standalone device tests from the IPA menu keep their own queue.
+  assert.deepEqual(simulators.concurrency, {
+    group: "movo-xcode-27${{ inputs.devices && format('-test-{0}', github.run_id) || '' }}", queue: 'max',
+  });
+});
+
+test('both Linux preflights cover two serial simulator jobs plus runner acquisition', () => {
+  const minutes = INITIAL_CI_WAIT.retries * INITIAL_CI_WAIT.pollMs / 60_000;
+  assert.ok(minutes >= 2 * (workflowFor('ios-build.yml').jobs.simulators['timeout-minutes'] + 15));
+  const { request, release } = workflowFor('apple-app-store-release.yml').jobs;
+  const play = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  for (const [job, remaining] of [[request, 5], [play, 45]]) {
+    const entry = job.steps.find(s => s.run?.endsWith('-release --wait'));
+    assert.equal(job['runs-on'], 'ubuntu-latest');
+    assert.ok(entry['timeout-minutes'] >= minutes + 5);
+    assert.ok(job['timeout-minutes'] >= entry['timeout-minutes'] + remaining);
+  }
+  const gate = release.steps.find(s => s.id === 'gate');
+  assert.ok(gate['timeout-minutes'] <= 5);
+  assert.ok(release['timeout-minutes'] >= gate['timeout-minutes'] + 90);
+});
+
+test('initial Play wait covers slow serial jobs and reports the exact blocked run', async t => {
   const { views, env } = playFixture(t);
   const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
-  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
-  const entry = job.steps.find(s => s.run?.includes('google-play-release --wait'));
-  const minutes = INITIAL_CI_WAIT.retries * INITIAL_CI_WAIT.pollMs / 60_000;
-  assert.equal(minutes, workflowFor('ios-build.yml').jobs.simulators['timeout-minutes']);
-  const apple = workflowFor('apple-app-store-release.yml').jobs.release;
-  const appleGate = apple.steps.find(s => s.id === 'gate');
-  assert.ok(appleGate['timeout-minutes'] >= minutes + 3);
-  assert.ok(apple['timeout-minutes'] >= appleGate['timeout-minutes'] + 90);
-  assert.ok(entry['timeout-minutes'] >= minutes + 3);
-  assert.ok(job['timeout-minutes'] >= entry['timeout-minutes'] + 42);
   Object.assign(ios, { status: 'queued', conclusion: null });
   let elapsed = 0;
   const wait = async ms => {
     elapsed += ms;
-    if (elapsed >= 41 * 60_000) Object.assign(ios, { status: 'completed', conclusion: 'success' });
+    if (elapsed >= 121 * 60_000) Object.assign(ios, { status: 'completed', conclusion: 'success' });
   };
   assert.equal((await checkReleaseCI(SHA, TOKEN, env, { ...INITIAL_CI_WAIT, wait })).length, 4);
   Object.assign(ios, { status: 'in_progress', conclusion: null });
@@ -693,4 +742,106 @@ test('production builds require no manual input and link to the signed artifact 
       assert.equal(options.include_widgets.required, false);
     }
   }
+});
+
+test('only a protected dispatch can use the Apple API to check or repair listing text', () => {
+  const workflow = workflowFor('apple-listing-eula.yml');
+  const { test, listing } = workflow.jobs;
+  assert.equal(workflow.on.workflow_dispatch.inputs.mode.default, 'check');
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.mode.options, ['check', 'repair']);
+  assert.equal(test.environment, undefined);
+  assert.doesNotMatch(JSON.stringify(test), /secrets\./);
+  assert.equal(listing.needs, 'test');
+  assert.equal(listing.environment, 'apple-app-store-release');
+  for (const value of ["github.event_name == 'workflow_dispatch'", "github.ref == 'refs/heads/main'",
+    "github.repository == 'nasrinaiv0/movo'", "github.run_attempt == '1'"]) assert.ok(listing.if.includes(value));
+  const last = listing.steps.at(-1);
+  assert.equal(last.run, 'node scripts/apple-release/listing.cjs');
+  assert.doesNotMatch(JSON.stringify(listing.steps.slice(0,-1)), /secrets\./);
+  assert.match(listing.steps.at(-2).run, /GITHUB_ACTOR_ID.*OWNER_ID[\s\S]+preflight\.cjs --recheck/);
+});
+
+test('browser screenshots run on standard Intel Macs outside the native ARM pool', () => {
+  const workflow = workflowFor('frosted-header-simulator.yml');
+  const { capture } = workflow.jobs;
+  assert.equal(capture['runs-on'], 'macos-26-intel');
+  assert.equal(capture.concurrency, undefined);
+  assert.equal(workflow.concurrency['cancel-in-progress'], true);
+  assert.deepEqual(workflow.permissions, {contents:'read'});
+  assert.doesNotMatch(JSON.stringify(workflow), /movo-xcode-27|xcode-27|secrets\.|cap sync|apple-app-store-release/);
+  const steps = capture.steps;
+  assert.ok(steps.find(step => step.run?.includes('xcrun --sdk iphonesimulator --show-sdk-version')));
+  const select = steps.findIndex(step => step.run?.includes('git checkout --detach "$BUILD_SHA"'));
+  const install = steps.findIndex(step => step.run?.includes('npm@11.19.1 ci'));
+  assert.ok(select >= 0 && install > select, 'use dependencies from the selected revision');
+  assert.match(steps[select].env.BUILD_SHA, /matrix.variant.*base.sha.*head.sha/);
+  assert.match(steps.find(step => step.id === 'safari').run, /frost-header-simulator/);
+});
+
+test('Mobile Safari captures both builds independently and retains both sets', () => {
+  const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
+  assert.deepEqual(capture.strategy.matrix.variant, ['base', 'head']);
+  assert.equal(capture.strategy['max-parallel'], undefined);
+  assert.equal(capture.strategy['fail-fast'], false);
+  assert.match(capture.steps.at(-1).with.name, /matrix\.variant/);
+  assert.match(capture.steps.find(step => step.id === 'safari').run, /frost-header-simulator\.sh.*matrix\.variant/);
+});
+
+test('Safari releases just its iPhone before uploading screenshots and leaves time for runner cleanup', () => {
+  const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
+  const [safari, shutdown, upload] = capture.steps.slice(-3);
+  assert.equal(safari.id, 'safari');
+  assert.equal(safari['timeout-minutes'], 75);
+  assert.equal(shutdown.if, "always() && steps.safari.outputs.device != ''");
+  assert.equal(shutdown.env.DEVICE, '${{ steps.safari.outputs.device }}');
+  assert.equal(shutdown.run, 'python3 scripts/ios-simulator-smoke.py shutdown --device "$DEVICE"');
+  assert.equal(shutdown['timeout-minutes'], 6);
+  assert.ok(capture['timeout-minutes'] >= safari['timeout-minutes'] + shutdown['timeout-minutes'] + 30);
+  assert.match(upload.uses, /^actions\/upload-artifact@/);
+  assert.equal(upload.if, 'always()');
+  assert.equal(upload.with['if-no-files-found'], 'error');
+  assert.equal(upload.with['compression-level'], 0);
+  const script = readFileSync(path.join(__dirname, 'ui-qa/frost-header-simulator.sh'), 'utf8');
+  assert.match(script, /device=%s\\n' "\$UDID" >> "\$GITHUB_OUTPUT"[\s\S]*simctl boot "\$UDID"/);
+});
+
+test('Safari waits for a host command between shots, scrolls in place and switches theme in the same tab', async () => {
+  const script = readFileSync(path.join(__dirname, 'ui-qa/frost-header-simulator.sh'), 'utf8');
+  const source = script.split("<<'JS'\n")[1].split('\nJS\n')[0];
+  const frames = [], ready = [], navigation = [], timers = [];
+  const query = (theme, y) => '?theme=' + theme + '&y=' + y + '&run=head-' + theme + '-' + y;
+  let next = query('light', 0), polls = 0;
+  const schedule = callback => timers.push(callback);
+  require('node:vm').runInNewContext(source, {
+    location: {search:next, replace:url => navigation.push(url)}, URLSearchParams,
+    document: {querySelector:() => true, hidden:false}, localStorage: {setItem() {}},
+    scrollTo: (_x, y) => frames.push(y),
+    setTimeout:schedule, setInterval:schedule, clearInterval() {},
+    fetch: async path => {
+      if (path.startsWith('/qa-ready?')) ready.push(path);
+      if (path === '/qa-next.txt') polls++;
+      return {ok:true, text:async () => next};
+    },
+  });
+  async function advance(until) {
+    for (let i = 0; i < 10 && !until(); ++i) {
+      assert.ok(timers.length, 'the page must keep listening for the next capture');
+      timers.shift()();
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    assert.ok(until());
+  }
+  await advance(() => ready.length === 1);
+  // The host can spend minutes taking a shot. An unchanged command cannot signal readiness again.
+  for (const y of [260, 330]) {
+    const previous = polls;
+    await advance(() => polls > previous);
+    next = query('light', y);
+    await advance(() => ready.at(-1) === '/qa-ready?run=head-light-' + y);
+  }
+  next = query('dark', 0);
+  await advance(() => navigation.length === 1);
+  assert.deepEqual(frames, [0, 260, 330]);
+  assert.deepEqual(ready, [0, 260, 330].map(y => '/qa-ready?run=head-light-' + y));
+  assert.deepEqual(navigation, ['/' + next]);
 });

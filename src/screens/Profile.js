@@ -40,11 +40,16 @@ export default function Profile({ c, streak = false }) {
   return <>
     <SubHeader title={tr('Profile')} onBack={() => (c.goBack || go)('Menu')} right={<button type="button" className="round-button" aria-label={tr('Settings')} onClick={() => go('Settings')}><Icon name="gearSolid" size={19} /></button>} />
     <div className="card profile-card-wrap">
-      <button type="button" className="profile-card" onClick={e => c.openProfiles && e.target.closest('.avatar') ? c.openProfiles() : go('EditProfile')} aria-label={tr('Edit profile')}>
-        <ProfileAvatar user={user} size="big"><i><Icon name="camera" size={13} /></i></ProfileAvatar>
-        <span className="profile-text"><strong>{user.name}</strong><small>{maskEmail(user.email)}</small>{(c.plan === 'pro' || c.plan === 'pro_plus') && <em className="plan-pill"><PlanBadge plan={c.plan} trial={c.entitlement?.source === 'trial'} size={18} label /></em>}</span>
-        <span className="profile-edit-icon" aria-hidden="true"><Icon name="edit" size={17} /></span>
-      </button>
+      <div className="profile-card">
+        {c.openProfiles && <button type="button" className="profile-switch-avatar" aria-label={tr('Switch account')} onClick={c.openProfiles}>
+          <ProfileAvatar user={user} size="big"><i><Icon name="exchange" size={14} /></i></ProfileAvatar>
+        </button>}
+        <button type="button" className="profile-edit" aria-describedby="profile-identity" onClick={() => go('EditProfile')} aria-label={tr('Edit profile')}>
+          {!c.openProfiles && <ProfileAvatar user={user} size="big"><i><Icon name="camera" size={13} /></i></ProfileAvatar>}
+          <span id="profile-identity" className="profile-text"><strong>{user.name}</strong><small>{maskEmail(user.email)}</small>{(c.plan === 'pro' || c.plan === 'pro_plus') && <em className="plan-pill"><PlanBadge plan={c.plan} trial={c.entitlement?.source === 'trial'} size={18} label /></em>}</span>
+          <span className="profile-edit-icon" aria-hidden="true"><Icon name="edit" size={17} /></span>
+        </button>
+      </div>
       {c.openProfiles && <button type="button" className="menu-row" onClick={c.openProfiles}>
         {ic('user','teal')}<span className="menu-main"><strong>{tr('MOVO accounts')}</strong><small>{tr('Switch account')}</small></span>
         <Icon name="chevron" size={16} />

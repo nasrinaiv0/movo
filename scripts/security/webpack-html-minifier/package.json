@@ -1,0 +1,9 @@
+{
+  "name": "@movo/webpack-html-minifier",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.cjs",
+  "dependencies": {
+    "html-minifier": "5.7.0"
+  }
+}
