@@ -13,8 +13,7 @@ function fixture() {
   const writes = [];
   async function list(api, path, params) {
     if (path === '/v1/apps') {
-      assert.equal(params['filter[bundleId]'], phone);
-      assert.equal(params.include, 'endUserLicenseAgreement');
+      assert.deepEqual(params, {'filter[bundleId]':phone, 'fields[apps]':'bundleId'});
       return [app];
     }
     if (path === '/v1/apps/' + appId + '/appStoreVersions') {
@@ -23,6 +22,7 @@ function fixture() {
       return [version];
     }
     assert.equal(path, '/v1/appStoreVersions/v1/appStoreVersionLocalizations');
+    assert.deepEqual(params, {});
     return structuredClone(descriptions);
   }
   async function request(url, options) {
@@ -108,6 +108,64 @@ test('if Apple omits inline linkage, verify the direct relationship and require 
     }};
     if (data === null) assert.equal((await updateListing({}, 'check', client)).missing.length, 3);
     else await assert.rejects(updateListing({}, 'check', client), /Custom EULA/);
+    assert.deepEqual(f.writes, []);
+  }
+});
+
+test('a missing relationship endpoint needs explicit linkage from the exact MOVO app', async () => {
+  for (const status of [400, 404]) {
+    for (const change of [null, 'app', 'bundle', 'license', 'omitted', 'error']) {
+      const f = fixture();
+      delete f.app.relationships;
+      const calls = [];
+      const client = {...f.client, request: async (url, options) => {
+        assert.equal(options.method, 'GET');
+        assert.equal(options.redirect, 'error');
+        calls.push(url);
+        if (calls.length === 1) return {ok:false,status};
+        const app = structuredClone(f.app);
+        if (change === 'app') app.id = '999';
+        if (change === 'bundle') app.attributes.bundleId = 'other';
+        if (change !== 'omitted') app.relationships = {
+          endUserLicenseAgreement:{data:change === 'license' ? {id:'custom'} : null},
+        };
+        return {ok:true, json:async () => change === 'error' ? {data:app,errors:[{}]} : {data:app}};
+      }};
+      if (!change) assert.equal((await updateListing({}, 'check', client)).missing.length, 3);
+      else await assert.rejects(updateListing({}, 'repair', client), /license|EULA/i);
+      assert.deepEqual(calls, [
+        'https://api.appstoreconnect.apple.com/v1/apps/' + appId + '/relationships/endUserLicenseAgreement',
+        'https://api.appstoreconnect.apple.com/v1/apps/' + appId + '?include=endUserLicenseAgreement',
+      ]);
+      assert.deepEqual(f.writes, []);
+    }
+  }
+});
+
+test('permission and server errors stop the license check before any alternate request', async () => {
+  for (const status of [401, 403, 429, 500]) {
+    const f = fixture();
+    delete f.app.relationships;
+    let calls = 0;
+    await assert.rejects(updateListing({}, 'repair', {...f.client, request:async () => {
+      ++calls;
+      return {ok:false,status};
+    }}), new RegExp('HTTP ' + status));
+    assert.equal(calls, 1);
+    assert.deepEqual(f.writes, []);
+  }
+});
+
+test('a failed inventory identifies the read without exposing the Apple response', async () => {
+  for (const [endpoint,stage] of [['/apps','app identity'], ['/appStoreVersions','iOS version'],
+    ['/appStoreVersionLocalizations','localized descriptions']]) {
+    const f = fixture();
+    const list = async (api, path, params) => {
+      if (path.endsWith(endpoint)) throw Error('App Store Connect HTTP 400. private response text');
+      return f.client.list(api,path,params);
+    };
+    await assert.rejects(updateListing({}, 'repair', {...f.client,list}), error =>
+      error.message.includes(stage) && error.message.includes('HTTP 400') && !error.message.includes('private'));
     assert.deepEqual(f.writes, []);
   }
 });

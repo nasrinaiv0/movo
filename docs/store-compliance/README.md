@@ -19,6 +19,8 @@ The [listing workflow](https://github.com/nasrinaiv0/movo/actions/workflows/appl
 
 After a successful repair, run the check again and inspect the localized descriptions. App Review submission is a separate action. Changing the repository draft, uploading a binary and adding review notes cannot update the published description.
 
+If the workflow reports a read failure, check the named stage in the log. The app identity lookup uses the same bundle ID query as the build history check. License verification requires Apple to return an explicit empty license relationship on the exact app. A missing record or an HTTP error alone never authorizes a change. The description inventory follows Apple's pagination across every localization.
+
 ## Solo GitHub releases
 
 Start with the [owner guide](OWNER_RELEASE.md). Both protected release environments allow only the main branch with administrator bypass disabled. Retain existing required reviewers and self-review prevention. The checks accept an environment with a main-only policy and no GitHub reviewer rule. Preserve existing pull request and strict CI rules. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android.
