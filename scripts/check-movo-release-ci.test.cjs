@@ -598,6 +598,16 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
   }
 });
 
+test('only newer PR commits can cancel superseded iOS tests and release their Mac', () => {
+  const { concurrency, jobs } = workflowFor('ios-build.yml');
+  assert.match(concurrency.group, /github\.ref/);
+  assert.equal(concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
+  assert.match(jobs.simulators.if, /!cancelled\(\) &&/);
+  assert.match(jobs.simulators.if, /needs\.prepare-branding\.result == 'success'/);
+  assert.equal(jobs['build-ios'].if, 'always()');
+  assert.equal(jobs['build-ios'].steps[0].run, 'test "$SIMULATORS" = success');
+});
+
 test('native simulators and IPA jobs queue across runs without replacing pending jobs', () => {
   const { simulators } = workflowFor('ios-build.yml').jobs;
   const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
@@ -768,10 +778,10 @@ test('browser screenshots do not reserve the signing pool or wait behind a nativ
   assert.match(steps.find(step => step.id === 'safari').run, /frost-header-simulator/);
 });
 
-test('Mobile Safari captures both builds on separate serial simulator instances and retains both sets', () => {
+test('Mobile Safari captures both builds independently and retains both sets', () => {
   const { capture } = workflowFor('frosted-header-simulator.yml').jobs;
   assert.deepEqual(capture.strategy.matrix.variant, ['base', 'head']);
-  assert.equal(capture.strategy['max-parallel'], 1);
+  assert.equal(capture.strategy['max-parallel'], undefined);
   assert.equal(capture.strategy['fail-fast'], false);
   assert.match(capture.steps.at(-1).with.name, /matrix\.variant/);
   assert.match(capture.steps.find(step => step.id === 'safari').run, /frost-header-simulator\.sh.*matrix\.variant/);
@@ -793,4 +803,45 @@ test('Safari releases just its iPhone before uploading screenshots and leaves ti
   assert.equal(upload.with['compression-level'], 0);
   const script = readFileSync(path.join(__dirname, 'ui-qa/frost-header-simulator.sh'), 'utf8');
   assert.match(script, /device=%s\\n' "\$UDID" >> "\$GITHUB_OUTPUT"[\s\S]*simctl boot "\$UDID"/);
+});
+
+test('Safari waits for a host command between shots, scrolls in place and switches theme in the same tab', async () => {
+  const script = readFileSync(path.join(__dirname, 'ui-qa/frost-header-simulator.sh'), 'utf8');
+  const source = script.split("<<'JS'\n")[1].split('\nJS\n')[0];
+  const frames = [], ready = [], navigation = [], timers = [];
+  const query = (theme, y) => '?theme=' + theme + '&y=' + y + '&run=head-' + theme + '-' + y;
+  let next = query('light', 0), polls = 0;
+  const schedule = callback => timers.push(callback);
+  require('node:vm').runInNewContext(source, {
+    location: {search:next, replace:url => navigation.push(url)}, URLSearchParams,
+    document: {querySelector:() => true, hidden:false}, localStorage: {setItem() {}},
+    scrollTo: (_x, y) => frames.push(y),
+    setTimeout:schedule, setInterval:schedule, clearInterval() {},
+    fetch: async path => {
+      if (path.startsWith('/qa-ready?')) ready.push(path);
+      if (path === '/qa-next.txt') polls++;
+      return {ok:true, text:async () => next};
+    },
+  });
+  async function advance(until) {
+    for (let i = 0; i < 10 && !until(); ++i) {
+      assert.ok(timers.length, 'the page must keep listening for the next capture');
+      timers.shift()();
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    assert.ok(until());
+  }
+  await advance(() => ready.length === 1);
+  // The host can spend minutes taking a shot. An unchanged command cannot signal readiness again.
+  for (const y of [260, 330]) {
+    const previous = polls;
+    await advance(() => polls > previous);
+    next = query('light', y);
+    await advance(() => ready.at(-1) === '/qa-ready?run=head-light-' + y);
+  }
+  next = query('dark', 0);
+  await advance(() => navigation.length === 1);
+  assert.deepEqual(frames, [0, 260, 330]);
+  assert.deepEqual(ready, [0, 260, 330].map(y => '/qa-ready?run=head-light-' + y));
+  assert.deepEqual(navigation, ['/' + next]);
 });

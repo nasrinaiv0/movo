@@ -57,7 +57,8 @@ permissions:
 concurrency:
   # A chosen device test must never displace the queued check of a main commit.
   group: ios-build-${{ github.ref }}${{ inputs.devices && format('-{0}', github.run_id) || '' }}
-  cancel-in-progress: false
+  # A new revision can release the old PR's Mac. Never interrupt main or a manual test.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   prepare-branding:
@@ -88,7 +89,7 @@ jobs:
   # Give each family a fresh macOS job with the same time and acceptance limits.
   simulators:
     needs: prepare-branding
-    if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios (${{ matrix.device }})${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
     runs-on: xcode-27
     # max-parallel only covers one matrix. Keep other refs and IPA jobs

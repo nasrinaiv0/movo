@@ -1,3 +1,7 @@
+## 2026-12-30 — Safari and iPad checks
+
+Codex · [#545](https://github.com/nasrinaiv0/movo/pull/545). The owner reported three pending jobs. At bac5e54, twelve workflows passed and the iPhone passed ten tests. The iPad request expired without a runner and the base capture timed out before the head could start. Reuse one Safari tab per revision, let the two browser jobs start independently and cancel superseded iOS PR work. Passed 133 Node cases and 146 Python cases with three additional Mac-only skips. Verified all twelve views in a local WebKit rehearsal. [Timing, safeguards and rollback](engineering/updates/2026-12-30-simulator-jobs.md). Verify the new commit on GitHub before merge and delivery.
+
 ## 2026-12-29 — Profile disclosure, compact billing and database test coverage
 
 Codex · [fix/audit-privacy-ui-isolation-20261229](https://github.com/nasrinaiv0/movo/tree/fix/audit-privacy-ui-isolation-20261229) · [Reproduction, tests, scope and rollback](engineering/updates/2026-12-29-audit-repairs.md). Started from c1c6db2 with no open PRs. Corrected profile sync wording, billing layout and Wallet canvas sizing. Added the missing SQL suites to disposable CI and updated the UI checks. No production changes.

@@ -15,20 +15,38 @@ WORK="$(mktemp -d)"
 
 qa_copy() { # $1 source build, $2 destination
   cp -R "$1" "$2"
+  touch "$2/qa-ready"
   cat > "$2/qa-frost.js" <<'JS'
 (function () {
   var q = new URLSearchParams(location.search);
   var theme = q.get('theme') === 'dark' ? 'dark' : 'light';
-  var y = Math.max(0, Math.min(2000, Number(q.get('y')) || 0));
   var prefs = { theme: theme, scenery: 'snow-gray', onboarded: true, tutorialSeen: true, planWelcomeSeen: true,
     logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-26', legalAcceptedRevision: '2026-12-26-r1' };
   localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: prefs }));
-  // Once the app has drawn its screen: scroll, let the header settle, then tell the server this run can be captured.
+  // Stay in one Safari tab. The host advances only after saving the previous screenshot.
+  var current = location.search;
+  function poll() {
+    if (document.hidden) return setTimeout(poll, 1000);
+    fetch('/qa-next.txt', {cache: 'no-store'}).then(function (res) {
+      if (res.ok) return res.text();
+    }).then(function (next) {
+      if (!next || next === current || !next.startsWith('?theme=')) return setTimeout(poll, 1000);
+      var target = new URLSearchParams(next);
+      if (target.get('theme') !== theme) return location.replace('/' + next);
+      current = next;
+      position(target);
+    }).catch(function () { setTimeout(poll, 1000); });
+  }
+  function position(target) {
+    scrollTo(0, Number(target.get('y')));
+    setTimeout(function () {
+      fetch('/qa-ready?run=' + encodeURIComponent(target.get('run')), {cache: 'no-store'}).then(poll, poll);
+    }, 2000);
+  }
   var drawn = setInterval(function () {
     if (!document.querySelector('main.screen[data-view="Home"]')) return;
     clearInterval(drawn);
-    setTimeout(function () { scrollTo(0, y); }, 4000);
-    setTimeout(function () { fetch('/qa-ready?run=' + encodeURIComponent(q.get('run'))); }, 6000);
+    setTimeout(function () { position(q); }, 4000);
   }, 250);
 })();
 JS
@@ -88,7 +106,13 @@ ready_count() { grep -cF "/qa-ready?run=${1##*run=} " "$WORK/requests.log" || tr
 shoot() {
   local before deadline
   before="$(ready_count "$1")"
-  limited xcrun simctl openurl "$UDID" "$1" || return
+  # Publish a complete command so Safari never reads a partial query.
+  printf '%s' "$1" > "$WORK/$which/qa-next.tmp" || return
+  mv "$WORK/$which/qa-next.tmp" "$WORK/$which/qa-next.txt" || return
+  if [ "$open_tab" = yes ]; then
+    limited xcrun simctl openurl "$UDID" "http://127.0.0.1:$port/$1" || return
+    open_tab=no
+  fi
   deadline=$((SECONDS + READY_LIMIT))
   until [ "$(ready_count "$1")" -gt "$before" ]; do
     if [ "$SECONDS" -ge "$deadline" ]; then echo "the page was not drawn within ${READY_LIMIT}s"; return 1; fi
@@ -105,15 +129,17 @@ capture() {
   limited xcrun simctl boot "$UDID" || true
   limited xcrun simctl bootstatus "$UDID" -b
   sleep "$SETTLE"
+  open_tab=yes
   shoot "$1" "$2"
 }
 
 for which in base head; do
   [ "$VARIANT" = both ] || [ "$VARIANT" = "$which" ] || continue
+  open_tab=yes
   port=8181; [ "$which" = head ] && port=8182
   for theme in light dark; do
     for y in 0 260 330; do
-      capture "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y" "$OUT/$which-$theme-$y.png"
+      capture "?theme=$theme&y=$y&run=$which-$theme-$y" "$OUT/$which-$theme-$y.png"
       test -s "$OUT/$which-$theme-$y.png"
       echo "captured $which-$theme-$y"
     done

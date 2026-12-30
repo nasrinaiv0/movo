@@ -16,9 +16,8 @@ jobs:
   capture:
     # Safari renders the web build. Keep native compilation and signing on their own Xcode 27 pool.
     runs-on: macos-26
-    # Avoid a second round of six screenshots on an increasingly slow simulator.
+    # Each revision gets its own Mac. A slow base capture must not hold the PR head.
     strategy:
-      max-parallel: 1
       fail-fast: false
       matrix:
         variant: [base, head]
