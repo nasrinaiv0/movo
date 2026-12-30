@@ -1,3 +1,9 @@
+## 2026-12-30 — Mobile disclosure pages
+
+Codex · [fix/mobile-store-disclosures-20261230](https://github.com/nasrinaiv0/movo/tree/fix/mobile-store-disclosures-20261230) · [Evidence and rollback](engineering/updates/2026-12-30-mobile-disclosures.md). Fixed clipping on the deletion, privacy and terms pages at enlarged text sizes. All 64 WebKit and Chromium cases passed after 18 failed on the deployed pages. Checked 16 screenshots, 32 app tests and 31 release tests. All legal text and destinations remain byte-identical. Verify the new revision before signing.
+
+**Merged · [#546](https://github.com/nasrinaiv0/movo/pull/546)** · Codex merged [3267822](https://github.com/nasrinaiv0/movo/commit/3267822fd0190c96b3b332bb4acbcaefc69e8de8) after all seven workflows passed, including [11 iPhone and 10 applicable iPad tests](https://github.com/nasrinaiv0/movo/actions/runs/52695398328). Verified [production](https://github.com/nasrinaiv0/movo/actions/runs/52709565883), the [main audit](https://github.com/nasrinaiv0/movo/actions/runs/52709565842), both finance jobs and Android. The first main iPhone request had no runner. No signing or public submission from that request.
+
 ## 2026-12-30 — Welcome screen timing
 
 Codex · [#546](https://github.com/nasrinaiv0/movo/pull/546) · [Reproduction and validation](engineering/updates/2026-12-30-welcome-snapshot.md). The [iPhone test](https://github.com/nasrinaiv0/movo/actions/runs/52673081889/job/163067186050) found both titles readable after four accessibility calls took over 16 seconds. Reuse both web button frames from the snapshot that identified Welcome. Preserve the ten-second bound, both crops and all sign-in checks. Reproduced the old queries with the new test and passed all 89 host checks after the change. Both native devices must run on the updated revision.

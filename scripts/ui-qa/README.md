@@ -1,5 +1,7 @@
 # Vercel Sandbox UI checks
 
+For the store support and disclosure pages, run `node scripts/ui-qa/store-pages.cjs` with Playwright on `NODE_PATH` and its WebKit and Chromium browsers installed. Set `OWNER_QA_CHROME` to use local Chromium and `QA_OUTPUT` to keep narrow screenshots. The test serves `public/` on loopback, rejects external and API requests and checks the deletion links and page width at normal and doubled text sizes.
+
 Synthetic data only. Uses the real Cryptocurrency, Financial Planning and reminder React components and application CSS; repository adapters are replaced by local fixtures. No customer account or database is used.
 
 Inside the Vercel Sandbox, install Playwright in a separate tooling prefix, build with `NODE_ENV=development node scripts/ui-qa/build.cjs`, serve `/tmp/movo-ui-qa` on port 3000, then run `scripts/ui-qa/check.cjs` with `NODE_PATH` pointing to the tooling directory and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` set to the installed Chromium executable.
