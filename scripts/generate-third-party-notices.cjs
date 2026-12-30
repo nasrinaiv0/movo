@@ -6,7 +6,9 @@ const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'u
 const out = ['MOVO — Third-party software notices', '', 'Collected upstream license texts and provenance declarations for third-party software. Unresolved evidence is identified in its entry. This does not grant rights to MOVO branding or company trademarks.', 'Generated from package-lock.json; preserve upstream notices when distributing.'];
 const missing = [];
 for (const [name, meta] of Object.entries(lock.packages || {}).sort(([a], [b]) => a.localeCompare(b))) {
-  if (!name || meta.dev || meta.optional && !fs.existsSync(path.join(root, name))) continue;
+  // npm records the dev flag on a local file dependency's target, not its link.
+  const devOnly = meta.link ? lock.packages[meta.resolved]?.dev : meta.dev;
+  if (!name || devOnly || meta.optional && !fs.existsSync(path.join(root, name))) continue;
   const folder = path.join(root, name);
   if (!fs.existsSync(folder)) { missing.push(name); continue; }
   const pkg = JSON.parse(fs.readFileSync(path.join(folder, 'package.json'), 'utf8'));

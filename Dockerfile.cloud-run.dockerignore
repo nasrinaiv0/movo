@@ -22,6 +22,9 @@
 !scripts/security
 !scripts/security/install-glob-compat.cjs
 !scripts/security/glob-legacy-compat.cjs
+!scripts/security/webpack-html-minifier
+!scripts/security/webpack-html-minifier/package.json
+!scripts/security/webpack-html-minifier/index.cjs
 !docs
 !docs/legal
 !docs/legal/upstream

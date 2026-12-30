@@ -89,8 +89,8 @@ jobs:
         run: |
           node --test scripts/apple-release/*.test.cjs
           python3 scripts/apple-release/test_release.py
-      - name: Verify patched Glob compatibility and original advisory gate
-        run: node --test scripts/security/glob-legacy-compat.test.cjs scripts/security/check-advisory-regression.test.cjs
+      - name: Verify Glob, HTML minification and advisory checks
+        run: node --test scripts/security/glob-legacy-compat.test.cjs scripts/security/webpack-html-minifier.test.cjs scripts/security/check-advisory-regression.test.cjs
       - name: Explicit owner moderation API regression (fictional sessions only)
         run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/owner/index.test.js
       - name: Verify installed proxy compatibility (loopback fixtures only)

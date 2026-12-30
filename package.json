@@ -67,6 +67,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "fake-indexeddb": "^6.2.4",
+    "html-minifier-terser": "file:scripts/security/webpack-html-minifier",
     "react-scripts": "5.0.1",
     "typescript": "^4.9.5"
   },
@@ -109,6 +110,12 @@
     "webpack-dev-server@5.2.6": {
       "webpack-dev-middleware": "7.4.6"
     },
-    "plist": "5.2.2"
+    "plist": "5.2.2",
+    "html-webpack-plugin": {
+      "html-minifier-terser": "$html-minifier-terser"
+    },
+    "svgo@4.1.0": {
+      "css-what": "8.1.0"
+    }
   }
 }
