@@ -118,12 +118,14 @@ final class MOVOAcceptance: XCTestCase {
     // Accessibility can expose both buttons during the entrance fade. Require
     // both titles to pass on one frame and keep that exact frame for review.
     @MainActor
-    private func checkWelcomeTitles(_ signup: XCUIElement, _ signin: XCUIElement,
+    private func checkWelcomeTitles(_ app: XCUIApplication, initial: GuestButtons,
                                     screen: CGRect, overallDeadline: TimeInterval) throws -> Bool {
         let deadline = min(overallDeadline, ProcessInfo.processInfo.systemUptime + 10)
         guard !screen.isEmpty else { return false }
+        // The snapshot that found Skip has both frames. Four live existence
+        // and frame queries cost more than the entire budget on a busy Mac.
+        var frames = initial.welcomeFrames
         repeat {
-            let frames = [signup, signin].map { $0.exists ? $0.frame : CGRect.zero }
             let shot = XCUIScreen.main.screenshot()
             let image = try XCTUnwrap(shot.image.cgImage)
             let scale = CGFloat(image.width) / screen.width
@@ -135,16 +137,18 @@ final class MOVOAcceptance: XCTestCase {
                 guard let crop = image.cropping(to: center) else { return false }
                 return welcomeContrast(try grayscale(crop, width: 128, height: 24))
             }
-            if ProcessInfo.processInfo.systemUptime >= deadline {
+            let expired = ProcessInfo.processInfo.systemUptime >= deadline
+            if !expired && visible.allSatisfy({ $0 }) {
+                attach("MOVO-welcome", screenshot: shot)
+                return true
+            }
+            if !expired { Thread.sleep(forTimeInterval: 0.25) }
+            guard ProcessInfo.processInfo.systemUptime < deadline else {
                 attach("MOVO-welcome-timeout", screenshot: shot)
                 print("Welcome contrast [Sign up, Sign in] \(visible), frames \(frames)")
                 return false
             }
-            if visible.allSatisfy({ $0 }) {
-                attach("MOVO-welcome", screenshot: shot)
-                return true
-            }
-            Thread.sleep(forTimeInterval: 0.25)
+            frames = guestButtons(in: try app.snapshot()).welcomeFrames
         } while true
     }
 
@@ -389,9 +393,59 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertEqual(GuestWait(firstScreen: true, now: 400, overallDeadline: 420).deadline, 420)
     }
 
+    private struct GuestButtons {
+        var labels = Set<String>()
+        var guideFrame: CGRect?
+        var menuEnabled = false
+        private var signUp: CGRect?
+        private var signIn: CGRect?
+
+        mutating func record(_ label: String, frame: CGRect, enabled: Bool, inWebView: Bool) {
+            labels.insert(label)
+            if label == GuestStep.guide.rawValue && enabled { guideFrame = frame }
+            if label == GuestStep.menu.rawValue && enabled { menuEnabled = true }
+            // Match the web controls only. Missing or ambiguous frames must
+            // fail their crop, never borrow a rectangle from a previous poll.
+            guard inWebView else { return }
+            if label == "Sign up" { signUp = signUp == nil ? frame : .zero }
+            if label == "Sign in" { signIn = signIn == nil ? frame : .zero }
+        }
+
+        var welcomeFrames: [CGRect] { [signUp ?? .zero, signIn ?? .zero] }
+    }
+
+    func testWelcomeSnapshotRequiresBothWebButtonsOnTheSameScreen() {
+        let signUpFrame = CGRect(x: 36, y: 561, width: 330, height: 47)
+        let signInFrame = CGRect(x: 36, y: 619, width: 330, height: 47)
+        var first = GuestButtons()
+        first.record("Sign in", frame: signInFrame, enabled: true, inWebView: false)
+        first.record("Sign up", frame: signUpFrame, enabled: true, inWebView: true)
+        XCTAssertEqual(first.welcomeFrames, [signUpFrame, .zero])
+        first.record("Sign in", frame: signInFrame, enabled: true, inWebView: true)
+        XCTAssertEqual(first.welcomeFrames, [signUpFrame, signInFrame])
+        first.record("Sign up", frame: signUpFrame, enabled: true, inWebView: true)
+        XCTAssertEqual(first.welcomeFrames, [.zero, signInFrame])
+        var next = GuestButtons()
+        next.record("Sign up", frame: signUpFrame, enabled: true, inWebView: true)
+        XCTAssertEqual(next.welcomeFrames, [signUpFrame, .zero])
+    }
+
+    @MainActor
+    private func guestButtons(in root: any XCUIElementSnapshot) -> GuestButtons {
+        var buttons = GuestButtons()
+        var elements = [(root, false)]
+        while let (item, parentIsWeb) = elements.popLast() {
+            let inWebView = parentIsWeb || item.elementType == .webView
+            for child in item.children { elements.append((child, inWebView)) }
+            guard item.elementType == .button else { continue }
+            buttons.record(item.label, frame: item.frame, enabled: item.isEnabled, inWebView: inWebView)
+        }
+        return buttons
+    }
+
     @MainActor
     private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, screen: CGRect,
-                               completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
+                               completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> (GuestStep, GuestButtons)? {
         var wait = GuestWait(firstScreen: completed.isEmpty, now: ProcessInfo.processInfo.systemUptime,
                              overallDeadline: overallDeadline)
         while ProcessInfo.processInfo.systemUptime < wait.deadline {
@@ -402,27 +456,18 @@ final class MOVOAcceptance: XCTestCase {
             // One fresh hierarchy per poll. On a cold iPad, issuing a separate
             // existence query for each absent control can take 10s per query.
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
-            var elements = [try app.snapshot()]
+            let snapshot = try app.snapshot()
             // A blocked XCTest call may return after its readiness budget.
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
-            var buttons = Set<String>()
-            var guideFrame: CGRect?
-            var menuEnabled = false
-            while let item = elements.popLast() {
-                elements.append(contentsOf: item.children)
-                guard item.elementType == .button else { continue }
-                buttons.insert(item.label)
-                if item.label == GuestStep.guide.rawValue && item.isEnabled { guideFrame = item.frame }
-                if item.label == GuestStep.menu.rawValue && item.isEnabled { menuEnabled = true }
-            }
+            let buttons = guestButtons(in: snapshot)
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
-            wait.observeButtons(buttons, now: ProcessInfo.processInfo.systemUptime)
-            if let step = GuestStep.visible(buttons: buttons, menuEnabled: menuEnabled, completed: completed) {
-                if step != .guide { return step }
-                if let frame = guideFrame, let shot = try visibleGuide(frame, screen: screen),
+            wait.observeButtons(buttons.labels, now: ProcessInfo.processInfo.systemUptime)
+            if let step = GuestStep.visible(buttons: buttons.labels, menuEnabled: buttons.menuEnabled, completed: completed) {
+                if step != .guide { return (step, buttons) }
+                if let frame = buttons.guideFrame, let shot = try visibleGuide(frame, screen: screen),
                    ProcessInfo.processInfo.systemUptime < wait.deadline {
                     attach("MOVO-first-launch-guide", screenshot: shot)
-                    return step
+                    return (step, buttons)
                 }
             }
             let remaining = wait.deadline - ProcessInfo.processInfo.systemUptime
@@ -459,8 +504,8 @@ final class MOVOAcceptance: XCTestCase {
         var completed = Set<GuestStep>()
         var guestReady = false
         for _ in GuestStep.allCases {
-            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, screen: screenFrame,
-                                               completed: completed, overallDeadline: overallDeadline) else { break }
+            guard let (step, buttons) = try nextGuestStep(app, prompt: movoOpenPrompt, screen: screenFrame,
+                                                          completed: completed, overallDeadline: overallDeadline) else { break }
             print("MOVO guest setup: \(step.rawValue)")
             switch step {
             case .guide:
@@ -489,13 +534,13 @@ final class MOVOAcceptance: XCTestCase {
             case .walkthrough:
                 let skip = web.buttons[step.rawValue]
                 let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
-                let signIn = web.buttons["Sign in"]
-                guard try checkWelcomeTitles(web.buttons["Sign up"], signIn, screen: screenFrame,
+                guard try checkWelcomeTitles(app, initial: buttons, screen: screenFrame,
                                              overallDeadline: overallDeadline) else {
                     XCTFail("Welcome buttons did not both show dark and light pixels before the deadline")
                     return
                 }
                 // Visit the empty form, then return. No provider, email or code submission.
+                let signIn = web.buttons["Sign in"]
                 XCTAssertTrue(tapIfVisible(signIn, timeout: 10, whileCurrent: current), "Sign in not tappable")
                 let email = web.buttons["Email me a code"]
                 XCTAssertTrue(email.waitForExistence(timeout: 15), "Missing email code action")

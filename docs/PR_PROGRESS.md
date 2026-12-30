@@ -1,3 +1,7 @@
+## 2026-12-30 — Welcome screen timing
+
+Codex · [#546](https://github.com/nasrinaiv0/movo/pull/546) · [Reproduction and validation](engineering/updates/2026-12-30-welcome-snapshot.md). The [iPhone test](https://github.com/nasrinaiv0/movo/actions/runs/52673081889/job/163067186050) found both titles readable after four accessibility calls took over 16 seconds. Reuse both web button frames from the snapshot that identified Welcome. Preserve the ten-second bound, both crops and all sign-in checks. Reproduced the old queries with the new test and passed all 89 host checks after the change. Both native devices must run on the updated revision.
+
 ## 2026-12-30 — Post-merge mobile build dependencies
 
 Codex · [fix/mobile-release-audit-20261230](https://github.com/nasrinaiv0/movo/tree/fix/mobile-release-audit-20261230) · [Reproduction, validation and recovery](engineering/updates/2026-12-30-capacitor-release-audit.md). The [post-merge verification](https://github.com/nasrinaiv0/movo/actions/runs/52672387552) found two new development advisories. Patched tar and minimatch with two required supporting updates. Clean install, both audits, 19 tests, five Capacitor template comparisons and the unmodified notices passed locally. Wait for fresh PR and main results before store actions.
