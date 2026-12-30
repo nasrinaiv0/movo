@@ -628,17 +628,30 @@ test('only newer PR commits can cancel superseded iOS tests and release their Ma
   assert.equal(jobs['build-ios'].steps[0].run, 'test "$SIMULATORS" = success');
 });
 
-test('native simulators and IPA jobs queue across runs without replacing pending jobs', () => {
+test('native simulators and signing share the Xcode queue while delivery only needs the upload tool', () => {
   const { simulators } = workflowFor('ios-build.yml').jobs;
-  const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
+  const workflow = workflowFor('apple-app-store-release.yml');
+  const { release, delivery } = workflow.jobs;
   assert.equal(simulators.strategy['max-parallel'], 1);
-  for (const job of [release, delivery]) {
-    assert.deepEqual(job.concurrency, { group: 'movo-xcode-27', queue: 'max' });
-  }
+  assert.equal(release['runs-on'], 'xcode-27');
+  assert.deepEqual(release.concurrency, { group: 'movo-xcode-27', queue: 'max' });
   // Standalone device tests from the IPA menu keep their own queue.
   assert.deepEqual(simulators.concurrency, {
     group: "movo-xcode-27${{ inputs.devices && format('-test-{0}', github.run_id) || '' }}", queue: 'max',
   });
+  assert.equal(delivery['runs-on'], 'macos-26-intel');
+  assert.equal(delivery.concurrency, undefined);
+  assert.match(workflow.concurrency.group, /^movo-apple-app-store-release-/);
+  assert.equal(workflow.concurrency['cancel-in-progress'], false);
+  assert.equal(delivery.needs, 'release');
+  const probe = delivery.steps.find(s => s.run?.includes('xcrun --find altool'));
+  assert.ok(probe && !probe.if && !probe['continue-on-error']);
+  assert.ok(delivery.steps.indexOf(probe) < delivery.steps.findIndex(s => s.id === 'permission'));
+  assert.doesNotMatch(JSON.stringify(delivery), /select-ios-toolchain|xcodebuild|provision\.cjs|release\.py sign/);
+  const invoke = body => spawnSync('bash', ['-ec', 'xcrun() { ' + body + '; }\n' + probe.run]);
+  assert.equal(invoke('test "$*" = "--find altool" && echo "$BASH"').status, 0);
+  assert.notEqual(invoke('return 1').status, 0);
+  assert.notEqual(invoke('echo /missing/apple-upload-tool').status, 0);
 });
 
 test('both Linux preflights cover two serial simulator jobs plus runner acquisition', () => {
