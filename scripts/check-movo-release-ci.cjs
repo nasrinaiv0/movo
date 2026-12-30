@@ -4,7 +4,7 @@ const REPO = '/repos/nasrinaiv0/movo';
 const RUN_URL = 'https://github.com/nasrinaiv0/movo/actions/runs/';
 // The iPhone and iPad run serially. Budget 60 minutes plus 15 for runner
 // acquisition per device. Only the initial Linux checks opt into polling.
-const INITIAL_CI_WAIT = Object.freeze({ retries: 75, pollMs: 120_000 });
+const INITIAL_CI_WAIT = Object.freeze({ retries: 75, pollMs: 120_000, runnerGracePolls: 3 });
 const GITHUB_ACTIONS_INTEGRATION = 15368;
 const CHECKS = [
   ['phase1-ci.yml', [['Automated verification']]],
@@ -52,39 +52,70 @@ async function checkReleaseEnvironment(token, name) {
 }
 
 async function checkReleaseCI(sha, token, environment = 'movo-release-verification', {
-  retries = 0, pollMs = 60_000, wait = require('node:timers/promises').setTimeout,
+  retries = 0, pollMs = 60_000, runnerGracePolls = 0, wait = require('node:timers/promises').setTimeout,
 } = {}) {
+  // A waiting release can see the failed aggregate just before an operator
+  // retries an unassigned Mac. Spend part of the existing budget on that gap.
+  let waitingForSimulator;
+  let graceUsed = 0;
   for (let attempt = 0; ; attempt++) {
-    const results = await inspectReleaseCI(sha, token, environment);
+    const recoveryRun = attempt < retries && graceUsed < runnerGracePolls ? waitingForSimulator : undefined;
+    const results = await inspectReleaseCI(sha, token, environment, recoveryRun);
     const pending = results.filter(result => result.pending).map(result => result.pending);
     if (!pending.length) return results;
+    const simulator = results.find(result => result.simulatorRun);
+    waitingForSimulator = simulator?.simulatorRun;
+    if (simulator?.unassigned) {
+      graceUsed++;
+      console.warn('::warning::No Mac assigned. Re-run the unassigned simulator job now. This release is still waiting. ' + simulator.unassigned);
+    }
     requireEvidence(attempt < retries, `CI still pending for ${sha} — ${pending.join(', ')}. All checks must finish successfully.`);
     console.log(`Waiting for ${pending.join(', ')} on ${sha} (${attempt + 1}/${retries})`);
     await wait(pollMs);
   }
 }
 
-// The aggregate simulator job also fails when a device never gets a Mac.
-// Only describe known jobs and steps. Diagnostics can never authorize a build.
+// A retry can keep the request pending, never authorize a build. Require the
+// exact failed aggregate and a complete accounting of both simulator jobs.
 async function simulatorFailure(runId, sha, token, jobs) {
   const { jobs: completed } = await readGitHub(`/actions/runs/${runId}/jobs?filter=latest&per_page=100`, token);
   const details = [];
+  const unassigned = [];
+  let onlyCapacity = true;
   for (const [name, ...steps] of jobs) {
-    if (name === 'build-ios') continue;
-    const job = completed.find(item => item.head_sha === sha && item.name === name);
-    if (!Number.isSafeInteger(job?.id) || job.id <= 0) continue;
+    const matches = completed.filter(item => item.head_sha === sha && item.name === name);
+    const job = matches[0];
+    if (matches.length !== 1 || job?.status !== 'completed') {
+      onlyCapacity = false;
+      continue;
+    }
+    if (name === 'build-ios') {
+      onlyCapacity &&= job.conclusion === 'failure' &&
+        job.steps?.some(step => step.name === steps[0] && step.conclusion === 'failure');
+      continue;
+    }
+    if (job.conclusion === 'success' && steps.every(step =>
+      job.steps?.some(s => s.name === step && s.conclusion === 'success'))) continue;
+    if (!Number.isSafeInteger(job.id) || job.id <= 0) {
+      onlyCapacity = false;
+      continue;
+    }
     const link = RUN_URL + runId + '/job/' + job.id + ' — ' + name;
-    if (job.conclusion === 'cancelled' && job.runner_id === 0 && !job.runner_name && job.steps?.length === 0) {
+    if (job.conclusion === 'cancelled' && job.runner_id === 0 && !job.runner_name && Array.isArray(job.steps) && !job.steps.length) {
+      unassigned.push(link);
       details.push(link + ' had no runner. Re-run that simulator job. Once both devices pass, start a fresh release on reviewed main.');
-    } else if (job.conclusion === 'failure') {
+      continue;
+    }
+    onlyCapacity = false;
+    if (job.conclusion === 'failure') {
       const failed = steps.find(step => job.steps?.some(s => s.name === step && s.conclusion === 'failure'));
       details.push(link + ' failed' + (failed ? ' at ' + failed : '') + '. Inspect the simulator log before starting a fresh release.');
     }
   }
-  return details.join(' ');
+  return { detail: details.join(' '), retry: onlyCapacity && unassigned.length ? unassigned.join(', ') : '' };
 }
 
-async function inspectReleaseCI(sha, token, environment) {
+async function inspectReleaseCI(sha, token, environment, recoveryRun) {
   requireEvidence(/^[0-9a-f]{40}$/.test(sha ?? '') && token, 'Supply the full MOVO release SHA and a read-only GitHub token');
   const [branch, rules] = await Promise.all([
     readGitHub('/branches/main', token),
@@ -114,11 +145,15 @@ async function inspectReleaseCI(sha, token, environment) {
     const url = RUN_URL + run.id;
     if (run.conclusion === null
         && ['queued', 'in_progress', 'pending', 'requested'].includes(run.status)) {
-      return { pending: `${workflow} (${run.status}) ${url}` };
+      const pending = `${workflow} (${run.status}) ${url}`;
+      return workflow === 'ios-build.yml' && run.event === 'push' ? { pending, simulatorRun: run.id } : { pending };
     }
     if (run.status !== 'completed' || run.conclusion !== 'success') {
-      const detail = workflow === 'ios-build.yml' && run.status === 'completed'
-        ? await simulatorFailure(run.id, sha, token, jobs).catch(() => '') : '';
+      const { detail, retry } = workflow === 'ios-build.yml' && run.status === 'completed'
+        ? await simulatorFailure(run.id, sha, token, jobs).catch(() => ({})) : {};
+      if (retry && run.event === 'push' && run.id === recoveryRun && run.conclusion === 'failure') {
+        return { pending: 'iOS simulator retry ' + url, simulatorRun: run.id, unassigned: retry };
+      }
       const failure = Error(`Latest exact-main ${workflow} run must finish successfully. Received ${run.conclusion || run.status} — ${url}`
         + (detail ? '. ' + detail : ''));
       if (detail) failure.simulatorDetail = detail;

@@ -431,6 +431,122 @@ test('both store requests report both unassigned Macs and stop before signing', 
   }
 });
 
+function interruptedSimulator(t, apple = false) {
+  const { views, env, google } = playFixture(t);
+  const store = apple ? 'apple-app-store-release' : env;
+  if (apple) {
+    for (const suffix of ['', '/deployment-branch-policies']) {
+      views.set('/environments/' + store + suffix, views.get(google + suffix));
+    }
+  }
+  const run = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  const results = views.get('/actions/runs/3/jobs');
+  const green = structuredClone(results.jobs);
+  const [gate, phone, pad] = results.jobs;
+  const pending = () => Object.assign(run, { status: 'in_progress', conclusion: null });
+  const stop = (device = phone) => {
+    run.status = 'completed';
+    run.conclusion = gate.conclusion = gate.steps[0].conclusion = 'failure';
+    Object.assign(device, { id: device === phone ? 41 : 42, runner_id: 0, runner_name: '', steps: [], conclusion: 'cancelled' });
+  };
+  const finish = () => {
+    Object.assign(run, { status: 'completed', conclusion: 'success' });
+    results.jobs = green;
+  };
+  pending();
+  return { views, store, run, results, phone, pad, gate, pending, stop, finish };
+}
+
+for (const apple of [true, false]) {
+  test((apple ? 'IPA' : 'AAB') + ' waiting for main survives the gap before a simulator retry and rechecks every job', async t => {
+    const { store, pending, stop, pad, finish } = interruptedSimulator(t, apple);
+    const history = [apple ? stop : () => stop(pad), pending, finish];
+    const warning = t.mock.method(console, 'warn', () => {});
+    const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async ms => {
+      assert.equal(ms, 120_000);
+      history.shift()();
+    });
+    const checks = await checkReleaseCommand([SHA, store, '--wait'], TOKEN);
+    assert.equal(delay.mock.callCount(), 3);
+    assert.equal(warning.mock.callCount(), 1);
+    assert.match(warning.mock.calls[0].arguments[0], apple ? /job\/41.*iPhone/ : /job\/42.*iPad/);
+    assert.deepEqual(checks, [1, 2, 3, 4].map(id => 'https://github.com/nasrinaiv0/movo/actions/runs/' + id));
+  });
+}
+
+test('unassigned jobs have only three recovery polls within the original time budget', async t => {
+  const { store, stop, pad } = interruptedSimulator(t);
+  const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async () => {
+    stop();
+    stop(pad);
+  });
+  await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), err =>
+    /job\/41.*iPhone.*no runner/.test(err.simulatorDetail) && /job\/42.*iPad.*no runner/.test(err.simulatorDetail));
+  assert.equal(delay.mock.callCount(), 4);
+  await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), /no runner/);
+  assert.equal(delay.mock.callCount(), 4, 'a new release cannot wait on an existing failure');
+});
+
+test('an iOS retry never waives fresh protections or device step checks', async t => {
+  const { store, stop, finish, results } = interruptedSimulator(t, true);
+  let polls = 0;
+  const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async () => {
+    if (++polls === 1) return stop();
+    finish();
+    results.jobs[1].steps[1].conclusion = 'skipped';
+  });
+  await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), /missing successful step Assert actual MOVO native/);
+  assert.equal(delay.mock.callCount(), 2);
+});
+
+test('the recovery window cannot extend an exhausted wait or hide an Android failure', async t => {
+  const { store, views, stop, pending } = interruptedSimulator(t);
+  let polls = 0;
+  const options = { ...INITIAL_CI_WAIT, retries: 1, wait: async () => { polls++; stop(); } };
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, store, options), /no runner/);
+  assert.equal(polls, 1);
+  pending();
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, store, { ...INITIAL_CI_WAIT, wait: async () => {
+    polls++;
+    stop();
+    views.get('/actions/workflows/android-build.yml/runs').workflow_runs[0].conclusion = 'failure';
+  } }), /android-build.yml/);
+  assert.equal(polls, 2);
+});
+
+test('a change to main blocks a waiting release during recovery', async t => {
+  const { store, views, stop } = interruptedSimulator(t);
+  let polls = 0;
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, store, { ...INITIAL_CI_WAIT, wait: async () => {
+    if (++polls === 1) return stop();
+    views.get('/branches/main').commit.sha = 'b'.repeat(40);
+  } }), /no longer the head/);
+  assert.equal(polls, 2);
+});
+
+for (const [name, mutate] of [
+  ['a failed XCTest', ({ pad }) => { pad.conclusion = pad.steps[1].conclusion = 'failure'; }],
+  ['a skipped peer step', ({ pad }) => { pad.steps[1].conclusion = 'skipped'; }],
+  ['a cancellation on a runner', ({ phone }) => { phone.runner_id = 9; }],
+  ['a started job', ({ phone }) => { phone.steps = [{ name: 'Checkout', conclusion: 'cancelled' }]; }],
+  ['missing job data', ({ results }) => { results.jobs.pop(); }],
+  ['duplicate results', ({ results, phone }) => { results.jobs.push({ ...phone }); }],
+  ['a separate manual device test', ({ run }) => { run.event = 'workflow_dispatch'; }],
+  ['a different workflow run', ({ run, results, views }) => { run.id = 77; views.set('/actions/runs/77/jobs', results); }],
+  ['a different revision', ({ phone }) => { phone.head_sha = 'b'.repeat(40); }],
+  ['an unrelated aggregate failure', ({ gate }) => { gate.steps[0].conclusion = 'skipped'; }],
+]) {
+  test('no simulator grace for ' + name, async t => {
+    const item = interruptedSimulator(t);
+    const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async () => {
+      item.stop();
+      mutate(item);
+    });
+    await assert.rejects(checkReleaseCommand([SHA, item.store, '--wait'], TOKEN), /ios-build.yml run must finish successfully/);
+    assert.equal(delay.mock.callCount(), 1);
+  });
+}
+
 test('Play preflight waits for pending iOS and repeats all guards before accepting it', async t => {
   const { views, env } = playFixture(t);
   const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];

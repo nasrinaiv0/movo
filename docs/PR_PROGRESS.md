@@ -1,3 +1,9 @@
+## 2026-12-30 — Simulator retries during IPA and AAB requests
+
+Codex · [fix/mobile-simulator-retry-window-20261230](https://github.com/nasrinaiv0/movo/tree/fix/mobile-simulator-retry-window-20261230) · [Reproduction, checks and rollback](engineering/updates/2026-12-30-simulator-retry-window.md). The [IPA](https://github.com/nasrinaiv0/movo/actions/runs/52758557050) and [AAB](https://github.com/nasrinaiv0/movo/actions/runs/52758647958) stopped in the seconds before a retry. Preserve the existing time limit and every signing requirement while allowing a short gap for a previously observed unassigned simulator. Verified both paths with recorded jobs and disposable fixtures. No new workflow permissions or changes to the app.
+
+**Merged · [#548](https://github.com/nasrinaiv0/movo/pull/548)** · Codex merged [1e65a91](https://github.com/nasrinaiv0/movo/commit/1e65a91ee2e15afdb32350d3223fe0a99ae6d04d) on 30 December after all six PR workflows passed, including 21 applicable simulator tests and disposable AAB signing. [Production verification](https://github.com/nasrinaiv0/movo/actions/runs/52758183478), both finance checks, 3,546 regression tests and the native Android build passed. See the [PR timeline](https://github.com/nasrinaiv0/movo/pull/548) for the final iOS and release records.
+
 ## 2026-12-30 — Store listing and Android download
 
 **[#548](https://github.com/nasrinaiv0/movo/pull/548)** · Codex · The [signed 1.0.44 build](https://github.com/nasrinaiv0/movo/actions/runs/52733984693/job/163210535396) passed. Its [delivery job](https://github.com/nasrinaiv0/movo/actions/runs/52733984693/job/163220140766) acquired no runner and took zero steps. [Apple still listed 1.0.39](https://github.com/nasrinaiv0/movo/actions/runs/52741949167). Move only delivery to the standard Mac pool. Keep compiler and signed product checks pinned to Xcode 27.3. [Checks and rollback](engineering/updates/2026-12-30-mobile-delivery.md#apple-delivery-queue).
