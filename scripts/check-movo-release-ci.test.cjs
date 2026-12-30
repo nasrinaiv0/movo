@@ -91,9 +91,10 @@ function fixture(t) {
   let id = 1;
   for (const [filename, jobs] of workflows) {
     views.set(`/actions/workflows/${filename}/runs`, { workflow_runs: [
-      { id, path: `.github/workflows/${filename}`, head_sha: SHA, head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success' },
+      { id, run_attempt: 1, path: `.github/workflows/${filename}`, head_sha: SHA, head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success' },
     ] });
-    views.set(`/actions/runs/${id}/jobs`, { jobs });
+    views.set(`/actions/runs/${id}/jobs`, { jobs: jobs.map(row => ({ ...row, run_attempt: 1 })) });
+    views.set(`/actions/runs/${id}/attempts/1/jobs`, views.get(`/actions/runs/${id}/jobs`));
     id += 1;
   }
   const requests = t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -185,7 +186,7 @@ test('release CI distinguishes an unassigned iPad from a failed XCTest and still
   ipad.conclusion = 'failure';
   steps[1].conclusion = 'failure';
   await assert.rejects(check(), e => /Assert actual MOVO iPad screens with XCTest/.test(e.message) && !/no runner/i.test(e.message));
-  views.delete('/actions/runs/3/jobs');
+  views.delete('/actions/runs/3/attempts/1/jobs');
   await assert.rejects(check(), /Latest exact-main ios-build.yml run.*failure.*actions\/runs\/3/);
 });
 
@@ -451,7 +452,7 @@ function interruptedSimulator(t, apple = false) {
   };
   const finish = () => {
     Object.assign(run, { status: 'completed', conclusion: 'success' });
-    results.jobs = green;
+    results.jobs = green.map(row => ({ ...row, run_attempt: run.run_attempt }));
   };
   pending();
   return { views, store, run, results, phone, pad, gate, pending, stop, finish };
@@ -473,6 +474,56 @@ for (const apple of [true, false]) {
     assert.deepEqual(checks, [1, 2, 3, 4].map(id => 'https://github.com/nasrinaiv0/movo/actions/runs/' + id));
   });
 }
+
+for (const apple of [true, false]) {
+  test((apple ? 'IPA' : 'AAB') + ' diagnoses the completed attempt even if a retry replaces latest jobs mid-poll', async t => {
+    const { store, views, run, stop, pad, results, pending, finish } = interruptedSimulator(t, apple);
+    run.run_attempt = 2;
+    const warn = t.mock.method(console, 'warn', () => {});
+    const timeline = [
+      () => {
+        stop();
+        stop(pad);
+        views.set('/actions/runs/3/attempts/2/jobs', { jobs: results.jobs.map(row => ({ ...row, run_attempt: 2 })) });
+        // The run list still reports attempt 2 while the jobs list now shows
+        // attempt 3. Neither the new jobs nor an older green run can sign.
+        results.jobs = [{ ...job('build-ios (iPhone)'), run_attempt: 3, status: 'queued', conclusion: null }];
+      },
+      () => { pending(); run.run_attempt = 3; },
+      finish,
+    ];
+    const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async () => timeline.shift()());
+    const checks = await checkReleaseCommand([SHA, store, '--wait'], TOKEN);
+    assert.equal(delay.mock.callCount(), 3);
+    assert.match(warn.mock.calls[0].arguments[0], /job\/41.*iPhone.*job\/42.*iPad/);
+    assert.equal(checks[2], 'https://github.com/nasrinaiv0/movo/actions/runs/3');
+  });
+}
+
+test('a successful run cannot sign with green jobs copied from a different attempt', async t => {
+  const { store, run, finish, results } = interruptedSimulator(t);
+  run.run_attempt = 3;
+  finish();
+  for (const stale of [1, 4, undefined]) {
+    results.jobs[1].run_attempt = stale;
+    await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), /attempt/);
+  }
+});
+
+test('a newer cancelled job cannot hide an earlier XCTest failure', async t => {
+  const { store, views, run, stop, results } = interruptedSimulator(t);
+  run.run_attempt = 2;
+  const wait = t.mock.method(require('node:timers/promises'), 'setTimeout', async () => {
+    stop();
+    const failed = { jobs: structuredClone(results.jobs).map(row => ({ ...row, run_attempt: 2 })) };
+    const pad = failed.jobs[2];
+    pad.id = 52;
+    pad.conclusion = pad.steps[1].conclusion = 'failure';
+    views.set('/actions/runs/3/attempts/2/jobs', failed);
+  });
+  await assert.rejects(checkReleaseCommand([SHA, store, '--wait'], TOKEN), /job\/52.*failed at Assert actual MOVO iPad/);
+  assert.equal(wait.mock.callCount(), 1);
+});
 
 test('unassigned jobs have only three recovery polls within the original time budget', async t => {
   const { store, stop, pad } = interruptedSimulator(t);
@@ -532,7 +583,11 @@ for (const [name, mutate] of [
   ['missing job data', ({ results }) => { results.jobs.pop(); }],
   ['duplicate results', ({ results, phone }) => { results.jobs.push({ ...phone }); }],
   ['a separate manual device test', ({ run }) => { run.event = 'workflow_dispatch'; }],
-  ['a different workflow run', ({ run, results, views }) => { run.id = 77; views.set('/actions/runs/77/jobs', results); }],
+  ['an invalid attempt number', ({ run }) => { run.run_attempt = 0; }],
+  ['an unreadable attempt', ({ run }) => { run.run_attempt = 8; }],
+  ['an unconfirmed job attempt', ({ phone }) => { delete phone.run_attempt; }],
+  ['a result from another attempt', ({ phone }) => { phone.run_attempt = 3; }],
+  ['a different workflow run', ({ run, results, views }) => { run.id = 77; views.set('/actions/runs/77/attempts/1/jobs', results); }],
   ['a different revision', ({ phone }) => { phone.head_sha = 'b'.repeat(40); }],
   ['an unrelated aggregate failure', ({ gate }) => { gate.steps[0].conclusion = 'skipped'; }],
 ]) {
