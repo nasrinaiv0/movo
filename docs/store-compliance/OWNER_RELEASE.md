@@ -4,6 +4,14 @@ Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-p
 
 [All builds](../../README.md#build-for-apple-or-android) · [Optional diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml)
 
+For Android, **Download AAB only** is the only distribution option. You can keep the default. To start the same download from GitHub CLI on reviewed main, run
+
+```sh
+gh workflow run google-play-release.yml --repo nasrinaiv0/movo --ref main -f 'distribution=Download AAB only'
+```
+
+The workflow rejects other distribution values before accessing the signing key. Download the resulting GitHub artifact and extract `app-release.aab`. The workflow cannot publish to Play.
+
 ## Only the app needs signing
 
 Both production builds have defaults. On Apple, [Build target](../app-store/GITHUB_IPA_RELEASE.md#each-release) defaults to **iPhone + iPad + Duo + Apple Watch**. **iPhone + iPad + Duo** needs just the iOS app profile. The **(test only)** choices check the selected devices on the simulator without a signing environment or a downloadable IPA.

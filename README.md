@@ -17,7 +17,7 @@ For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), le
 
 For a build you can test and later submit to Apple, the configured owner selects **App Store Production Build** on a fresh run of `main` and leaves **Reuse existing signing only** off. This signs once, uploads that exact IPA to [TestFlight](https://appstoreconnect.apple.com/apps/6848014802/testflight/ios) and checks Apple’s processing and App Store eligibility. [TestFlight Internal Build](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review) is restricted to internal testing. Apple cannot promote it. **Check latest Apple build** is read-only. [Public distribution and submission](docs/app-store/GITHUB_IPA_RELEASE.md#public-distribution) remain separate. No option submits to App Review.
 
-Upload the Android AAB in [Play Console](https://play.google.com/console) only after separate authorization and applicable checks.
+For Android, keep **Download AAB only** selected. GitHub saves the signed bundle as a run artifact for seven days. Any upload to [Play Console](https://play.google.com/console) requires separate authorization and applicable checks.
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
 

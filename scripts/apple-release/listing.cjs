@@ -17,31 +17,52 @@ const validId = value => typeof value === 'string' && /^[a-zA-Z0-9-]{1,100}$/.te
 const hasLink = text => text.split(/\s+/).includes(standardEula);
 const resource = 'appStoreVersionLocalizations';
 const origin = 'https://api.appstoreconnect.apple.com/v1/';
+const isMovo = app => app?.type === 'apps' && app.id === appId && app.attributes?.bundleId === phone;
 
-async function updateListing(api, mode, {list=rows, request=fetch, token=jwt} = {}) {
-  if (version !== '1.0') throw Error('Review the listing workflow for the new app version.');
-  if (!['check', 'repair'].includes(mode)) throw Error('Invalid listing operation.');
-  const apps = await list(api, '/v1/apps', {
-    'filter[bundleId]':phone, 'fields[apps]':'bundleId,endUserLicenseAgreement', include:'endUserLicenseAgreement',
-  });
-  const app = apps[0];
-  if (apps.length !== 1 || app.type !== 'apps' || app.id !== appId || app.attributes?.bundleId !== phone) {
-    throw Error('Expected the single MOVO App Store Connect record.');
-  }
+async function requireStandardLicense(app, api, request, token) {
   let agreement = app.relationships?.endUserLicenseAgreement?.data;
   if (agreement === undefined) {
-    const link = await request(origin + 'apps/' + appId + '/relationships/endUserLicenseAgreement', {
+    const get = suffix => request(origin + 'apps/' + appId + suffix, {
       method:'GET', redirect:'error', signal:AbortSignal.timeout(30000), headers:{Authorization:'Bearer ' + token(api)},
     });
-    if (!link.ok) throw Error('Cannot verify the standard license. HTTP ' + link.status);
-    const relationship = await link.json();
-    if (!relationship.errors) agreement = relationship.data;
+    const link = await get('/relationships/endUserLicenseAgreement');
+    if (link.ok) {
+      const result = await link.json();
+      if (!result.errors) agreement = result.data;
+    } else if (link.status === 400 || link.status === 404) {
+      // A missing resource is not evidence of the standard license. Ask for
+      // explicit linkage on this one app, never infer it from an empty list.
+      const detail = await get('?include=endUserLicenseAgreement');
+      if (!detail.ok) throw Error('Cannot verify the license on the MOVO app. HTTP ' + detail.status);
+      const result = await detail.json();
+      if (!result.errors && isMovo(result.data)) agreement = result.data.relationships?.endUserLicenseAgreement?.data;
+    } else {
+      throw Error('Cannot verify the standard license. HTTP ' + link.status);
+    }
   }
   if (agreement !== null) {
     throw Error('Custom EULA present or standard license unconfirmed. Check App Information. No descriptions changed.');
   }
+}
 
-  const versions = await list(api, '/v1/apps/' + appId + '/appStoreVersions', {
+async function updateListing(api, mode, {list=rows, request=fetch, token=jwt} = {}) {
+  if (version !== '1.0') throw Error('Review the listing workflow for the new app version.');
+  if (!['check', 'repair'].includes(mode)) throw Error('Invalid listing operation.');
+  async function read(stage, path, params) {
+    try {
+      return await list(api, path, params);
+    } catch (error) {
+      const status = /^App Store Connect (HTTP \d{3})\./.exec(error.message)?.[1];
+      throw Error('Cannot read ' + stage + (status ? ' (' + status + ')' : '') + '. Verify the Apple listing request.');
+    }
+  }
+  // Match the identity lookup used for build history. Expand no relationships
+  // on the apps collection and let Apple paginate the localization inventory.
+  const apps = await read('app identity', '/v1/apps', {'filter[bundleId]':phone, 'fields[apps]':'bundleId'});
+  if (apps.length !== 1 || !isMovo(apps[0])) throw Error('Expected the single MOVO App Store Connect record.');
+  await requireStandardLicense(apps[0], api, request, token);
+
+  const versions = await read('iOS version', '/v1/apps/' + appId + '/appStoreVersions', {
     'filter[platform]':'IOS', 'filter[versionString]':version,
     'fields[appStoreVersions]':'versionString,platform,appVersionState',
   });
@@ -55,9 +76,7 @@ async function updateListing(api, mode, {list=rows, request=fetch, token=jwt} = 
   if (mode === 'repair' && !editable.has(state)) {
     throw Error('Editing is restricted to draft or rejected versions. Current state ' + state);
   }
-  const inventory = () => list(api, '/v1/appStoreVersions/' + row.id + '/' + resource, {
-    'fields[appStoreVersionLocalizations]':'locale,description', limit:200,
-  });
+  const inventory = () => read('localized descriptions', '/v1/appStoreVersions/' + row.id + '/' + resource, {});
   const original = await inventory();
   if (!original.length) throw Error('No existing MOVO descriptions found.');
   const descriptions = new Map();

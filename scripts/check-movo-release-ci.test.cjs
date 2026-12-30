@@ -494,7 +494,7 @@ test('Play release credentials remain scoped to the protected job after provenan
   assert.match(job.steps[integrity].run,/scripts .*\.github\/workflows .*android\/app\/build.gradle/);
   assert.equal(job.steps[integrity].if,undefined);
   assert.equal(job.steps[integrity]['continue-on-error'],undefined);
-  assert.equal(workflowFor('google-play-release.yml').on.workflow_dispatch?.inputs,undefined);
+  assert.deepEqual(Object.keys(workflowFor('google-play-release.yml').on.workflow_dispatch?.inputs || {}), ['distribution']);
   assert.equal(job.steps.indexOf(checks[1]), keystore - 1);
   for (const step of checks) {
     assert.ok(step.run.includes('check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release'));
@@ -544,12 +544,20 @@ test('both Play jobs inspect the actual AAB before accepting its signature', () 
   }
 });
 
-test('two manual builds have no custom fields and require the main branch',()=>{
+test('manual builds keep automatic numbering and only offer a GitHub download',()=>{
   const trial=workflowFor('android-test-aab.yml'), release=workflowFor('google-play-release.yml');
   assert.equal(trial.name,'Build Android Test AAB');
   assert.equal(release.name,'Build Google Play Production AAB');
+  assert.equal(trial.on.workflow_dispatch,null);
+  const mode = release.on.workflow_dispatch?.inputs.distribution;
+  assert.deepEqual(mode?.options, ['Download AAB only']);
+  assert.equal(mode.type, 'choice');
+  assert.equal(mode.default, mode.options[0]);
+  assert.equal(mode.required, false);
+  assert.deepEqual(release.on.workflow_call.inputs.distribution, {
+    type: 'string', required: false, default: mode.default,
+  });
   for(const file of [trial,release]){
-    assert.equal(file.on.workflow_dispatch,null);
     assert.match(file['run-name'],/github.run_number/);
     assert.doesNotMatch(JSON.stringify(file),/play_signing|verified_play_floor|MOVO_MANUAL_PLAY_FLOOR/);
   }
@@ -557,6 +565,10 @@ test('two manual builds have no custom fields and require the main branch',()=>{
   assert.deepEqual(Object.keys(trial.jobs),['ci-test-signing']);
   assert.ok(trial.on.pull_request.paths.includes('.github/workflows/google-play-release.yml'));
   const job=release.jobs['signed-play-bundle'];
+  assert.deepEqual(job.steps.filter(step => step.uses).map(step => step.uses.split('@')[0]), [
+    'actions/checkout', 'actions/setup-java', 'actions/setup-node', 'actions/upload-artifact', 'actions/upload-artifact',
+  ]);
+  assert.doesNotMatch(JSON.stringify(job), /androidpublisher|publishBundle|supply\b|upload-google-play/i);
   assert.match(job.if,/github.event_name == 'workflow_dispatch'/);
   assert.match(job.if,/refs\/heads\/main/);
   assert.equal(job.steps.find(s=>s.env?.MOVO_ANDROID_VERSION_CODE).env.MOVO_ANDROID_VERSION_CODE,
@@ -581,15 +593,23 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
   const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
   const guard = job.steps.find(s => s.env?.RESERVED_CODE);
   assert.ok(job.steps.indexOf(guard) < job.steps.findIndex(s => s.run === 'node scripts/check-store-compliance.cjs google build'));
+  assert.equal(guard.env.DISTRIBUTION, '${{ inputs.distribution }}');
+  assert.equal(guard.if, undefined);
+  assert.equal(guard['continue-on-error'], undefined);
+  assert.ok(job.steps.indexOf(guard) < job.steps.findIndex(s => JSON.stringify(s).includes('secrets.')));
   const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
   assert.match(head, /^[0-9a-f]{40}$/);
   const run = (file, values = {}) => spawnSync('bash', ['-c', guard.run], {
-    env: { PATH: process.env.PATH, GITHUB_SHA: head, EXPECTED_SOURCE_SHA: '', RESERVED_CODE: '', ARTWORK: '',
+    env: { PATH: process.env.PATH, GITHUB_SHA: head, EXPECTED_SOURCE_SHA: '', RESERVED_CODE: '', ARTWORK: '', DISTRIBUTION: 'Download AAB only',
       GITHUB_WORKFLOW_REF: 'nasrinaiv0/movo/.github/workflows/' + file + '.yml@refs/heads/main', ...values },
   }).status;
   const pins = { ARTWORK:'a'.repeat(64), EXPECTED_SOURCE_SHA:head, RESERVED_CODE:'220' };
   assert.equal(run('google-play-release'), 0);
   assert.equal(run('android-seasonal', pins), 0);
+  for (const DISTRIBUTION of [undefined, '', 'Upload to Play', 'download aab only', 'Download AAB only\nother']) {
+    assert.notEqual(run('google-play-release', { DISTRIBUTION }), 0);
+    assert.notEqual(run('android-seasonal', { ...pins, DISTRIBUTION }), 0);
+  }
   assert.notEqual(run('android-test-aab'), 0);
   assert.notEqual(run('google-play-release', pins), 0);
   assert.notEqual(run('google-play-release', { GITHUB_SHA:'0'.repeat(40) }), 0);
@@ -608,17 +628,30 @@ test('only newer PR commits can cancel superseded iOS tests and release their Ma
   assert.equal(jobs['build-ios'].steps[0].run, 'test "$SIMULATORS" = success');
 });
 
-test('native simulators and IPA jobs queue across runs without replacing pending jobs', () => {
+test('native simulators and signing share the Xcode queue while delivery only needs the upload tool', () => {
   const { simulators } = workflowFor('ios-build.yml').jobs;
-  const { release, delivery } = workflowFor('apple-app-store-release.yml').jobs;
+  const workflow = workflowFor('apple-app-store-release.yml');
+  const { release, delivery } = workflow.jobs;
   assert.equal(simulators.strategy['max-parallel'], 1);
-  for (const job of [release, delivery]) {
-    assert.deepEqual(job.concurrency, { group: 'movo-xcode-27', queue: 'max' });
-  }
+  assert.equal(release['runs-on'], 'xcode-27');
+  assert.deepEqual(release.concurrency, { group: 'movo-xcode-27', queue: 'max' });
   // Standalone device tests from the IPA menu keep their own queue.
   assert.deepEqual(simulators.concurrency, {
     group: "movo-xcode-27${{ inputs.devices && format('-test-{0}', github.run_id) || '' }}", queue: 'max',
   });
+  assert.equal(delivery['runs-on'], 'macos-26-intel');
+  assert.equal(delivery.concurrency, undefined);
+  assert.match(workflow.concurrency.group, /^movo-apple-app-store-release-/);
+  assert.equal(workflow.concurrency['cancel-in-progress'], false);
+  assert.equal(delivery.needs, 'release');
+  const probe = delivery.steps.find(s => s.run?.includes('xcrun --find altool'));
+  assert.ok(probe && !probe.if && !probe['continue-on-error']);
+  assert.ok(delivery.steps.indexOf(probe) < delivery.steps.findIndex(s => s.id === 'permission'));
+  assert.doesNotMatch(JSON.stringify(delivery), /select-ios-toolchain|xcodebuild|provision\.cjs|release\.py sign/);
+  const invoke = body => spawnSync('bash', ['-ec', 'xcrun() { ' + body + '; }\n' + probe.run]);
+  assert.equal(invoke('test "$*" = "--find altool" && echo "$BASH"').status, 0);
+  assert.notEqual(invoke('return 1').status, 0);
+  assert.notEqual(invoke('echo /missing/apple-upload-tool').status, 0);
 });
 
 test('both Linux preflights cover two serial simulator jobs plus runner acquisition', () => {
@@ -728,7 +761,8 @@ test('production builds require no manual input and link to the signed artifact 
     assert.equal(link.env[variable],'${{ steps.'+id+'.outputs.artifact-url }}');
     assert.match(link.run,/GITHUB_STEP_SUMMARY/);
     if (id === 'bundle') {
-      assert.equal(workflow.on.workflow_dispatch,null);
+      assert.equal(workflow.on.workflow_dispatch?.inputs.distribution.default, 'Download AAB only');
+      assert.equal(artifact.with.path, 'android/app/build/outputs/bundle/release/app-release.aab');
       assert.equal(link.if,"steps.bundle.outcome == 'success'");
     } else {
       const options = workflow.on.workflow_dispatch.inputs;

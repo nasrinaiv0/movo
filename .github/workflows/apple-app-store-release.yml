@@ -149,7 +149,7 @@ jobs:
     if: *signed_request
     runs-on: xcode-27
     # Share the simulator queue only after Linux has verified the exact main checks.
-    concurrency: &mac_queue
+    concurrency:
       group: movo-xcode-27
       queue: max
     environment: apple-app-store-release
@@ -377,8 +377,10 @@ jobs:
       (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo') &&
       !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-app-store-release
-    runs-on: xcode-27
-    concurrency: *mac_queue
+    # The signed bytes already carry the exact Xcode 27.3 and SDK stamps.
+    # Upload with Apple's altool outside the native queue. The workflow-level
+    # lock still covers the full release through processing.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}
@@ -403,8 +405,12 @@ jobs:
           artifact-ids: ${{ needs.release.outputs.artifact }}
           merge-multiple: true
           path: ${{ runner.temp }}/movo-ipa
-      - name: Select stable Xcode 27.3
-        run: python3 scripts/select-ios-toolchain.py
+      - name: Check Apple upload tool before authorizing delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool="$(xcrun --find altool)"
+          test -x "$tool"
       - name: Verify protected deployment, owner upload selection and current main
         id: permission
         env:

@@ -61,8 +61,14 @@ class ToolchainTests(unittest.TestCase):
     def test_duo_build_uses_capable_runner_and_exercises_the_native_ui(self):
         folder = Path(__file__).resolve().parents[1] / ".github/workflows"
         workflow = (folder / "ios-build.yml").read_text()
-        for name, count in [("ios-build", 1), ("apple-app-store-release", 3), ("companion-apple", 1)]:
+        for name, count in [("ios-build", 1), ("apple-app-store-release", 2), ("companion-apple", 1)]:
             source = (folder / (name + ".yml")).read_text()
+            if name == "apple-app-store-release":
+                source, delivery = source.split("\n  delivery:\n")
+                self.assertIn("runs-on: macos-26-intel", delivery)
+                self.assertIn("xcrun --find altool", delivery)
+                self.assertIn("release.py verify-delivery", delivery)
+                self.assertNotIn("scripts/select-ios-toolchain.py", delivery)
             self.assertEqual(count, source.count("runs-on: xcode-27"))
             self.assertEqual(count, source.count("scripts/select-ios-toolchain.py"))
             self.assertNotIn("macos-26", source)
