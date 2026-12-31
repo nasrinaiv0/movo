@@ -12,7 +12,7 @@ if (!fs.existsSync(glob)) {
   if (process.env.NODE_ENV === 'production' || (process.env.npm_config_omit || '').split(/[ ,\n]+/).includes('dev')) process.exit(0);
   throw Error('Patched development Glob is missing');
 }
-assert.equal(JSON.parse(fs.readFileSync(glob,'utf8')).version,'14.0.7');
+assert.equal(JSON.parse(fs.readFileSync(glob,'utf8')).version,'15.0.14');
 const rimrafHash='c9db3ffef2ac43cd93b4284147cdd4bfb264eec0ad1a3e69109bc0371b128ee7';
 const files = {
   '@jest/reporters/build/CoverageReporter.js':'23d48ccceed88a80c91e5c3585761d0cdc3aea8a90da221b57d4635015592c04',

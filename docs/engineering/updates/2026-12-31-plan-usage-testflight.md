@@ -17,7 +17,7 @@ With an ephemeral key and the installed Apple SDK, escaped PEM lines could pass 
 - `src/screens/Settings.js`, `src/App.css` and `src/components/Plans.css` remove native inline checkout and its product query. Plan & Usage uses the app's verified account status. View plans opens the comparison and store checkout. Restore, Manage, renewal information, support and legal links remain accessible.
 - `src/components/PlanOffer.js`, `src/lib/usePlanEntitlement.js`, `src/lib/nativePurchases.js` and the billing translation catalogs require a fresh plan read after checkout. A missing or stale result offers Restore in place of another checkout. Network failures leave the receipt unfinished. Only an identical, already finished signed receipt is deduplicated within a sync. Changed receipts are checked again.
 - `api/lib/appleIapKey.js`, `billingReadiness.js` and `purchaseVerification.js` share P-256 key validation. One bounded retry applies only to a transient read from Apple. `iapSecurity.js` logs a fixed diagnostic code without provider messages, identifiers or tokens. The public 503 response stays generic. See the [billing runbook](../../commercial/STORE_BILLING_SETUP.md#when-testflight-shows-free-after-store-confirmation).
-- Store pricing, introductory offer eligibility, account binding, Apple signature checks, server lookup, Google acknowledgement, transaction fencing and expiry rules remain in force. No manual grants, schema, RLS, dependency, production configuration or signing changes. No real receipts or credentials were used in tests.
+- Store pricing, introductory offer eligibility, account binding, Apple signature checks, server lookup, Google acknowledgement, transaction fencing and expiry rules remain in force. No manual grants, schema, RLS, runtime dependency, production configuration or signing changes. No real receipts or credentials were used in tests.
 
 ## Validation
 
@@ -28,6 +28,16 @@ An isolated browser harness exercised 16 checkout and recovery paths using the a
 The first full run caught both new stale-summary assertions before the change to the shared status was in place. After that change, the Node 26 production build passed typecheck, 20 prebuild checks, all 3,574 tests in 421 suites, compilation and offline packaging. The 18 owner API tests, 85 release checks, Apple signature rejection smoke test, store metadata lint and eight production web layout and policy checks passed. Each of the 11 generated translations adds only the Restore instruction.
 
 The unsigned App Store web asset build also passed, including third-party notices, 165 offline resources and the asset rights check. This checks the files the app packages. It does not sign an IPA.
+
+## 31 December follow-up on [PR #551](https://github.com/nasrinaiv0/movo/pull/551)
+
+Codex investigated the [failed Phase 1 audit](https://github.com/nasrinaiv0/movo/actions/runs/52902507949/job/163780407921) on [ea7d11a](https://github.com/nasrinaiv0/movo/commit/ea7d11aca5319057d6bd59edb66e8dcf77181c64). The production audit passed. The GitHub report counted 31 development entries including dependents. A local npm audit reported a different dependent count, with the same 14 upstream advisory and version range pairs. The [IAP database and replay checks](https://github.com/nasrinaiv0/movo/actions/runs/52902507995) passed on that first commit. Vercel's [ignored build step](https://vercel.com/nasrinai-inc/movo/3umpZrZmu9GaGrH1RFtgXzkLH6Uj) canceled its preview.
+
+Updated the existing `package.json` development overrides and `package-lock.json` to Glob 15.0.14, ws 7.5.16 and 8.23.4, and js-yaml 3.15.3 and 4.3.3 within its consumers' existing ranges. Glob now brings path-scurry 4.1.8 and drops two obsolete indirect dependencies. Adjusted only the expected version and comments in `scripts/security/glob-legacy-compat.cjs` and `scripts/security/install-glob-compat.cjs`. All eight upstream consumer hashes and the zero-advisory gate remain unchanged.
+
+Compared every lock entry to the first commit. All nine changed paths are development-only. A fresh Node 26 / npm 11.19.1 install passed both audits with zero findings. No runtime dependencies, account data, billing logic, permissions or deployment settings changed in this follow-up. If a tooling regression appears, revert the overrides, lockfile and version guards together in review and keep distribution blocked until a clean replacement passes.
+
+After that clean install, 23 compatibility and build-tool tests, three development server and live reload tests, 85 release checks, 18 owner API tests, the Apple rejection smoke test and store metadata lint passed. The production build completed typechecking, all 3,574 tests in 421 suites, compilation and offline packaging again.
 
 ## Release checks and rollback
 
