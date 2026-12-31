@@ -56,6 +56,16 @@ The updated production web build passed typechecking, all 3,578 tests in 421 sui
 
 The final unsigned App Store build compiled and passed the asset rights check with 165 offline resources. A combined rerun passed 202 Node release, store and artwork checks, three Python tests, 18 owner API checks in Jest, the Apple rejection smoke test, metadata lint and the iOS source contract. The first combined command used Node directly on the Jest suite, which exited before testing. Repeated the suite using the exact Jest command in Phase 1.
 
+## Close button in the built app
+
+31 December 2026 · Codex · In the full app, WebKit placed the animated Plan & Usage heading above the visible Close button. The heading covered the button's center and intercepted taps, even with reduced motion enabled. The isolated component and Chromium did not reproduce the overlap. Inspecting the hit target showed the heading first. Raising only the Close button in `src/screens/PlanUsage.css` put the button and its existing expanded touch area first without changing the layout.
+
+Added `scripts/ui-qa/plan-usage.cjs` and its command in `scripts/ui-qa/README.md`. It runs the real compiled app with a fictional returning guest, allows only local static reads, checks the store destinations and visits View plans, Annual, Close and Plan & Usage again. Before the CSS fix WebKit timed out while tapping Close at 390 × 844. After rebuilding, normal taps succeeded at 320 × 568 and 390 × 844 on WebKit and Chromium. The unsigned App Store asset checks and all 120 focused tests in eight suites passed.
+
+This follow-up changes only layering and test coverage. It leaves billing, account data, native configuration and the shared sheet behavior untouched. If this causes a layering problem, revert the single scoped style in review and repeat the tap test. The previous PR build passed its [dependency and regression suite](https://github.com/nasrinaiv0/movo/actions/runs/52970527428). Verify CI again on the new head.
+
+Reran 32 component cases with touch checks at the center and 20 pixels out in each direction on the sheet. All passed, including the right-to-left and largest text variants. In the compiled app, eight runs across both browsers and 320, 390, 430 and 768 pixel widths passed the path from Settings through subscription management, comparison, close and reopen. Inspected the phone and tablet renders. These checks use browsers and simulated data.
+
 ## Release checks and rollback
 
 Follow the PR for checks on the pushed commit and independent review. After authorization, deploy the server before distributing updated mobile builds. Check Apple readiness, then restore an active purchase on the same MOVO and App Store accounts in TestFlight. Verify the selected tier, a paid feature, relaunch, expiry and revocation. Repeat on a Play license-test device. If verification still fails, inspect the new server diagnostic and confirm the correct In-App Purchase key and issuer with the owner. No live store purchase, deployment, submission or signed-device test is claimed here.

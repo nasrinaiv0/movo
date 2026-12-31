@@ -33,7 +33,9 @@
 .movo-app .sheet.plan-usage-sheet .sheet-title {
   min-height: 32px; margin: 0; padding-inline: 2px 46px; font-size: 21px; font-weight: 750; line-height: 1.35; letter-spacing: -.035em;
 }
-.movo-app .sheet.sheet-center.plan-usage-sheet .sheet-close { top: 20px; inset-inline-end: var(--usage-inset); }
+/* WebKit keeps the animated heading on its own layer. Keep the full close
+   target above the heading, including its invisible touch padding. */
+.movo-app .sheet.sheet-center.plan-usage-sheet .sheet-close { top: 20px; inset-inline-end: var(--usage-inset); z-index: 1; }
 
 /* Keep the artwork behind the type. It scales independently of the wallet
    and text, so there is no fixed card height or cropped translation. */

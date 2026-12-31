@@ -1,5 +1,7 @@
 # Vercel Sandbox UI checks
 
+After building MOVO, run `node scripts/ui-qa/plan-usage.cjs` with Playwright on `NODE_PATH` and its WebKit and Chromium browsers installed. Set `OWNER_QA_WEBKIT` or `OWNER_QA_CHROME` to use a local executable. It opens Settings with a fictional guest, checks both store destinations without leaving the page, visits View plans, then reopens Plan & Usage and taps Close. Only local static files can load.
+
 For the store support and disclosure pages, run `node scripts/ui-qa/store-pages.cjs` with Playwright on `NODE_PATH` and its WebKit and Chromium browsers installed. Set `OWNER_QA_CHROME` to use local Chromium and `QA_OUTPUT` to keep narrow screenshots. The test serves `public/` on loopback, rejects external and API requests and checks the deletion links and page width at normal and doubled text sizes.
 
 Synthetic data only. Uses the real Cryptocurrency, Financial Planning and reminder React components and application CSS; repository adapters are replaced by local fixtures. No customer account or database is used.
