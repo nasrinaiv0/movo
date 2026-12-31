@@ -12,6 +12,13 @@ test('default launcher matches the reviewed icon for every density, mask and And
   assert.match(read('values/ic_launcher_background.xml'), /#FFFFFF/i);
 });
 
+test('the optional plain adaptive icons keep their wallet layer over a clear background', () => {
+  const colors = read('values/movo_icon_plain.xml');
+  for (const name of ['ic_launcher_plain', 'movo_icon_plain']) {
+    assert.ok(colors.includes(`<color name="${name}">#00000000</color>`), name);
+  }
+});
+
 test('API 33 themed layer retains its single-colour vector and the same size as the colour icon', () => {
   const mono = read('drawable/ic_launcher_monochrome.xml');
   assert.match(mono, /android:scaleX="0\.5014" android:scaleY="0\.5014"/);

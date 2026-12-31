@@ -7,7 +7,7 @@
 .launch-celebration-art { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,.68fr) minmax(0,1fr) minmax(0,.8fr); align-items: end; justify-items: center; gap: 2px; width: 100%; max-width: 440px; padding: 4px 0; }
 .launch-celebration-art .launch-mascot { display: block; width: 100%; max-width: 112px; height: auto; object-fit: contain; transform-origin: 50% 95%; }
 .launch-celebration-art .launch-mascot-outer { max-width: 88px; }
-.launch-celebration-mark { position: relative; align-self: center; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 1px solid #b9d4c1; color: #986a1b; }
+.launch-celebration-mark { position: relative; align-self: center; display: grid; place-items: center; width: 100%; aspect-ratio: 1; color: #986a1b; }
 .launch-celebration-mark > svg { max-width: 72%; height: auto; }
 .launch-spark { position: absolute; line-height: 1; font-size: 15px; }
 .launch-spark-one { inset-block-start: -4px; inset-inline-end: -2px; }

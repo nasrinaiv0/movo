@@ -219,6 +219,7 @@ test('the companion celebrates a confirmed save once and leaves badges and unsuc
   expect(done).toHaveBeenCalledTimes(1);
   render('badge', {tier: 'standard'});
   expect(host.querySelector('.badge-burst')).toBeTruthy();
+  expect(host.querySelector('.badge-burst .movo-mark image').getAttribute('href')).toBe('/shadow/bronze-mark.png');
   expect(host.querySelector('.gx-portrait')).toBeNull();
 });
 

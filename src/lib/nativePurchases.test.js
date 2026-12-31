@@ -165,6 +165,52 @@ describe('native store purchase lifecycle', () => {
     expect(result.entitlement.tier).toBe('pro');
   });
 
+  test('a TestFlight verification outage keeps the receipt unfinished until Restore succeeds once', async () => {
+    Capacitor.getPlatform.mockReturnValue('ios');
+    const receipt = { productIdentifier: appleGold, transactionId: '10001', jwsRepresentation: 'signed-apple', needsFinish: true };
+    NativePurchases.getUnfinishedTransactions.mockResolvedValue({ transactions: [receipt] });
+    NativePurchases.getPurchases.mockResolvedValue({ purchases: [{ ...receipt, needsFinish: false }] });
+    const expiresAt = '2099-01-01T00:00:00Z';
+    global.fetch.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'verification_unavailable' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, status: 'active', tier: 'pro', expiresAt }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        active: true, tier: 'pro', expiresAt, entitlements: [{ status: 'active', expiresAt, environment: 'sandbox' }],
+      }) });
+    await expect(syncStorePurchases(session)).rejects.toMatchObject({ code: 'verification_unavailable' });
+    expect(NativePurchases.finishTransaction).not.toHaveBeenCalled();
+    await expect(restoreStorePurchases(session)).resolves.toMatchObject({ restoredCount: 1, entitlement: { tier: 'pro' } });
+    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/api/purchases/verify', '/api/purchases/verify', '/api/purchases/entitlements',
+    ]);
+    expect(NativePurchases.finishTransaction).toHaveBeenCalledTimes(1);
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
+  });
+
+  test.each([null, { verified: 'false' }, { verified: true, error: 'inconsistent' }])(
+    'an ambiguous successful HTTP response (%j) never finishes a StoreKit purchase', async result => {
+      Capacitor.getPlatform.mockReturnValue('ios');
+      NativePurchases.getUnfinishedTransactions.mockResolvedValue({ transactions: [
+        { productIdentifier: appleGold, transactionId: '10001', jwsRepresentation: 'signed', needsFinish: true },
+      ] });
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => result });
+      await expect(syncStorePurchases(session)).rejects.toMatchObject({ code: 'verification_unavailable' });
+      expect(NativePurchases.finishTransaction).not.toHaveBeenCalled();
+    }
+  );
+
+  test('a changed signed payload for the same transaction is verified again, including revocations', async () => {
+    Capacitor.getPlatform.mockReturnValue('ios');
+    const receipt = { productIdentifier: appleGold, transactionId: '10001', jwsRepresentation: 'first', needsFinish: true };
+    NativePurchases.getUnfinishedTransactions.mockResolvedValue({ transactions: [receipt] });
+    NativePurchases.getPurchases.mockResolvedValue({ purchases: [{ ...receipt, jwsRepresentation: 'second', needsFinish: false }] });
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, status: 'active' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, status: 'revoked' }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ tier: 'free', active: false }) });
+    await expect(syncStorePurchases(session)).resolves.toMatchObject({ tier: 'free', active: false });
+    expect(global.fetch.mock.calls.slice(0, 2).map(([, opts]) => JSON.parse(opts.body).jwsRepresentation)).toEqual(['first', 'second']);
+    expect(NativePurchases.finishTransaction).toHaveBeenCalledTimes(1);
+  });
+
   test('does not open checkout when the release gate is closed', async () => {
     Capacitor.getPlatform.mockReturnValue('ios');
     global.fetch.mockResolvedValue({ ok: true, json: async () => ({ enabled: false }) });

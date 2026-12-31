@@ -1,10 +1,10 @@
 'use strict';
-// Temporary dev-tool bridge: all filesystem matching runs on patched Glob 14.
+// Temporary dev-tool bridge: all filesystem matching runs on patched Glob 15.
 const assert = require('node:assert/strict');
 const modern = require('glob');
-assert.equal(require('glob/package.json').version, '14.0.7');
+assert.equal(require('glob/package.json').version, '15.0.14');
 function options(o = {}) {
-  // Glob 14 handles directory read failures internally; the two retired
+  // Glob 15 handles directory read failures internally. The two retired
   // logging/error options are only used by rimraf 3 and Workbox 6.
   const { nosort, silent, strict, ...rest } = o;
   return rest;

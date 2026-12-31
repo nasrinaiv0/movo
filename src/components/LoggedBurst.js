@@ -3,6 +3,7 @@ import { GalaxyPortrait, Particles } from './GalaxyMascots';
 import { PlushPortrait, resolveHomeMascot } from './PlushMascots';
 import { MovoMark } from './MovoLogo';
 import { canAnimate } from '../lib/motion';
+import { badgeTone } from '../lib/streak';
 import { t as tr } from '../lib/i18n';
 
 /** A short, calm "saved" moment with the Movo wallet mark, shown when a transaction is logged. */
@@ -14,7 +15,7 @@ export default function LoggedBurst({ id, label, badge, onDone, scene }) {
   }, [id, badge, onDone]);
   if (!id) return null;
   if (badge) return <div key={id} className="logged-burst badge-burst" role="status" aria-live="polite">
-    <span className={`streak-badge earned unlocking tier-${badge.tier || 'standard'}`} style={{ '--badge': badge.color }}><MovoMark size={38} tone="white" /></span>
+    <span className={`streak-badge earned tier-${badge.tier || 'standard'}`}><MovoMark size={64} tone={badgeTone(badge.tier)} /></span>
     <strong>{label}</strong>
   </div>;
   const plush = scene && resolveHomeMascot(scene.style, true).plush;

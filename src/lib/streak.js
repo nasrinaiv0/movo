@@ -14,6 +14,7 @@ export const BADGES = [
   { days: 365, id: 'b365', name: 'A year with Movo', color: '#7c4dff', tier: 'ultra' },
 ];
 export const TIER_LABEL = { standard: 'Bronze', pro: 'Silver', max: 'Gold', ultra: 'Platinum' };
+export const badgeTone = tier => TIER_LABEL[tier]?.toLowerCase() || 'color';
 
 const prevDay = (key) => { const d = new Date(`${key}T12:00:00`); d.setDate(d.getDate() - 1); return d.toLocaleDateString('en-CA'); };
 const valid = (s) => s && typeof s === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(s.last || '') && Number.isFinite(s.count) && s.count > 0;

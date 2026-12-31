@@ -83,11 +83,14 @@ test('browser preference never claims the installed home screen icon changed', a
   cleanup();
 });
 
-test('ordinary icon previews opt into depth without changing icon selection semantics', () => {
+test('launcher previews leave the background clear and indicate the selected and locked choices separately', () => {
   isNativeApp.mockReturnValue(false);
   const { el, cleanup } = render({ prefs: { appIcon: 'default' }, setPref: jest.fn(), plan: 'free' });
   const previews = [...el.querySelectorAll('.app-icon-preview')];
   expect(previews).toHaveLength(5);
+  expect(previews.every(p => !p.style.background)).toBe(true);
+  expect(option(el, 'MOVO').querySelector('.app-icon-check')).not.toBeNull();
+  expect(option(el, 'Bronze').querySelector('.app-icon-lock')).not.toBeNull();
   expect(previews.map(p => p.querySelector('img').getAttribute('src'))).toEqual([
     '/icon-192.png', '/shadow/bronze.png', '/shadow/silver.png', '/shadow/gold.png', '/shadow/platinum.png',
   ]);

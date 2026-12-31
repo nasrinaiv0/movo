@@ -7,11 +7,11 @@ import { BADGES, badgeEarned } from './streak';
  * is available. The native name is the iOS alternate icon set in ios/App/App/Assets.xcassets.
  */
 export const APP_ICONS = [
-  { id: 'default', name: 'MOVO', tone: 'color', bg: '#ffffff', native: null, tier: null },
-  { id: 'bronze', name: 'Bronze', tone: 'bronze', bg: '#121213', native: 'AppIcon-Bronze', tier: 'standard' },
-  { id: 'silver', name: 'Silver', tone: 'silver', bg: '#121213', native: 'AppIcon-Silver', tier: 'pro' },
-  { id: 'gold', name: 'Gold', tone: 'gold', bg: '#121213', native: 'AppIcon-Gold', tier: 'max' },
-  { id: 'platinum', name: 'Platinum', tone: 'platinum', bg: '#121213', native: 'AppIcon-Platinum', tier: 'ultra' },
+  { id: 'default', name: 'MOVO', tone: 'color', native: null, tier: null },
+  { id: 'bronze', name: 'Bronze', tone: 'bronze', native: 'AppIcon-Bronze', tier: 'standard' },
+  { id: 'silver', name: 'Silver', tone: 'silver', native: 'AppIcon-Silver', tier: 'pro' },
+  { id: 'gold', name: 'Gold', tone: 'gold', native: 'AppIcon-Gold', tier: 'max' },
+  { id: 'platinum', name: 'Platinum', tone: 'platinum', native: 'AppIcon-Platinum', tier: 'ultra' },
 ];
 
 // Every icon also ships without the fireworks. The owner console decides which look is current (seasonal_theme

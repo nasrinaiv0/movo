@@ -79,6 +79,8 @@ function PlanTable({ selected }) {
 export default function PlanOffer({ session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, onOpenPrivacy, cloudMode = true, feature, currency = 'PHP' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(null);
+  const recovering = pending !== null && pending.owner === session?.user?.id;
   const [period, setPeriod] = useState('monthly');
   const periodRow = usePillGlide(period);
   const [products, setProducts] = useState([]);
@@ -136,8 +138,24 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     if (selected.tier === 'pro' && showReferral) savePendingReferralCode(code, { submitAfterSignIn: true });
     onSignIn();
   };
+  const confirmPlan = async tier => {
+    let verified;
+    try {
+      verified = await onRefresh({ afterPurchase: true });
+    } catch {
+      // Store checkout already completed. A failed status read must not suggest buying again.
+      verified = null;
+    }
+    const current = effectivePlan(verified);
+    if (current === tier || current === 'pro_plus') {
+      setPending(null);
+      onClose();
+    } else {
+      setPending({ owner: session.user.id, tier });
+    }
+  };
   const continuePlan = async (product) => {
-    if (busy || !session?.access_token || (native ? !product : !!product)) return;
+    if (busy || recovering || !session?.access_token || (native ? !product : !!product)) return;
     setBusy(true); setError('');
     try {
       if (selected.tier === 'pro' && showReferral && code.trim()) {
@@ -155,11 +173,12 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
       }
       if (!product) { setShowStores(open => !open); return; }
       await purchaseStoreProduct(product, session);
-      await onRefresh();
-      onClose();
+      await confirmPlan(selected.tier);
     }
     catch (cause) {
-      if (cause?.code === STORE_OFFER_CHANGED) {
+      if (cause?.code === 'verification_unavailable') {
+        setPending({ owner: session.user.id, tier: selected.tier });
+      } else if (cause?.code === STORE_OFFER_CHANGED) {
         setProducts([]);
         setStoreIssue('');
       } else setError(cause?.message || tr('Purchase could not be verified.'));
@@ -234,7 +253,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
         {views.map((v, i) => {
           const on = i === index;
           const free = v.item.tier === 'free';
-          return <div className={`plan-view tier-${v.item.tier}${on ? ' is-active' : ''}`} key={v.item.tier} aria-hidden={on ? undefined : 'true'} inert={on ? undefined : ''}>
+          return <div className={`plan-view tier-${v.item.tier}${on ? ' is-active' : ''}`} key={v.item.tier} aria-hidden={on ? undefined : 'true'} inert={!on}>
             <div className="plan-price" aria-live={on ? 'polite' : undefined}>
               {v.trial ? <><MovoMark size={22} tone="white" /><strong>{tr('1 month free')}</strong></>
                 : <><strong>{free ? money(0, currency) : v.price ? v.price.priceString : tr('Price in app')}</strong>{(free || v.price) && <span>/ {tr(period === 'monthly' ? 'month' : 'year')}</span>}</>}
@@ -258,13 +277,15 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
       </p>}
       {action.note && <p role="status" className="plan-fine plan-store-note">{action.note}</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
-      <button type="button" className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || !!action.loading} aria-expanded={action.stores ? showStores : undefined} onClick={action.run}>{action.label}</button>
+      {recovering ? <p role="alert" className="plan-restore-note">{tr('Use Restore purchases to confirm your plan. You don’t need to buy again.')}</p> :
+      <button type="button" className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || !!action.loading} aria-expanded={action.stores ? showStores : undefined} onClick={action.run}>{action.label}</button>}
       {action.stores && showStores && <div className="plan-store-options">
         <p className="plan-fine" role="status">{tr('Subscribe in the MOVO iOS or Android app.')}</p>
         <a href={downloadUrl('ios')} target="_blank" rel="noopener noreferrer">{tr('App Store')}<Icon name="external" size={15} /></a>
         <a href={downloadUrl('android')} target="_blank" rel="noopener noreferrer">{tr('Google Play')}<Icon name="external" size={15} /></a>
       </div>}
-      <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => onRefresh?.()} className="plan-fine" />
+      <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => recovering ? confirmPlan(pending.tier) : onRefresh?.({ afterPurchase: true })}
+        className={recovering ? 'plan-fine plan-recovery' : 'plan-fine'} />
     </div>
   </Sheet>;
 }

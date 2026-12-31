@@ -1960,18 +1960,13 @@ button.account-tile:active { transform: scale(.98); }
 .streak-head small, .streak-note { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
 .streak-best { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--field); font-weight: 600; }
 .streak-note { margin: 0; }
-.streak-badges { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.streak-badges li { display: grid; justify-items: center; gap: 6px; }
+.streak-badges { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 12px 4px; margin: 0; padding: 0; list-style: none; }
+.streak-badges li { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: min(100%, calc(62px * var(--font-scale, 1))); max-width: 100%; }
 .streak-badges small { color: var(--muted); font-size: 10.5px; font-weight: 600; }
-.streak-badge { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--field); color: var(--muted); opacity: .55; overflow: hidden; transition: transform .25s ease-out; }
-.streak-badge.earned { opacity: 1; background: var(--badge); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--badge) 18%, transparent), 0 4px 16px -2px color-mix(in srgb, var(--badge) 60%, transparent); }
-.streak-badge.earned::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 34%; background: rgba(255,255,255,.35); transform: skewX(-20deg); animation: badge-glint 1.1s ease-out .4s both; pointer-events: none; }
+.streak-badge { display: grid; place-items: center; width: 42px; max-width: 100%; height: 42px; opacity: .45; transition: transform .25s ease; }
+.streak-badge.earned { opacity: 1; }
 .streak-badges li:hover .streak-badge.earned { transform: translateY(-2px); }
 .badge-burst .streak-badge { width: 64px; height: 64px; }
-.streak-badge.unlocking { animation: badge-ring 1.2s ease-out .15s both; }
-@keyframes badge-glint { from { left: -60%; } to { left: 130%; } }
-@keyframes badge-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--badge) 50%, transparent), 0 4px 16px -2px color-mix(in srgb, var(--badge) 60%, transparent); } 100% { box-shadow: 0 0 0 16px color-mix(in srgb, var(--badge) 0%, transparent), 0 4px 16px -2px color-mix(in srgb, var(--badge) 60%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .streak-badge.earned::after { display: none; } .streak-badge.unlocking { animation: none; } }
 /* Room for the card shadow inside the horizontal scroller, so it fades out instead of being cut off. */
 .movo-app .card-scroller { padding-top: 6px; padding-bottom: 26px; margin-top: 6px; margin-bottom: -16px; }
 .movo-app.theme-dark .dots i.on { background: var(--accent-ink, var(--accent)); }
@@ -4114,79 +4109,16 @@ button.account-tile:active { transform: scale(.98); }
   .movo-app.movo-app .credit-card.ccx.ccx.orientation-landscape .ccx-chiprow { top: max(20.5cqw, 42px); }
 }
 
-/* ── Streak badges: standard, Pro, Max and Ultra finishes (2026-11-02) ──
-   Earned badges glow in their own colour. Pro adds a brushed-silver ring and a slow glint; Max a gold ring, warm glow
-   and a sweeping shine; Ultra a holographic ring, a deeper glow and a soft sparkle. Motion is ease-out, spaced out and
-   switched off for reduced motion. Locked premium badges keep a faint ring so their tier still reads. */
-.movo-app .streak-badges li { position: relative; }
-.movo-app .streak-badge { width: 42px; height: 42px; }
-.movo-app .streak-badge.earned { background: radial-gradient(120% 120% at 30% 20%, color-mix(in srgb, var(--badge) 70%, #fff) 0%, var(--badge) 55%, color-mix(in srgb, var(--badge) 75%, #000) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 10px -3px color-mix(in srgb, var(--badge) 70%, transparent); }
-.movo-app .streak-badge.earned svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .18)); }
-
-/* Tier rings (drawn with a padding-box/border-box gradient so the ring sits outside the fill). */
-.movo-app .streak-badge:is(.tier-pro, .tier-max, .tier-ultra) { border: 2px solid transparent; background-clip: padding-box; }
-.movo-app .streak-badge.tier-pro { --ring: linear-gradient(135deg, #f4f6f9, #9aa4b2 45%, #e9edf2 60%, #7d8796); }
-.movo-app .streak-badge.tier-max { --ring: linear-gradient(135deg, #fff3c4, #d9a521 40%, #ffe9a3 60%, #a87414); }
-.movo-app .streak-badge.tier-ultra { --ring: conic-gradient(from 210deg, #ffd36e, #ff7eb6, #9b7bff, #5ad7ff, #7dffb2, #ffd36e); }
-.movo-app .streak-badge:is(.tier-pro, .tier-max, .tier-ultra) {
-  background: linear-gradient(var(--field), var(--field)) padding-box, linear-gradient(var(--card-solid), var(--card-solid)) padding-box, var(--ring) border-box;
-}
-.movo-app .streak-badge.earned:is(.tier-pro, .tier-max, .tier-ultra) {
-  background: radial-gradient(120% 120% at 30% 20%, color-mix(in srgb, var(--badge) 70%, #fff) 0%, var(--badge) 55%, color-mix(in srgb, var(--badge) 75%, #000) 100%) padding-box, var(--ring) border-box;
-}
-.movo-app .streak-badge:not(.earned):is(.tier-pro, .tier-max, .tier-ultra) { opacity: .7; }
-.movo-app .streak-badge.earned.tier-pro { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 0 3px rgba(154, 164, 178, .18), 0 4px 14px -3px color-mix(in srgb, var(--badge) 70%, transparent); }
-.movo-app .streak-badge.earned.tier-max { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 0 3px rgba(217, 165, 33, .2), 0 0 18px -2px rgba(240, 190, 60, .55); }
-.movo-app .streak-badge.earned.tier-ultra { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 3px rgba(155, 123, 255, .18), 0 0 20px -2px rgba(155, 123, 255, .55), 0 0 32px -8px rgba(90, 215, 255, .5); }
-
-/* Shine: one soft sweep, then a long rest (Pro 7s, Max 5s, Ultra 4s). */
-.movo-app .streak-badge.earned:is(.tier-pro, .tier-max, .tier-ultra)::after {
-  content: ''; position: absolute; inset: -30% auto -30% -70%; width: 40%; border-radius: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent); transform: skewX(-20deg);
-  animation: badge-shine var(--shine-every, 7s) ease-out 1s infinite;
-}
-.movo-app .streak-badge.earned.tier-max::after { --shine-every: 5s; }
-.movo-app .streak-badge.earned.tier-ultra::after { --shine-every: 4s; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), rgba(190, 220, 255, .5), transparent); }
-@keyframes badge-shine { 0% { left: -70%; opacity: 0; } 4% { opacity: 1; } 22% { left: 130%; opacity: 0; } 100% { left: 130%; opacity: 0; } }
-
-/* Ultra: a small four-point sparkle that fades in and out at the top-right of the badge. */
-.movo-app .streak-badges li.tier-ultra::after {
-  content: ''; position: absolute; top: -3px; left: calc(50% + 11px); width: 10px; height: 10px; pointer-events: none;
-  background: radial-gradient(circle, #fff 0 18%, transparent 20%), conic-gradient(from 45deg, transparent 0 22%, #fff 25%, transparent 28% 47%, #fff 50%, transparent 53% 72%, #fff 75%, transparent 78% 97%, #fff 100%);
-  -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); mask: radial-gradient(circle, #000 35%, transparent 70%);
-  opacity: 0;
-}
-.movo-app .streak-badges li.tier-ultra:has(.streak-badge.earned)::after { animation: badge-sparkle 4s ease-out 2.2s infinite; }
-@keyframes badge-sparkle { 0% { opacity: 0; transform: scale(.4); } 10% { opacity: 1; transform: scale(1); } 30% { opacity: 0; transform: scale(.8); } 100% { opacity: 0; } }
-
-/* Tier ribbon under the badge. */
-.movo-app .streak-badges .badge-tier {
-  position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 1;
-  padding: 1px 5px; border-radius: 999px; font-size: 8px; font-style: normal; font-weight: 800; letter-spacing: .08em; line-height: 1.35; text-transform: uppercase;
-  color: #1d2330; background: linear-gradient(135deg, #f4f6f9, #b9c1cc); box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
-}
-.movo-app .streak-badges li.tier-max .badge-tier { color: #4a3305; background: linear-gradient(135deg, #fff1bd, #e2b23a); }
-.movo-app .streak-badges li.tier-ultra .badge-tier { color: #fff; background: linear-gradient(120deg, #ff7eb6, #9b7bff 50%, #5ad7ff); text-shadow: 0 1px 1px rgba(0, 0, 0, .2); }
-.movo-app .streak-badges li:has(.streak-badge:not(.earned)) .badge-tier { opacity: .65; filter: saturate(.6); }
-.movo-app .streak-badges small { margin-top: 4px; }
-
-/* The unlock celebration keeps the tier finish at its larger size. */
-.movo-app .badge-burst .streak-badge:is(.tier-pro, .tier-max, .tier-ultra) { border-width: 3px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .movo-app .streak-badge.earned:is(.tier-pro, .tier-max, .tier-ultra)::after { animation: none; display: none; }
-  .movo-app .streak-badges li.tier-ultra::after { animation: none; opacity: 0; }
-}
+/* The wallet itself carries the streak tier. Keep the name and day count beneath it. */
+.movo-app .streak-badge .movo-mark { width: 84%; height: auto; }
+.movo-app.theme-dark .streak-badge:not(.earned) .movo-mark { filter: invert(1); }
+.movo-app .badge-burst .streak-badge .movo-mark { width: 100%; }
+.movo-app .streak-badges .badge-tier { font-size: 11.5px; font-style: normal; font-weight: 700; color: var(--text); }
 
 /* ── MOVO mark as the logo fallback (banks, e-wallets, merchants) and in streak badges (2026-11-02) ── */
-.movo-app .brand-fallback { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; border-radius: inherit; background: #fff; box-shadow: none; overflow: hidden; }
-.movo-app .brand-fallback .movo-mark { width: 62%; height: auto; }
-.theme-dark.movo-app .brand-fallback { background: #f4f5f7; box-shadow: none; }
+.movo-app .brand-fallback { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
+.movo-app .brand-fallback .movo-mark { height: auto; }
 .movo-app .tx-row .brand-fallback.tile { width: 44px; height: 44px; flex: none; }
-.movo-app.movo-app .credit-card.ccx.ccx .ccx-logo .brand-fallback { border-radius: inherit; box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
-.movo-app .streak-badge .movo-mark { width: 58%; height: auto; }
-.movo-app .streak-badge.earned .movo-mark { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
-.movo-app .badge-burst .streak-badge .movo-mark { width: 60%; }
 /* The MOVO mark as a logo fallback has no frame or tile (owner request). */
 .movo-app .brand-fallback, .theme-dark.movo-app .brand-fallback,
 .movo-app.movo-app .credit-card.ccx.ccx .ccx-logo .brand-fallback { background: none; box-shadow: none; }
@@ -5245,8 +5177,8 @@ button.account-tile:active { transform: scale(.98); }
 }
 
 /* Search result identity: MOVO brand mark with the transaction category pinned at bottom-left. */
-.movo-app .search-result-icon { position:relative; display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:13px; background:var(--card); color:var(--accent-ink,var(--accent)); box-shadow: none; }
-.movo-app .search-result-icon > .movo-mark { display:block; width:22px; height:auto; }
+.movo-app .search-result-icon { position:relative; display:grid; place-items:center; flex:none; width:42px; height:42px; }
+.movo-app .search-result-icon > .movo-mark { display:block; width:31px; height:auto; }
 .movo-app .search-result-category { position:absolute; left:-3px; bottom:-3px; display:grid; place-items:center; width:19px; height:19px; border:2px solid var(--bg); border-radius:50%; background:var(--category-bg,var(--field)); color:var(--category-color,var(--muted)); }
 .movo-app .search-result-category.tone-green { --category-bg:var(--green-bg); --category-color:var(--green); }
 .movo-app .search-result-category.tone-red { --category-bg:var(--red-bg); --category-color:var(--red); }
@@ -7775,7 +7707,6 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 
 /* ---------- Plan badge (2026-11-09): Pro wears the Gold MOVO badge, Pro+ the Platinum one ---------- */
 .movo-app .plan-badge { display: inline-flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
-.movo-app .streak-badge.plan-badge-mark { width: var(--plan-badge, 26px); height: var(--plan-badge, 26px); flex: none; opacity: 1; }
 .movo-app .plan-badge-text { display: grid; min-width: 0; line-height: 1.15; font-size: 12px; font-weight: 700; color: var(--text); }
 .movo-app .plan-badge-text small { font-size: 10.5px; font-weight: 600; color: var(--muted); }
 .movo-app .plan-pill:has(.plan-badge) { gap: 0; padding: 3px 10px 3px 3px; background: var(--field); color: var(--text); }
@@ -7787,22 +7718,21 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 /* ---------- Total balance note (2026-11-09): accounts left out for lack of an exchange rate ---------- */
 .movo-app .balance-card .balance-note { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 
-/* Plan badge tile (2026-11-09): toned MOVO logo on a dark tile, like the badge app icons. */
-.movo-app .plan-badge-mark { display: grid; place-items: center; width: var(--plan-badge, 26px); height: var(--plan-badge, 26px); flex: none; border-radius: 30%; background: #121213; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 2px 8px -2px rgba(0,0,0,.35); }
-.movo-app .plan-badge-mark.tone-gold { box-shadow: inset 0 0 0 1px rgba(233,196,106,.35), 0 2px 10px -2px rgba(227,176,74,.45); }
-.movo-app .plan-badge-mark.tone-platinum { box-shadow: inset 0 0 0 1px rgba(217,214,238,.35), 0 2px 10px -2px rgba(157,151,196,.45); }
+.movo-app .plan-badge-mark { display: grid; place-items: center; width: var(--plan-badge, 26px); height: var(--plan-badge, 26px); flex: none; }
+.movo-app .plan-badge-mark .movo-mark { width: 100%; height: auto; }
+.movo-app .plan-badge-mark.tone-white .movo-mark { filter: drop-shadow(0 1px 2px rgba(13, 33, 25, .35)); }
 /* App icon picker (2026-11-09): badge icons for the home screen, locked until the badge is unlocked. */
-.movo-app .app-icon-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.movo-app .app-icon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); gap: 8px; }
 .movo-app .app-icon-option { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 2px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font: inherit; }
-.movo-app .app-icon-option strong { font-size: 12px; font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.movo-app .app-icon-option small { font-size: 10px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.movo-app .app-icon-option.selected { background: var(--field); }
-.movo-app .app-icon-option.selected small { color: var(--accent-ink, var(--accent)); font-weight: 650; }
+.movo-app .app-icon-option strong { font-size: 12px; font-weight: 650; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.movo-app .app-icon-option small { font-size: 10px; color: var(--muted); max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.movo-app .app-icon-option.selected small { color: var(--text); font-weight: 700; }
 .movo-app .app-icon-frame { position: relative; display: grid; }
-.movo-app .app-icon-preview { display: grid; place-items: center; width: min(var(--app-icon, 60px), 15vw); aspect-ratio: 1; border-radius: 23%; box-shadow: 0 3px 10px -4px rgba(0,0,0,.3); }
-.movo-app .app-icon-option.selected .app-icon-preview { box-shadow: 0 0 0 2px var(--sheet-bg, #fff), 0 0 0 4px var(--accent); }
+.movo-app .app-icon-preview { display: grid; place-items: center; width: min(var(--app-icon, 60px), 15vw); aspect-ratio: 1; }
+.movo-app .app-icon-preview img { display: block; width: 100%; height: auto; }
 .movo-app .app-icon-option.locked .app-icon-preview { filter: saturate(.35) brightness(.75); }
-.movo-app .app-icon-lock { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--card-solid, #fff); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.movo-app .app-icon-lock, .movo-app .app-icon-check { position: absolute; inset-inline-end: -4px; bottom: -4px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--card-solid, #fff); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.movo-app .app-icon-check { background: var(--accent); color: var(--on-accent, #fff); }
 .movo-app .app-icon-picker .form-note { margin: 8px 0 0; }
 
 /* 2026-11-09: compact Local Mode disclosure and native-verified referral sheet. */
@@ -7984,17 +7914,6 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
    scrims that keep text readable on sticker cards, the split theme swatches, the clarity slider's fill, the EMV chip
    contacts, the scanner line and the donut chart's own segments. The badge shine and sparkle loops (every 4–7s,
    forever) stop too. */
-.movo-app.movo-app .streak-badge.earned { background: var(--badge); }
-.movo-app.movo-app .streak-badge.tier-pro { --ring: #9aa4b2; }
-.movo-app.movo-app .streak-badge.tier-max { --ring: #d9a521; }
-.movo-app.movo-app .streak-badge.tier-ultra { --ring: #8b6cff; }
-.movo-app.movo-app .streak-badge:is(.tier-pro, .tier-max, .tier-ultra) { background: var(--card-solid); border-color: var(--ring); background-clip: padding-box; }
-.movo-app.movo-app .streak-badge:not(.earned):is(.tier-pro, .tier-max, .tier-ultra) { background: var(--field); }
-.movo-app.movo-app .streak-badge.earned:is(.tier-pro, .tier-max, .tier-ultra) { background: var(--badge); }
-.movo-app.movo-app .streak-badge.earned::after, .movo-app.movo-app .streak-badges li.tier-ultra::after { content: none; animation: none; }
-.movo-app.movo-app .streak-badges .badge-tier { background: #d5dbe3; color: #1d2330; }
-.movo-app.movo-app .streak-badges li.tier-max .badge-tier { background: #e2b23a; color: #3b2803; }
-.movo-app.movo-app .streak-badges li.tier-ultra .badge-tier { background: #7a5cf0; color: #fff; text-shadow: none; }
 .movo-app.movo-app .ram-glow { display: none; }
 .movo-app.movo-app .credit-card.ccx.orientation-portrait::after { background: none; }
 .movo-app.movo-app :is(.balance-card, .stat-card, .spending-card, .total-card)::after { background: rgba(var(--accent-rgb), .5); }
@@ -8050,48 +7969,6 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 @media (max-width: 390px) { .movo-app.movo-app .tx-chip-bar > .tx-period-filter.icon-only { flex-basis: 40px; width: 40px; min-width: 40px; max-width: 40px; } }
 .movo-app .billing-cycle-chart .billing-cycle-chart-plot.dense { gap: 2px; }
 .movo-app .billing-cycle-chart-plot.dense .billing-cycle-chart-bar { border-radius: 3px 3px 2px 2px; }
-
-/* Plan & Usage: the current plan once, usage in small rows, one action fixed at the bottom. */
-.movo-app.movo-app .sheet.plan-usage-sheet { display: flex; flex-direction: column; padding-bottom: 0; }
-.movo-app .plan-usage-current { display: flex; align-items: center; gap: 12px; min-width: 0; margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: var(--card-solid, #fff); box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-.movo-app .plan-usage-current.tier-pro { box-shadow: 0 0 0 1px rgba(233,196,106,.45), 0 0 28px -10px rgba(233,196,106,.8); }
-.movo-app .plan-usage-current.tier-pro_plus { box-shadow: 0 0 0 1px rgba(160,154,210,.45), 0 0 28px -10px rgba(160,154,210,.85); }
-.movo-app .plan-usage-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 30%; background: var(--field); }
-.movo-app .plan-usage-name { display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
-.movo-app .plan-usage-name small { color: var(--muted); font-size: 11.5px; }
-.movo-app .plan-usage-name strong { font-size: 16px; font-weight: 600; }
-.movo-app .plan-usage-current em { flex: 0 1 auto; min-width: 0; color: var(--muted); font-size: 12px; font-style: normal; text-align: end; }
-.movo-app .plan-usage-sheet .detail-list { margin-top: 8px; }
-.movo-app .plan-usage-sheet .detail-list div { padding: 9px 0; font-size: 13px; }
-.movo-app .plan-usage-sheet .detail-list dd { font-weight: 500; }
-.movo-app .plan-usage-sheet .form-hint { font-size: 12px; line-height: 1.45; }
-.movo-app .plan-usage-foot { position: sticky; bottom: 0; z-index: 2; margin: auto -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--card-solid, #fff); box-shadow: 0 -14px 14px -6px var(--card-solid, #fff); border-radius: 0 0 28px 28px; }
-.movo-app.movo-app .plan-usage-action { width: 100%; min-height: 48px; font-weight: 600; box-shadow: 0 0 26px -8px rgba(var(--accent-rgb), .8); }
-.movo-app.movo-app .sheet.plan-usage-sheet { background: var(--card-solid, #fff); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.movo-app .plan-usage-current { background: var(--field); box-shadow: none; }
-.movo-app .plan-usage-current.tier-pro { box-shadow: 0 0 0 1px rgba(233,196,106,.5), 0 0 26px -8px rgba(233,196,106,.9); }
-.movo-app .plan-usage-current.tier-pro_plus { box-shadow: 0 0 0 1px rgba(160,154,210,.5), 0 0 26px -8px rgba(160,154,210,.9); }
-.movo-app .plan-usage-mark { background: var(--card-solid, #fff); }
-.movo-app.movo-app .plan-usage-sheet .form-hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
-.movo-app.movo-app .plan-usage-action { filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), .45)); }
-
-/* ---------- Platinum, metallic not lavender (owner, 2026-11-11) ----------
-   Pro+ uses a neutral white-silver: the mark carries a brushed sheen (MovoLogo `metal`), its badge tile a cool
-   graphite with a fine silver edge, and every Pro+ glow is neutral silver instead of violet. */
-.movo-app .plan-badge-mark.tone-platinum { background: linear-gradient(145deg, #2a2c2f, #131416 70%); box-shadow: inset 0 0 0 1px rgba(232,234,236,.45), inset 0 1px 0 rgba(255,255,255,.25), 0 2px 10px -2px rgba(214,218,222,.45); }
-.movo-app .plan-usage-current.tier-pro_plus { box-shadow: 0 0 0 1px rgba(170,176,182,.55), 0 0 26px -8px rgba(170,176,182,.9); }
-
-/* ---------- Platinum, holographic (owner, 2026-11-11) ----------
-   Platinum base with a prismatic, high-shine finish: the mark carries an iridescent gradient (MovoLogo), the badge tile
-   an iridescent rim and one slow light sweep, and the Pro+ action a pearlescent face. The sweep runs every 6s with a
-   long rest (no pulsing), and nothing moves with reduced motion. */
-.movo-app .plan-badge-mark.tone-platinum { position: relative; overflow: hidden; background: linear-gradient(145deg, #2a2c2f, #131416 70%); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 12px -2px rgba(190,220,235,.45); }
-.movo-app .plan-badge-mark.tone-platinum::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: conic-gradient(from 200deg, #ffffff, #cfe8f8, #b9d3f5, #d2d2f5, #eef4fa, #ffffff); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
-.movo-app .plan-badge-mark.tone-platinum::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.55) 47%, rgba(205,232,248,.35) 52%, rgba(214,214,246,.3) 56%, transparent 64%); transform: translateX(-90%); animation: plat-sweep 6s ease-out 1s infinite; pointer-events: none; }
-.movo-app .plan-badge-mark.tone-platinum > .movo-mark { position: relative; z-index: 1; }
-@keyframes plat-sweep { 0% { transform: translateX(-90%); } 22%, 100% { transform: translateX(90%); } }
-@media (prefers-reduced-motion: reduce) { .movo-app .plan-badge-mark.tone-platinum::after { animation: none; display: none; } }
-
 
 /* Bank / card transaction source selector: compact, touch-friendly, no gradients. */
 .movo-app .account-hub-sources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; min-width:0; }
@@ -8363,8 +8240,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 /* ===== Cloud Sync paused panel (owner, 2026-11-12) =====
    Replaces the red banner at the top: a calm, premium centred panel that says the records are safe and offers plans. */
 .movo-app .sheet.cloud-plan-notice { text-align: center; padding-top: 26px; }
-.movo-app .cloud-plan-notice .cpn-art { position: relative; display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 30%; background: var(--card-solid); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -22px color-mix(in srgb, var(--accent) 70%, transparent); }
-.movo-app .cloud-plan-notice .cpn-glow { position: absolute; inset: -18px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 28%, transparent), transparent 70%); }
+.movo-app .cloud-plan-notice .cpn-art { position: relative; display: grid; place-items: center; width: 68px; height: 62px; margin: 0 auto 14px; }
 .movo-app .cloud-plan-notice .cpn-cloud { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent, #fff); box-shadow: 0 0 0 3px var(--card-solid); }
 .movo-app .cloud-plan-notice .cpn-title { margin: 8px 0 4px; font-size: 21px; letter-spacing: -.01em; }
 .movo-app .cloud-plan-notice .cpn-text { margin: 0 auto 12px; max-width: 300px; font-size: 14px; line-height: 1.45; color: var(--muted); }
@@ -8468,45 +8344,6 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app .format-pick button { position: relative; }
 .movo-app .format-pick button .format-lock { position: absolute; top: 6px; right: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; background: rgba(0, 0, 0, .58); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.4; }
 [dir="rtl"] .movo-app .format-pick button .format-lock { right: auto; left: 6px; }
-
-/* ===== Plan & Usage, compact (owner, 2026-11-12) =====
-   Opens on the plan already verified at launch (no "Free" flash). One plan row, usage as four small tiles, one billing
-   note, store links as text, and the main button. */
-.movo-app.movo-app .sheet.plan-usage-sheet { gap: 0; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-current { gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 16px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-mark { width: 36px; height: 36px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-name { gap: 1px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-name strong { font-size: 16px; font-weight: 650; line-height: 1.2; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-name small { color: var(--muted); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-mode { flex: none; max-width: 42%; padding: 3px 9px; border-radius: 99px; background: var(--card-solid, #fff); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-current.tier-checking strong { color: var(--muted); font-weight: 500; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-current.tier-checking .plan-usage-mark { opacity: .55; }
-.movo-app .plan-usage-stats { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.movo-app .plan-usage-stats li { display: grid; gap: 2px; min-width: 0; padding: 9px 6px 8px; border-radius: 14px; background: var(--field); text-align: center; }
-.movo-app .plan-usage-stats strong { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.movo-app .plan-usage-stats small { color: var(--muted); font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 359px) { .movo-app .plan-usage-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.movo-app.movo-app .plan-usage-sheet .group-title { margin: 14px 0 6px; }
-.movo-app .plan-usage-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 8px; }
-.movo-app .plan-usage-links .link-button { min-height: 40px; font-size: 13px; font-weight: 600; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-note { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-foot { padding-top: 12px; box-shadow: 0 -10px 10px -10px var(--card-solid, #fff); }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-note { margin-bottom: 2px; }
-/* Plan & Usage: more room for the text (owner, 2026-11-12). */
-.movo-app.movo-app .plan-usage-sheet .plan-usage-current { gap: 12px; margin-top: 12px; padding: 14px 14px 14px 12px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-name { gap: 3px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-name small { line-height: 1.35; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-mode { padding: 4px 11px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats { margin-top: 14px; gap: 8px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats li { gap: 4px; padding: 13px 3px 12px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats small { font-size: 11px; line-height: 1.3; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-links { margin-top: 12px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-note { margin: 16px 4px 18px; font-size: 12px; line-height: 1.6; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-foot { padding-top: 4px; box-shadow: none; }
-/* Usage tiles: labels wrap (hyphenated in the reader's language) instead of being cut; two rows on narrow phones. */
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats small { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
-@media (max-width: 399px) { .movo-app.movo-app .plan-usage-sheet .plan-usage-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-name small { white-space: normal; overflow: visible; text-overflow: clip; }
 
 /* ===== Receipt picker in the transaction sheet (owner, 2026-11-12) =====
    A tappable card (no browser file input): icon, title and hint; once chosen, a thumbnail, name, size and where it is
@@ -8642,13 +8479,6 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .referral-points-redeem small { white-space: normal; }
 .referral-points-redeem button { max-width: 50%; white-space: normal; overflow-wrap: anywhere; }
 
-/* Offline and live store quotes keep their amount and billing period readable. */
-.movo-app .plan-usage-sheet .plan-store-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
-.movo-app .plan-store-prices .settings-row { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 8px; border-radius: 12px; background: var(--field); }
-.movo-app .plan-store-prices .settings-row-main { display: grid; gap: 5px; min-width: 0; }
-.movo-app .plan-store-prices .settings-row-main strong { font-size: 14px; font-weight: 650; }
-.movo-app .plan-store-prices .settings-row-main small { font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
-.movo-app .plan-store-prices .settings-row > button { min-height: 40px; padding: 8px; font-size: 12px; }
 .movo-app .loan-details-form > .legal-disclosure-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding-block: 4px; }
 .movo-app .loan-details-form > .legal-disclosure-check input[type="checkbox"] { flex: 0 0 18px; width: 18px; min-height: 18px; height: 18px; margin: 2px 0 0; padding: 0; }
 .movo-app .loan-details-form > .legal-disclosure-check > span { flex: 1; font-size: 12px; line-height: 1.5; }
@@ -9194,19 +9024,6 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
 @container (min-width: 620px) {
   .movo-app .fp-sections .chip-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-current { background: var(--pop-field); border: 0; box-shadow: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices { background: var(--pop-field); border: 0; box-shadow: none; gap: 8px; padding: 8px; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { min-width: 0; padding: 12px; border-radius: 16px; background: var(--pop-bg); box-shadow: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row-main { min-width: 0; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices small { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats small { font-size: 14px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-note { font-size: 14px; line-height: 1.45; margin-block: 12px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-links .link-button { min-height: 44px; font-size: 14px; }
-.movo-app.movo-app .sheet.plan-usage-sheet { display: block; padding-bottom: 20px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-foot { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px 20px; background: var(--pop-bg); box-shadow: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-action { box-shadow: none; filter: none; }
-@media (max-width: 359px) { .movo-app.movo-app .plan-usage-sheet .plan-store-prices { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== System theme swatch: a real day/night mix (owner, 2026-11-16) =====
    Not a hard diagonal split: a smooth blend from night to day with a soft dawn glow, sweeping slowly back and forth
@@ -9714,16 +9531,7 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 @media(max-width:360px){.referral-stats{gap:5px}.referral-stats span{padding:8px 4px}.referral-v2-option{gap:8px;padding:10px;min-height:60px}.referral-v2-withdraw-form{padding:10px}}
 @media(prefers-reduced-motion:reduce){.referral-v2-withdraw-form .referral-v2-upload{transition:none}}
 
-/* ===== Plan & Usage: compact, organized layout (owner request 2026-12-02: "less text, more clean and organized").
-   Usage is one card of four "value label" pairs (two by two, so long labels and translations wrap instead of
-   being cut); on the website plans are one row per tier with both prices; one short footnote replaces the
-   stacked notes. ===== */
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 10px 0 0; padding: 4px 14px; list-style: none; border-radius: 16px; background: var(--field); }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; min-width: 0; margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: start; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats li:nth-child(even) { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats li:nth-child(n+3) { border-top: 1px solid var(--line); }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats strong { font-size: 16px; font-weight: 650; line-height: 1.2; white-space: nowrap; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-stats small { min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+/* Website plan comparison. Each tier lists both store billing periods. */
 .movo-app.movo-app .plan-usage-sheet h3.group-title { margin: 16px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-prices { display: grid; margin: 0; padding: 0 14px; list-style: none; border-radius: 16px; background: var(--field); box-shadow: none; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-prices li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-width: 0; padding: 12px 0; }
@@ -9735,12 +9543,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .plan-usage-sheet .plan-tier-amounts span { min-width: 0; max-width: 100%; color: var(--muted); font-size: 12px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-amounts b { color: var(--text); font-size: 13.5px; font-weight: 600; }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-fineprint { margin: 6px 2px 0; font-size: 11.5px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-links { margin-top: 14px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-links .subscription-links-row { justify-content: center; gap: 20px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-links .link-button { font-size: 13.5px; }
-.movo-app.movo-app .plan-usage-sheet .plan-usage-note { margin: 8px 0 4px; font-size: 11.5px; text-align: center; }
-/* The mode pill wraps at large text sizes instead of being cut off ("On this …"). */
-.movo-app.movo-app .plan-usage-sheet .plan-usage-current .plan-usage-mode { max-width: 46%; white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.25; }
 
 /* ---- Dark-theme secondary buttons keep dark ink (2026-12-03) ----
    The shared button rule paints `color: var(--button-ink) !important`, and
@@ -9763,7 +9565,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .plan-usage-sheet .plan-tier-name { flex-wrap: nowrap; gap: 12px; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-label { overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-logo { display: inline-flex; flex: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { gap: 12px; }
 
 /* ---------- Refer MOVO: steady layout while loading (2026-12-04) ----------
    The sheet opens with its final layout; only the numbers and code wait for the server. Static blocks the size of the
@@ -10702,8 +10503,6 @@ html.ios-interface .movo-app .quick-add-sheet {
 .movo-app.movo-app.movo-app .plan-gate-pill.has-badge { min-height: 24px; padding: 0; background: none; box-shadow: none; }
 .movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark { width: 22px; height: 22px; background: none; box-shadow: none; overflow: visible; }
 .movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge { gap: 5px; }
-.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark::before,
-.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark::after { display: none; }
 
 /* MOVO guide controls (Build 1.0.25 feedback, all versions): the sound and expand buttons are bare accent icons
    with no circle, fill, rim or shadow, as they already were in the iOS app; the 44px hit area and keyboard focus

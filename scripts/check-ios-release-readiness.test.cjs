@@ -22,6 +22,17 @@ test('current source-controlled native packaging contract is complete', () => {
   assert.equal(checkRepository(root), true);
 });
 
+test('the iOS dark appearance can never replace the opaque App Store icon', () => {
+  const source = fixture();
+  const normal = source.icon.images.find(image => !image.appearances);
+  const dark = source.icon.images.find(image => image.appearances);
+  assert.ok(normal && dark);
+  for (const images of [[dark], [normal], [normal, normal], [normal, { ...dark, filename: normal.filename }],
+    [normal, { ...dark, appearances: [{ appearance: 'luminosity', value: 'tinted' }] }]]) {
+    assert.throws(() => checkReleaseContract({ ...source, icon: { images } }), /icon/i);
+  }
+});
+
 test('Xcode links the local App Attest and Native Purchases packages before sync', () => {
   const source = fixture();
   assert.equal(checkReleaseContract(source), true);

@@ -133,9 +133,12 @@ function failure(res, error) {
             : 503;
   if (status === 429 || status === 503) res.setHeader("Retry-After", "30");
   // Never log SDK error messages: they may contain URLs with raw purchase tokens.
-  console.warn("[movo-iap]", {
-    code: status === 503 ? "service_unavailable" : code,
-  });
+  const diagnostic = [
+    "apple_signing_key_invalid", "apple_server_api_not_configured",
+    "apple_api_auth", "apple_api_not_found", "apple_api_rate_limited", "apple_api_unavailable",
+    "iap_database_unavailable", "iap_busy", "iap_lease_expired",
+  ].includes(code) ? code : "service_unavailable";
+  console.warn("[movo-iap]", { code: status === 503 ? diagnostic : code });
   return json(res, status, {
     error: status === 503 ? "verification_unavailable" : code,
   });

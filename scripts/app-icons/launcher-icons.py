@@ -142,11 +142,13 @@ def tile_colour(tone):
     return master(tone).getpixel((2, 2))
 
 
-def backdrop(tone, size, inset=0.0):
-    flat = Image.new('RGB', (size, size), tile_colour(tone))
+def sparks(tone, size, inset=0.0):
+    """The same thin bursts, with no paint between the sparks."""
     colour, strength = FIREWORKS[tone]
-    glow = fireworks(size, inset).point(lambda v: round(v * strength))
-    return Image.composite(Image.new('RGB', flat.size, colour), flat, glow)
+    layer = Image.new('RGBA', (size, size), colour)
+    layer.putalpha(fireworks(size, inset).point(lambda v: round(v * strength)))
+    # Keep fully transparent pixels empty even in previews that discard alpha.
+    return Image.alpha_composite(Image.new('RGBA', layer.size), layer)
 
 
 def placed(source, size, share):
@@ -164,17 +166,24 @@ def placed(source, size, share):
     return source.resize((size, size), LANCZOS, box=box)
 
 
-def tile(tone, size, share=SHARE, inset=0.0, lit=True):
-    """The opaque icon: the supplied master, larger, with the light added only where its tile shows."""
-    art = placed(master(tone), size, share)
+def apple_default(tone, lit=True):
+    """Apple's Any appearance, store listing and watch require opaque RGB."""
+    art = placed(master(tone), 1024, SHARE)
     if not lit:
         return art
-    cover = placed(mark(tone).getchannel('A'), size, share)
+    cover = placed(mark(tone).getchannel('A'), 1024, SHARE)
     flat = Image.new('RGB', art.size, tile_colour(tone))
-    back = backdrop(tone, size, inset)
+    light = sparks(tone, 1024)
+    back = Image.composite(light.convert('RGB'), flat, light.getchannel('A'))
     free = Image.merge('RGB', (ImageChops.invert(cover),) * 3)
     art = ImageChops.add(art, ImageChops.multiply(ImageChops.subtract(back, flat), free))
     return ImageChops.subtract(art, ImageChops.multiply(ImageChops.subtract(flat, back), free))
+
+
+def clear_pair(tone, size, inset=0.0):
+    """Transparent icon and its plain twin. Keep the same visible wallet at every inset."""
+    wallet = placed(mark(tone), size, SHARE * (1 - 2 * inset))
+    return Image.alpha_composite(sparks(tone, size, inset), wallet), wallet
 
 
 def foreground(tone):
@@ -193,7 +202,7 @@ def circular(square):
     mask = Image.new('L', (size, size))
     ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
     result = square.convert('RGBA')
-    result.putalpha(mask.resize(square.size, LANCZOS))
+    result.putalpha(ImageChops.multiply(result.getchannel('A'), mask.resize(square.size, LANCZOS)))
     return result
 
 
@@ -213,11 +222,14 @@ def web_icons(large, maskable, end=''):
 def icons():
     files = {}
     for tone in ('color', 'bronze', 'silver', 'gold', 'platinum'):
-        large, plain = tile(tone, 1024), tile(tone, 1024, lit=False)
+        large, plain = clear_pair(tone, 1024)
         title = '' if tone == 'color' else '-' + tone.title()
         name = 'AppIcon-512@2x.png' if tone == 'color' else f'AppIcon{title}.png'
-        files[f'{IOS}AppIcon{title}.appiconset/{name}'] = png(large)
-        files[f'{IOS}AppIcon{title}-Plain.appiconset/AppIcon{title}-Plain.png'] = png(plain)
+        files[f'{IOS}AppIcon{title}.appiconset/{name}'] = png(apple_default(tone))
+        files[f'{IOS}AppIcon{title}-Plain.appiconset/AppIcon{title}-Plain.png'] = png(apple_default(tone, lit=False))
+        for suffix, dark in [('', large), ('-Plain', plain)]:
+            icon = f'AppIcon{title}{suffix}'
+            files[f'{IOS}{icon}.appiconset/{icon}-Dark.png'] = png(dark)
         files[f'public/shadow/{tone}.png'] = png(large.resize((192, 192), LANCZOS))
         files[f'public/shadow/{tone}-plain.png'] = png(plain.resize((192, 192), LANCZOS))
         name = 'ic_launcher' if tone == 'color' else 'movo_icon_' + tone
@@ -230,21 +242,21 @@ def icons():
         files[f'{RES}mipmap-xxxhdpi/{name}_plain.png'] = png(small)
         files[f'{RES}mipmap-xxxhdpi/{name}_plain_round.png'] = png(circular(small))
         files[f'{RES}drawable-xxxhdpi/{name}_foreground.png'] = png(foreground(tone))
-        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(backdrop(tone, 432, 18 / 108))
+        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(sparks(tone, 432, 18 / 108))
         if tone == 'color':
             files['store/apple-icon.png'] = files[f'{IOS}AppIcon.appiconset/AppIcon-512@2x.png']
-            files['store/google-play-icon.png'] = png(large.resize((512, 512), LANCZOS).convert('RGBA'))
-            inset = (1 - MASKABLE) / 2
+            maskable, maskable_plain = clear_pair(tone, 512, (1 - MASKABLE) / 2)
             files['public/icon-192.png'] = files['public/shadow/color.png']
-            files |= web_icons(large, tile('color', 512, SHARE * MASKABLE, inset))
-            files |= web_icons(plain, tile('color', 512, SHARE * MASKABLE, inset, lit=False), '-plain')
+            files |= web_icons(large, maskable)
+            files |= web_icons(plain, maskable_plain, '-plain')
+            files['store/google-play-icon.png'] = files['public/icon-512.png']
             # Sparks are noise at 32 pixels, so a browser tab gets the wallet alone.
             tab = files['public/favicon.png'] = png(plain.resize((32, 32), LANCZOS))
             files['public/favicon.ico'] = struct.pack(
-                '<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 24, len(tab), 22) + tab
+                '<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(tab), 22) + tab
     files['public/shadow/platinum-mark.png'] = png(mark('platinum'))
     for tone in ('mono', 'white'):
-        files[f'public/shadow/{tone}.png'] = png(tile(tone, 1024).resize((192, 192), LANCZOS))
+        files[f'public/shadow/{tone}.png'] = png(clear_pair(tone, 1024)[0].resize((192, 192), LANCZOS))
     # The watch app is a separate package with its own copy.
     files['android/wear/src/main/res/drawable-xxxhdpi/ic_wear.png'] = files[RES + 'mipmap-xxxhdpi/ic_launcher_round.png']
     if len(files['store/google-play-icon.png']) > 1024 * 1024:

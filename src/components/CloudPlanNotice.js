@@ -16,7 +16,7 @@ const POINTS = [
 
 export default function CloudPlanNotice({ onPlans, onClose }) {
   return <Sheet title="" label={tr('Cloud Sync is paused')} onClose={onClose} center hideClose className="cloud-plan-notice">
-    <div className="cpn-art" aria-hidden="true"><span className="cpn-glow" /><MovoMark size={46} /><span className="cpn-cloud"><Icon name="cloud" size={16} /></span></div>
+    <div className="cpn-art" aria-hidden="true"><MovoMark size={62} /><span className="cpn-cloud"><Icon name="cloud" size={16} /></span></div>
     <h2 className="cpn-title">{tr('Cloud Sync is paused')}</h2>
     <p className="cpn-text">{tr('Your records are safe on this device. Start or renew Gold to sync them across your devices.')}</p>
     <ul className="cpn-points">{POINTS.map(([icon, text], i) => <li key={icon} style={{ '--i': i }}><span className="cpn-point-icon" aria-hidden="true"><Icon name={icon} size={15} /></span>{tr(text)}</li>)}</ul>

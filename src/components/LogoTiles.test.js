@@ -21,4 +21,19 @@ describe('logo containers', () => {
     const rule = lastFor('.acct-pick-logo');
     expect(rule.selectors.filter(sel => sel.includes('.acct-pick-logo')).every(sel => /:has\(> img, > \.brand-fallback\)|> img/.test(sel))).toBe(true);
   });
+
+  it('leaves MOVO artwork unboxed across usage, badges, launcher previews, search and welcome screens', () => {
+    const wallets = /\.(?:movo-mark|plan-usage-(?:brand|mark)|plan-badge-mark|streak-badge|app-icon-(?:preview|frame|option)|search-result-icon|launch-celebration-mark|auth-logo|cpn-art)(?![\w-])/;
+    const sources = ['../App.css', '../screens/PlanUsage.css', 'LaunchRecognition.css', 'AuthPanel.css'];
+    const fills = [];
+    for (const file of sources) {
+      postcss.parse(fs.readFileSync(path.join(__dirname, file), 'utf8')).walkRules(rule => {
+        if (!rule.selectors.some(s => wallets.test(s.split(/\s+/).pop()))) return;
+        rule.walkDecls(/^background(?:-image|-color)?$/, decl => {
+          if (!['none', 'transparent'].includes(decl.value)) fills.push([file, rule.selector, decl.value]);
+        });
+      });
+    }
+    expect(fills).toEqual([]);
+  });
 });

@@ -22,7 +22,8 @@ test('Gold wears the gold MOVO logo, Platinum the platinum one, the free month t
 test('renders the toned MOVO mark with an accessible name', () => {
   const pro = render(<PlanBadge plan="pro" />);
   const mark = pro.node.querySelector('.plan-badge-mark.tone-gold');
-  // The badge says the plan only (owner, 2026-11-16); the gold tile colour stays.
+  // The mark uses the whole badge area now that it has no backing tile.
+  expect(mark.querySelector('.movo-mark').getAttribute('width')).toBe('26');
   expect(mark.getAttribute('aria-label')).toBe('Gold');
   expect(artwork(pro.node)).toMatch(/\/shadow\/gold-mark\.png$/);
   pro.cleanup();

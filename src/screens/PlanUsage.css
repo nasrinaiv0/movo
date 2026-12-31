@@ -1,0 +1,168 @@
+/* Match the paywall's tier palette. Only the membership and its primary action
+   use the full colour. Keep the surface and all account controls neutral. */
+.movo-app .sheet-backdrop.center:has(> .plan-usage-sheet) {
+  background: rgba(12, 15, 18, .52);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.movo-app.theme-dark .sheet-backdrop.center:has(> .plan-usage-sheet) { background: rgba(4, 5, 7, .68); }
+.movo-app .sheet.sheet-center.plan-usage-sheet {
+  --membership-ground: #0a261f;
+  --membership-light: #145d46;
+  --usage-caption: #586068;
+  --usage-rule: rgba(19, 24, 31, .12);
+  --usage-inset: clamp(16px, 5.2vw, 22px);
+  --pop-radius: 32px;
+  --sheet-surface: var(--pop-bg);
+  --sheet-border: 1px solid var(--usage-rule);
+  display: block; padding: 20px var(--usage-inset) 10px;
+  text-align: start; overflow-wrap: anywhere;
+}
+.movo-app.theme-dark .sheet.plan-usage-sheet {
+  --pop-bg: #191a1d;
+  --usage-caption: #b5b7bf;
+  --usage-rule: rgba(235, 237, 243, .12);
+}
+.movo-app .sheet.plan-usage-sheet.usage-pro {
+  --membership-ground: #241e16;
+  --membership-light: #70532b;
+}
+.movo-app .sheet.plan-usage-sheet.usage-pro_plus {
+  --membership-ground: #181f2b;
+  --membership-light: #445a79;
+}
+.movo-app .sheet.plan-usage-sheet .sheet-title {
+  min-height: 32px; margin: 0; padding-inline: 2px 46px; font-size: 21px; font-weight: 750; line-height: 1.35; letter-spacing: -.035em;
+}
+/* WebKit keeps the animated heading on its own layer. Keep the full close
+   target above the heading, including its invisible touch padding. */
+.movo-app .sheet.sheet-center.plan-usage-sheet .sheet-close { top: 20px; inset-inline-end: var(--usage-inset); z-index: 1; }
+
+/* Keep the artwork behind the type. It scales independently of the wallet
+   and text, so there is no fixed card height or cropped translation. */
+.movo-app .plan-usage-sheet .plan-usage-current {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 20px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: 23px 12px; margin-top: 18px; padding: 17px 20px 18px;
+  background: radial-gradient(ellipse 96% 140% at 108% 108%, var(--membership-light), transparent 96%),
+    var(--membership-ground);
+  color: #fff;
+}
+.movo-app .plan-usage-current::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.movo-app .plan-usage-art {
+  position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 100%; z-index: -1;
+  pointer-events: none; color: var(--tier-fill);
+  /* Soften the engraving as larger type reaches the far edge of the card. */
+  opacity: clamp(.12, calc(1.82 - var(--font-scale, 1)), .82);
+  -webkit-mask-image: linear-gradient(to right, transparent 41%, rgba(0,0,0,.18) 54%, #000 80%);
+  mask-image: linear-gradient(to right, transparent 41%, rgba(0,0,0,.18) 54%, #000 80%);
+}
+.movo-app .plan-usage-brand, .movo-app .plan-usage-mode { display: inline-flex; align-items: center; gap: 7px; }
+.movo-app .plan-usage-brand { font-size: 15px; font-weight: 850; letter-spacing: .045em; line-height: 1; }
+.movo-app .plan-usage-mark { display: block; flex: none; width: 32px; height: auto; }
+.movo-app .plan-usage-mode {
+  justify-self: end; gap: 6px; font-size: 13px; font-weight: 600;
+  line-height: 1.3; color: #f4f4f4;
+}
+.movo-app .plan-usage-mode svg { flex: none; }
+.movo-app .plan-usage-name { grid-column: 1 / -1; display: grid; gap: 4px; min-width: 0; }
+.movo-app .plan-usage-name strong {
+  font-size: 35px; font-weight: 750; line-height: 1.05; letter-spacing: -.04em; color: var(--tier-fill);
+}
+.movo-app .plan-usage-name small {
+  color: #f3f2ef; font-size: 13px; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.movo-app .tier-checking .plan-usage-name strong { font-size: 22px; }
+
+.movo-app .plan-usage-stats {
+  display: grid; column-gap: 18px; overflow: hidden;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(116px * var(--font-scale, 1)))), 1fr));
+  margin: 8px 0; padding: 0; list-style: none;
+}
+.movo-app .plan-usage-stats.wide-values { grid-template-columns: minmax(0, 1fr); }
+.movo-app .plan-usage-stats li {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-content: center; gap: 1px 12px; padding: 12px 4px;
+}
+/* Centred in the column gap, outside the grid when the figures stack. */
+.movo-app .plan-usage-stats li:nth-child(even)::before {
+  content: ''; position: absolute; inset-block: 14px; inset-inline-start: -9px; width: 1px; background: var(--usage-rule);
+}
+.movo-app .plan-usage-stats svg { grid-row: 1 / 3; align-self: center; color: var(--tier-ink); }
+.movo-app .plan-usage-stats strong {
+  font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -.03em;
+}
+.movo-app .plan-usage-stats small {
+  color: var(--usage-caption); font-size: 13px; line-height: 1.35; hyphens: auto;
+}
+.movo-app .sheet.plan-usage-sheet .plan-usage-action {
+  --accent: var(--tier-fill);
+  --button-ink: #151714;
+  --on-accent: var(--button-ink);
+  display: flex; justify-content: center; align-items: center; gap: 9px;
+  margin: 6px 0; min-height: 52px; padding: 12px 14px; width: 100%; border-radius: 16px;
+  font-size: 16px; line-height: 1.35; font-weight: 750; white-space: normal;
+  background: var(--accent); color: var(--button-ink); box-shadow: none;
+}
+.movo-app .sheet.plan-usage-sheet .plan-usage-links { gap: 0; }
+.movo-app .plan-usage-links .subscription-links-row { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.movo-app .plan-usage-sheet .plan-usage-links .subscription-links-row .link-button {
+  --button-ink: var(--text);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px;
+  align-items: center; text-align: start; color: var(--text); text-decoration: none;
+  padding: 12px 5px; min-height: 51px; font-size: 15px; font-weight: 600; line-height: 1.35; white-space: normal;
+}
+.movo-app .plan-usage-links .link-button + .link-button, .movo-app .plan-usage-sheet .plan-usage-note {
+  position: relative;
+}
+.movo-app .plan-usage-links .link-button + .link-button::before, .movo-app .plan-usage-sheet .plan-usage-note::before {
+  content: ''; position: absolute; inset-inline: 0; top: 0; height: 1px; background: var(--usage-rule);
+}
+.movo-app .plan-usage-links .link-button + .link-button::before { inset-inline-start: 37px; }
+.movo-app .plan-usage-links .link-button svg { pointer-events: none; color: var(--usage-caption); }
+.movo-app .plan-usage-links .link-button[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.movo-app .plan-usage-links .subscription-links-message {
+  margin: 4px 0 10px; padding: 12px; background: var(--pop-field);
+  color: var(--text); font-size: 14px; line-height: 1.45; border-radius: 14px;
+}
+.movo-app .plan-usage-links .subscription-links-stores a { min-height: 44px; }
+.movo-app .sheet.plan-usage-sheet .form-hint { margin: 10px 0; font-size: 13px; line-height: 1.45; color: var(--usage-caption); }
+.movo-app .sheet.plan-usage-sheet .plan-usage-note {
+  margin: 0; padding: 14px 0 0; text-align: center; text-wrap: balance; font-size: 12.5px;
+}
+.movo-app .plan-usage-sheet .plan-policy-links { margin-top: 4px; gap: 0 14px; }
+.movo-app .sheet.plan-usage-sheet .plan-policy-links > * {
+  padding-inline: 0; font-size: 12.5px; font-weight: 650; text-decoration: none;
+}
+.movo-app .plan-usage-sheet :is(.link-button, a):active { opacity: .65; }
+[dir="rtl"] .plan-usage-art, [dir="rtl"] .plan-usage-action svg,
+[dir="rtl"] .plan-usage-links button:first-child svg:last-child { transform: scaleX(-1); }
+
+@media (max-width: 370px) {
+  .movo-app .plan-usage-sheet .plan-usage-current { padding-inline: 16px; }
+  .movo-app .plan-usage-name strong { font-size: 30px; }
+  .movo-app .plan-usage-stats li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; }
+  .movo-app .plan-usage-stats svg { grid-area: 1 / 2; width: 18px; height: 18px; }
+  .movo-app .plan-usage-stats small { grid-column: 1 / -1; }
+}
+@media (max-height: 720px) {
+  .movo-app .sheet.sheet-center.plan-usage-sheet {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding-top: 16px;
+  }
+  .movo-app .sheet.sheet-center.plan-usage-sheet .sheet-close { top: 16px; }
+  .movo-app .plan-usage-sheet .plan-usage-current { margin-top: 12px; row-gap: 12px; padding-block: 12px; }
+  .movo-app .plan-usage-stats li { padding-block: 7px; }
+  .movo-app .sheet.plan-usage-sheet .plan-usage-action { margin: 4px 0; min-height: 46px; }
+  .movo-app .plan-usage-sheet .plan-usage-links .subscription-links-row .link-button { min-height: 46px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .movo-app .sheet-backdrop.center:has(> .plan-usage-sheet) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.ios-increase-contrast .movo-app .plan-usage-art { display: none; }
+@media (prefers-contrast: more), (forced-colors: active) {
+  .movo-app .plan-usage-art { display: none; }
+}

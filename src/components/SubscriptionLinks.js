@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 import { t as tr } from '../lib/i18n';
 import { getStoreEntitlements, isNativePurchasePlatform, manageStoreSubscriptions, restoreStorePurchases } from '../lib/nativePurchases';
 
@@ -17,19 +18,21 @@ export const STORE_MANAGE_URLS = {
   google: 'https://play.google.com/store/account/subscriptions?package=com.nasrinai.movo',
 };
 
-export function SubscriptionPolicies({ onOpenTerms, onOpenPrivacy, active = true, termsLabel = tr('Terms of Service') }) {
+export function SubscriptionPolicies({ onOpenTerms, onOpenPrivacy, active = true, termsLabel = tr('Terms of Service'), supportLabel }) {
   const tabIndex = active ? undefined : -1;
   return <span className="plan-policy-links">
     {onOpenTerms ? <button type="button" className="link-button" tabIndex={tabIndex} onClick={onOpenTerms}>{termsLabel}</button> : termsLabel}
     {onOpenPrivacy && <button type="button" className="link-button" tabIndex={tabIndex} onClick={onOpenPrivacy}>{tr('Privacy Policy')}</button>}
-    <a tabIndex={tabIndex} href="mailto:support@nasrinai.com">support@nasrinai.com</a>
+    <a tabIndex={tabIndex} href="mailto:support@nasrinai.com" title={supportLabel && 'support@nasrinai.com'}>
+      {supportLabel || 'support@nasrinai.com'}
+    </a>
   </span>;
 }
 
 const activeCount = (result) => (result?.entitlements || []).filter((item) =>
   ['active', 'grace_period', 'canceled'].includes(item.status) && Date.parse(item.expiresAt) > Date.now()).length;
 
-export default function SubscriptionLinks({ session, onSignIn, onRefresh, className = '' }) {
+export default function SubscriptionLinks({ session, onSignIn, onRefresh, className = '', rows = false }) {
   const native = isNativePurchasePlatform();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -62,8 +65,12 @@ export default function SubscriptionLinks({ session, onSignIn, onRefresh, classN
 
   return <div className={`subscription-links ${className}`.trim()}>
     <div className="subscription-links-row">
-      <button type="button" className="link-button" disabled={busy} onClick={restore}>{busy ? tr('Please wait…') : tr('Restore purchases')}</button>
-      <button type="button" className="link-button" aria-expanded={native ? undefined : stores} onClick={manage}>{tr('Manage subscription')}</button>
+      <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={restore}>
+        {rows && <Icon name="refresh" size={20} />}{busy ? tr('Please wait…') : tr('Restore purchases')}{rows && <Icon name="chevron" size={16} />}
+      </button>
+      <button type="button" className="link-button" aria-expanded={native ? undefined : stores} onClick={manage}>
+        {rows && <Icon name="card" size={20} />}{tr('Manage subscription')}{rows && <Icon name={native ? 'external' : 'down'} size={16} />}
+      </button>
     </div>
     {stores && <div className="subscription-links-stores">
       <a href={STORE_MANAGE_URLS.apple} target="_blank" rel="noopener noreferrer">{tr('App Store subscriptions')}</a>

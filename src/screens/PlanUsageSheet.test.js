@@ -1,12 +1,18 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { UsageSheet } from './Settings';
-import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from '../lib/nativePurchases';
+import { usePlanEntitlement } from '../lib/usePlanEntitlement';
+import { canUseFeature } from '../lib/planAccess';
+import { getStoreProducts, getStoreEntitlements, syncStorePurchases, isNativePurchasePlatform, purchaseStoreProduct, restoreStorePurchases } from '../lib/nativePurchases';
 
+jest.mock('../lib/offlineEntitlement', () => ({
+  readOfflineEntitlement: async () => null,
+  saveOfflineEntitlement: async () => {},
+}));
 jest.mock('../lib/nativePurchases', () => ({
   isNativePurchasePlatform: jest.fn(),
-  getStoreEntitlements: () => new Promise(() => {}), // the background re-check never finishes during the test
-  syncStorePurchases: () => new Promise(() => {}),
+  getStoreEntitlements: jest.fn(() => new Promise(() => {})), // the background re-check never finishes during the test
+  syncStorePurchases: jest.fn(() => new Promise(() => {})),
   getStoreProducts: jest.fn(),
   purchaseStoreProduct: jest.fn(), restoreStorePurchases: jest.fn(), manageStoreSubscriptions: jest.fn(),
 }));
@@ -15,7 +21,10 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
 beforeEach(() => {
   isNativePurchasePlatform.mockReturnValue(false);
-  getStoreProducts.mockResolvedValue([]);
+  getStoreProducts.mockClear().mockResolvedValue([]);
+  purchaseStoreProduct.mockClear();
+  syncStorePurchases.mockReturnValue(new Promise(() => {}));
+  getStoreEntitlements.mockReturnValue(new Promise(() => {}));
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -42,10 +51,43 @@ test('a plan not yet checked is never shown as Free', () => {
   expect(text()).not.toContain('Upgrade MOVO');
 });
 
-test('signed out: Free with Upgrade', () => {
+test('signed out: Free with View plans', () => {
   open({ session: null, entitlementReady: false, entitlement: null });
   expect(text()).toContain('Free');
-  expect(text()).toContain('Upgrade MOVO');
+  expect(text()).toContain('View plans');
+});
+
+test('large record counts use the account locale and keep all the digits on a full row', () => {
+  open({ txs: { length: 12345678 }, session: null });
+  const stats = document.querySelector('.plan-usage-stats');
+  expect(stats.querySelector('strong').textContent).toBe('12,345,678');
+  expect(stats.classList.contains('wide-values')).toBe(true);
+});
+
+test.each([
+  [true, 'Cloud', 'pro_plus', 'Platinum', 'platinum'],
+  [false, 'On this device', 'free', 'Free', 'color'],
+])('the current plan, storage mode and each usage value stay readable without relying on artwork (%s)', async (cloudMode, mode, tier, label, tone) => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  await open({ cloudMode, session: { access_token: 't' }, entitlement: {
+    tier, active: tier !== 'free', expiresAt: '2099-01-01T00:00:00Z',
+  } });
+  const sheet = document.querySelector('.plan-usage-sheet');
+  const current = sheet.querySelector('.plan-usage-current');
+  expect(current.textContent).toContain('Current plan');
+  expect(current.querySelector('.plan-usage-brand').textContent).toBe('MOVO');
+  expect(sheet.classList.contains('usage-' + tier)).toBe(true);
+  expect(current.querySelector('strong').textContent).toBe(label);
+  expect(current.querySelector('.plan-usage-mode').textContent).toBe(mode);
+  expect(current.querySelector('.movo-mark image').getAttribute('href')).toBe(`/shadow/${tone}-mark.png`);
+  expect(current.querySelector('.movo-mark').getAttribute('aria-hidden')).toBe('true');
+  const stats = [...sheet.querySelectorAll('.plan-usage-stats li')];
+  expect(stats.map(item => item.querySelector('small').textContent)).toEqual(['Transactions', 'Accounts', 'Subscriptions', 'Storage']);
+  expect(stats.every(item => item.querySelector('svg[aria-hidden="true"]'))).toBe(true);
+  expect(sheet.querySelectorAll('.subscription-links-row button > svg[aria-hidden="true"]')).toHaveLength(4);
+  expect(sheet.querySelector('.subscription-links-row button:last-child > svg:first-child rect')).not.toBeNull();
+  expect(sheet.querySelector('.plan-usage-action').textContent).toBe('View plans');
+  expect(sheet.querySelector('a[href="mailto:support@nasrinai.com"]').textContent).toBe('Help & Support');
 });
 
 test('Restore purchases and Manage subscription are always there, on the website and signed out (owner, 2026-11-12)', () => {
@@ -62,33 +104,65 @@ test('a Platinum customer from the store also has both buttons', () => {
   expect([...document.querySelectorAll('.subscription-links button')].map(b => b.textContent)).toEqual(['Restore purchases', 'Manage subscription']);
 });
 
-test('Play price failure offers retry, then enables Subscribe only on the plan with a live quote', async () => {
+test.each([
+  ['signed out', null, null],
+  ['Free', { access_token: 't', user: { id: 'owner' } }, { active: false, tier: 'free' }],
+  ['Gold', { access_token: 't', user: { id: 'owner' } }, { active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z', source: 'store' }],
+])('native %s uses one View plans action with no inline checkout or catalogue fetch', async (_, session, entitlement) => {
   isNativePurchasePlatform.mockReturnValue(true);
-  getStoreProducts.mockRejectedValueOnce(new Error('Billing unavailable')).mockResolvedValueOnce([
-    { productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱99.00', offerToken: 'quote' },
-  ]);
-  await act(async () => root.render(<UsageSheet c={{ ...base, session: { access_token: 't' } }} onClose={() => {}} />));
-  const planButtons = () => [...document.querySelectorAll('.plan-store-prices button')];
-  expect(planButtons()[0].textContent).toBe('Try again');
-  expect(planButtons()[0].disabled).toBe(false);
-  await act(async () => planButtons()[0].click());
-  expect(planButtons().map(button => button.textContent)).toEqual(['Subscribe', 'Try again', 'Try again', 'Try again']);
+  const openPlans = jest.fn(), onClose = jest.fn();
+  await act(async () => root.render(<UsageSheet c={{ ...base, session, entitlement, openPlans }} onClose={onClose} />));
+  const sheet = document.querySelector('.plan-usage-sheet');
+  expect(sheet.textContent).not.toMatch(/Available plans|Subscribe|Start my free month|Price in app|Prices may vary/);
+  const actions = [...sheet.querySelectorAll('button.primary-button')];
+  expect(actions.map(b => b.textContent)).toEqual(['View plans']);
+  expect([...sheet.querySelectorAll('.subscription-links button')].map(b => b.textContent)).toEqual(['Restore purchases', 'Manage subscription']);
+  expect(getStoreProducts).not.toHaveBeenCalled();
+  expect(syncStorePurchases).not.toHaveBeenCalled();
+  await act(async () => actions[0].click());
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(openPlans).toHaveBeenCalledTimes(1);
   expect(purchaseStoreProduct).not.toHaveBeenCalled();
 });
 
-test('an expired Play offer on Plan & Usage can refresh without restarting checkout', async () => {
+test('a background update from the app replaces the earlier Free plan while Usage stays open', async () => {
   isNativePurchasePlatform.mockReturnValue(true);
-  const quote = { productIdentifier: 'com.nasrinai.movo.pro.monthly', basePlanId: 'monthly', offerToken: 'expired', priceString: '₱99.00' };
-  getStoreProducts.mockResolvedValueOnce([quote]).mockResolvedValueOnce([{ ...quote, offerToken: 'new', priceString: '₱109.00' }]);
-  purchaseStoreProduct.mockClear().mockRejectedValueOnce(Object.assign(new Error('Refresh prices'), { code: 'store_offer_changed' }));
-  await act(async () => root.render(<UsageSheet c={{ ...base, session: { access_token: 't' } }} onClose={() => {}} />));
-  const action = () => document.querySelector('.plan-store-prices button');
-  await act(async () => action().click());
-  expect(action().textContent).toBe('Try again');
-  await act(async () => action().click());
-  expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
-  expect(action().textContent).toBe('Subscribe');
-  expect(text()).toContain('₱109.00');
+  const session = { access_token: 't', user: { id: 'owner' } };
+  const free = { active: false, tier: 'free' };
+  const refreshEntitlement = jest.fn().mockResolvedValue(free);
+  getStoreEntitlements.mockResolvedValueOnce(free);
+  await open({ session, entitlement: free, refreshEntitlement });
+  expect(document.querySelector('.plan-usage-current strong').textContent).toBe('Free');
+  await open({ session, entitlement: { active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z' }, refreshEntitlement });
+  expect(document.querySelector('.plan-usage-current strong').textContent).toBe('Gold');
+  expect(refreshEntitlement).toHaveBeenCalledTimes(1);
+});
+
+test('native Restore purchases still updates the current plan and feature access', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const session = { access_token: 't', user: { id: 'owner' } };
+  const expiresAt = '2099-01-01T00:00:00Z';
+  let finishRead;
+  const gold = {
+    active: true, tier: 'pro', expiresAt, source: 'store', entitlements: [{ status: 'active', expiresAt }],
+  };
+  getStoreEntitlements.mockReturnValueOnce(new Promise(resolve => { finishRead = resolve; })).mockResolvedValue(gold);
+  restoreStorePurchases.mockResolvedValueOnce({ entitlement: gold });
+  function WithAccess() {
+    const context = usePlanEntitlement(session);
+    return <>
+      <output>{canUseFeature(context.entitlement, 'cloudWrite') ? 'Sync unlocked' : 'Local'}</output>
+      <UsageSheet c={{ ...base, session, ...context }} onClose={() => {}} />
+    </>;
+  }
+  await act(async () => root.render(<WithAccess />));
+  await act(async () => document.querySelector('.subscription-links button').click());
+  await act(async () => finishRead({ active: false, tier: 'free' }));
+  expect(document.querySelector('.plan-usage-current strong').textContent).toBe('Gold');
+  expect(text()).toContain('Your purchases were restored and verified.');
+  expect(document.querySelector('output').textContent).toBe('Sync unlocked');
+  expect(getStoreEntitlements).toHaveBeenCalledTimes(2);
+  expect(purchaseStoreProduct).not.toHaveBeenCalled();
 });
 
 test('on the website each plan is one row with both billing periods, the current plan is marked, and notes stay short', () => {
@@ -115,30 +189,11 @@ test('in the apps the short billing note replaces the long one', async () => {
   await act(async () => root.render(<UsageSheet c={{ ...base, session: { access_token: 't' } }} onClose={() => {}} />));
   expect(text()).toContain('Billed by Apple or Google. Cancel anytime in your store account.');
   expect(text()).not.toContain('Subscribe in the MOVO iOS or Android app.');
-  expect(document.querySelectorAll('.plan-store-prices button')).toHaveLength(4);
 });
 
-test('the store trial in Settings discloses renewal and sends the selected live offer', async () => {
-  isNativePurchasePlatform.mockReturnValue(true);
-  const quote = { productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱99.00', freeMonth: true, offerToken: 'trial' };
-  const session = { access_token: 't', user: { id: 'fictional' } };
-  getStoreProducts.mockResolvedValueOnce([quote]);
-  purchaseStoreProduct.mockRejectedValueOnce(new Error('Canceled'));
-  await act(async () => root.render(<UsageSheet c={{ ...base, session }} onClose={() => {}} />));
-  const row = document.querySelector('.plan-store-prices .settings-row');
-  expect(row.textContent).toContain('1 month free');
-  expect(row.textContent).toContain('₱99.00 · Monthly');
-  expect(row.textContent).toContain('Auto-renews unless canceled.');
-  expect(row.querySelector('button').textContent).toBe('Start my free month');
-  await act(async () => row.querySelector('button').click());
-  expect(purchaseStoreProduct).toHaveBeenCalledWith(quote, session);
-  expect(text()).toContain('Canceled');
-});
-
-test('the native purchase list discloses renewal, terms, privacy and support for regular prices', async () => {
+test('native Plan & Usage retains renewal, terms, privacy and support links', async () => {
   isNativePurchasePlatform.mockReturnValue(true);
   const openLegal = jest.fn();
-  getStoreProducts.mockResolvedValue([{ productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱99.00' }]);
   await open({ session: { access_token: 't' }, openLegal });
   expect(text()).toContain('Auto-renews unless canceled.');
   expect(document.querySelector('.plan-usage-sheet a[href="mailto:support@nasrinai.com"]')).toBeTruthy();

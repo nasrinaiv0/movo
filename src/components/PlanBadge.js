@@ -25,7 +25,7 @@ export default function PlanBadge({ plan, trial = false, size = 26, label = fals
   return <span className={`plan-badge${label ? ' with-label' : ''} ${className}`.trim()}>
     <span className={`plan-badge-mark tone-${badge.tone}`} style={{ '--plan-badge': `${size}px` }}
       role={label ? undefined : 'img'} aria-label={label ? undefined : name} aria-hidden={label ? true : undefined}>
-      <MovoMark size={Math.round(size * 0.62)} tone={badge.tone} />
+      <MovoMark size={size} tone={badge.tone} />
     </span>
     {label && <span className="plan-badge-text">{badge.plan}{trialNote && <small>{trialNote}</small>}</span>}
   </span>;

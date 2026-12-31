@@ -69,9 +69,14 @@ function checkReleaseContract({ capacitor, project, swift, info, icon, codemagic
     assert(['Portrait', 'LandscapeLeft', 'LandscapeRight'].every(value => orientations.includes('UIInterfaceOrientation' + value)),
       'Portrait and landscape must be supported for ' + key);
   }
-  assert(icon && icon.images && icon.images.some(image => image.platform === 'ios'
-    && image.size === '1024x1024' && image.filename),
-  'Universal 1024×1024 App Store icon asset missing');
+  const images = icon?.images;
+  assert(Array.isArray(images) && images.length === 2
+    && images.every(image => image?.platform === 'ios' && image.idiom === 'universal' && image.size === '1024x1024')
+    && images.some(image => image.appearances === undefined && image.filename === 'AppIcon-512@2x.png')
+    && images.some(image => image.filename === 'AppIcon-Dark.png' && Array.isArray(image.appearances)
+      && image.appearances.length === 1 && image.appearances[0]?.appearance === 'luminosity'
+      && image.appearances[0]?.value === 'dark'),
+  'Expected separate universal 1024×1024 App Store and dark icon assets');
 
   // These checks intentionally accept the repository's canonical block-style YAML.
   // Reject missing/duplicate named blocks; never borrow evidence across workflows.
@@ -147,12 +152,13 @@ function checkReleaseContract({ capacitor, project, swift, info, icon, codemagic
 
 function checkRepository(root = path.resolve(__dirname, '..')) {
   const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+  const icon = JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json'));
   checkReleaseContract({
     capacitor: JSON.parse(read('capacitor.config.json')),
     project: read('ios/App/App.xcodeproj/project.pbxproj'),
     swift: read('ios/App/CapApp-SPM/Package.swift'),
     info: read('ios/App/App/Info.plist'),
-    icon: JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')),
+    icon,
     codemagic: read('codemagic.yaml'),
   });
   execFileSync('python3', [path.join(__dirname, 'apple-release/intent_metadata.py'), path.join(root, 'ios')]);
@@ -164,8 +170,7 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
     'EmailsOrTextMessages', 'OtherUserContent', 'DeviceID']) {
     assert(privacy.includes('<string>NSPrivacyCollectedDataType' + type + '</string>'), 'PrivacyInfo.xcprivacy must declare ' + type);
   }
-  const iconFiles = JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')).images;
-  for (const { filename } of iconFiles) {
+  for (const { filename, appearances } of icon.images) {
     const iconPath = path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset', filename || '');
     assert(filename && fs.existsSync(iconPath),
       'iOS App Store icon file is missing: ' + String(filename));
@@ -173,7 +178,9 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
     const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     assert(png.length >= 26 && png.subarray(0, 8).equals(signature)
       && png.readUInt32BE(16) === 1024 && png.readUInt32BE(20) === 1024
-      && png[25] === 2, 'App Store icon must be an opaque 1024x1024 RGB PNG');
+      && png[25] === (appearances ? 6 : 2), appearances
+        ? 'Dark icon must be a 1024x1024 RGBA PNG'
+        : 'App Store icon must be an opaque 1024x1024 RGB PNG');
   }
   return true;
 }
