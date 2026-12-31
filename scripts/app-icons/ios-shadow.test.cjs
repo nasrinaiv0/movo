@@ -11,7 +11,7 @@ const assets = path.join(root, 'Assets.xcassets');
 const catalog = set => JSON.parse(fs.readFileSync(path.join(assets, set, 'Contents.json'))).images;
 const digest = data => createHash('sha256').update(data).digest('hex');
 
-test('the default icon and all nine iOS alternatives use the exact reviewed opaque exports', () => {
+test('all ten iOS icons pair the reviewed opaque default with a transparent dark appearance', () => {
   const project = fs.readFileSync(path.join(root, '../App.xcodeproj/project.pbxproj'), 'utf8');
   const swift = fs.readFileSync(path.join(root, 'MovoNativePlugin.swift'), 'utf8').match(/alternateIcons: Set<String> = \[([^\]]+)\]/)[1];
   const badges = ['Bronze', 'Silver', 'Gold', 'Platinum'];
@@ -20,12 +20,16 @@ test('the default icon and all nine iOS alternatives use the exact reviewed opaq
   for (const name of ['AppIcon', ...alternatives]) {
     const set = name + '.appiconset';
     const entries = catalog(set);
-    assert.equal(entries.length, 1);
-    const [{ filename, size, platform, idiom }] = entries;
-    assert.deepEqual([size, platform, idiom], ['1024x1024', 'ios', 'universal']);
-    const png = fs.readFileSync(path.join(assets, set, filename));
-    assert.equal(digest(png), pins[path.posix.join('ios/App/App/Assets.xcassets', set, filename)], name);
-    assert.equal(png[25], 2, 'Apple icons must be RGB without alpha');
+    const configuration = { size: '1024x1024', platform: 'ios', idiom: 'universal' };
+    assert.deepEqual(entries, [
+      { ...configuration, filename: name === 'AppIcon' ? 'AppIcon-512@2x.png' : name + '.png' },
+      { ...configuration, filename: name + '-Dark.png', appearances: [{ appearance: 'luminosity', value: 'dark' }] },
+    ], set);
+    for (const { filename, appearances } of entries) {
+      const png = fs.readFileSync(path.join(assets, set, filename));
+      assert.equal(digest(png), pins[path.posix.join('ios/App/App/Assets.xcassets', set, filename)], name);
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [1024, 1024, appearances ? 6 : 2], filename);
+    }
     const setting = name === 'AppIcon' ? 'APPICON_NAME' : 'ALTERNATE_APPICON_NAMES';
     const lines = project.split('\n').filter(line => line.includes('ASSETCATALOG_COMPILER_' + setting + ' = '));
     assert.equal(lines.length, 2);

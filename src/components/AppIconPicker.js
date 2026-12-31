@@ -5,10 +5,10 @@ import { setNativeAppIcon } from '../lib/native';
 import { isNativeApp } from '../lib/platform';
 import { t as tr } from '../lib/i18n';
 
-/** The MOVO mark in an icon's colours on its tile, as it appears on the home screen. */
+/** Preview the artwork itself. The launcher supplies its own mask and surface. */
 export function AppIconPreview({ icon, size = 60, fireworks = true }) {
-  return <span className={`app-icon-preview icon-${icon.id}`} style={{ '--app-icon': `${size}px`, background: icon.bg }} aria-hidden="true">
-    <img src={iconPicture(icon, fireworks)} alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} />
+  return <span className={`app-icon-preview icon-${icon.id}`} style={{ '--app-icon': `${size}px` }} aria-hidden="true">
+    <img src={iconPicture(icon, fireworks)} alt="" />
   </span>;
 }
 
@@ -51,7 +51,11 @@ export default function AppIconPicker({ c }) {
         const lock = appIconLockReason(icon, prefs.streak, plan);
         return <button type="button" role="radio" aria-checked={current === icon.id} disabled={busy} key={icon.id}
           className={`app-icon-option${current === icon.id ? ' selected' : ''}${lock ? ' locked' : ''}`} onClick={() => choose(icon)}>
-          <span className="app-icon-frame"><AppIconPreview icon={icon} fireworks={iconFireworks} />{lock && <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>}</span>
+          <span className="app-icon-frame">
+            <AppIconPreview icon={icon} fireworks={iconFireworks} />
+            {lock ? <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>
+              : current === icon.id && <span className="app-icon-check"><Icon name="check" size={12} strokeWidth={3} /></span>}
+          </span>
           <strong>{tr(icon.name)}</strong>
           <small>{current === icon.id ? tr(native ? 'In use' : 'Saved') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Gold or Platinum') : tr('{n}-day streak', { n: lock.days })}</small>
         </button>;

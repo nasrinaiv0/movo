@@ -24,11 +24,11 @@ function checkIcon(id) {
   }
 
   for (const [density, size] of Object.entries(densities)) {
-    png(`mipmap-${density}/${id}.png`, size, 2); // original RGB
-    png(`mipmap-${density}/${id}_round.png`, size, 6); // RGBA
+    png(`mipmap-${density}/${id}.png`, size, 6);
+    png(`mipmap-${density}/${id}_round.png`, size, 6);
   }
   png(`drawable-xxxhdpi/${id}_foreground.png`, 432, 6);
-  png(`drawable-xxxhdpi/${id}_backdrop.png`, 432, 2);
+  png(`drawable-xxxhdpi/${id}_backdrop.png`, 432, 6);
 
   for (const api of [26, 33]) {
     for (const suffix of ['', '_round']) {
@@ -51,13 +51,13 @@ function checkIcon(id) {
   }
   assert.deepEqual(actual.sort(), expected.sort(), id);
 }
-/** The same icon without fireworks: one legacy size, and the shared wallet over a flat colour. */
+/** The same icon without fireworks, with a clear background on legacy and adaptive launchers. */
 function checkPlainIcon(id) {
   const files = [];
-  for (const [suffix, type] of [['', 2], ['_round', 6]]) {
+  for (const suffix of ['', '_round']) {
     const png = `mipmap-xxxhdpi/${id}_plain${suffix}.png`;
     const data = fs.readFileSync(path.join(res, png));
-    assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20), data[25]], [192, 192, type], png);
+    assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20), data[25]], [192, 192, 6], png);
     assert.equal(createHash('sha256').update(data).digest('hex'), pins['android/app/src/main/res/' + png], png);
     files.push(png);
     for (const api of [26, 33]) {

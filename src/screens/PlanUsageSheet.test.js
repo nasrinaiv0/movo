@@ -57,6 +57,39 @@ test('signed out: Free with View plans', () => {
   expect(text()).toContain('View plans');
 });
 
+test('large record counts use the account locale and keep all the digits on a full row', () => {
+  open({ txs: { length: 12345678 }, session: null });
+  const stats = document.querySelector('.plan-usage-stats');
+  expect(stats.querySelector('strong').textContent).toBe('12,345,678');
+  expect(stats.classList.contains('wide-values')).toBe(true);
+});
+
+test.each([
+  [true, 'Cloud', 'pro_plus', 'Platinum', 'platinum'],
+  [false, 'On this device', 'free', 'Free', 'color'],
+])('the current plan, storage mode and each usage value stay readable without relying on artwork (%s)', async (cloudMode, mode, tier, label, tone) => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  await open({ cloudMode, session: { access_token: 't' }, entitlement: {
+    tier, active: tier !== 'free', expiresAt: '2099-01-01T00:00:00Z',
+  } });
+  const sheet = document.querySelector('.plan-usage-sheet');
+  const current = sheet.querySelector('.plan-usage-current');
+  expect(current.textContent).toContain('Current plan');
+  expect(current.querySelector('.plan-usage-brand').textContent).toBe('MOVO');
+  expect(sheet.classList.contains('usage-' + tier)).toBe(true);
+  expect(current.querySelector('strong').textContent).toBe(label);
+  expect(current.querySelector('.plan-usage-mode').textContent).toBe(mode);
+  expect(current.querySelector('.movo-mark image').getAttribute('href')).toBe(`/shadow/${tone}-mark.png`);
+  expect(current.querySelector('.movo-mark').getAttribute('aria-hidden')).toBe('true');
+  const stats = [...sheet.querySelectorAll('.plan-usage-stats li')];
+  expect(stats.map(item => item.querySelector('small').textContent)).toEqual(['Transactions', 'Accounts', 'Subscriptions', 'Storage']);
+  expect(stats.every(item => item.querySelector('svg[aria-hidden="true"]'))).toBe(true);
+  expect(sheet.querySelectorAll('.subscription-links-row button > svg[aria-hidden="true"]')).toHaveLength(4);
+  expect(sheet.querySelector('.subscription-links-row button:last-child > svg:first-child rect')).not.toBeNull();
+  expect(sheet.querySelector('.plan-usage-action').textContent).toBe('View plans');
+  expect(sheet.querySelector('a[href="mailto:support@nasrinai.com"]').textContent).toBe('Help & Support');
+});
+
 test('Restore purchases and Manage subscription are always there, on the website and signed out (owner, 2026-11-12)', () => {
   const startAccount = jest.fn();
   open({ session: null, entitlementReady: false, entitlement: null, startAccount });

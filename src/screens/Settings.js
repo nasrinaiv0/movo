@@ -10,7 +10,7 @@ import { Browser } from '@capacitor/browser';
 import Icon, { NasrinMark } from '../components/Icon';
 import { SubHeader, Toggle, Sheet } from '../components/ui';
 import { t as tr } from '../lib/i18n';
-import { longDate, money } from '../lib/format';
+import { longDate, money, number } from '../lib/format';
 import { scrollAppTo } from '../lib/appScroll';
 import { countryName } from '../lib/regions';
 import { mascotTheme } from '../lib/mascotTheme';
@@ -26,6 +26,7 @@ import SubscriptionLinks, { SubscriptionPolicies } from '../components/Subscript
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
 import { usePillGlide } from '../lib/pillGlide';
+import './PlanUsage.css';
 
 export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
 export const THEMES = [
@@ -174,6 +175,13 @@ function LockSheet({ c, onClose }) {
   </Sheet>;
 }
 
+// A small guilloché engraving that resolves to a single SVG path. All text is live,
+// and the illustration follows the card's available space and reading direction.
+const planEngraving = Array.from({ length: 36 }, (_, i) => {
+  const t = i / 35;
+  return `M${84 + 120 * t} 172 C${175 + 42 * t} ${158 + 16 * t} ${175 + 68 * t} ${2 + 176 * t} 271 ${81 + 38 * t} S${348 - 12 * t} ${52 - 42 * t} 382 ${81 - 44 * t}`;
+}).join(' ');
+
 /** Plan & Usage shows verified access. View plans opens the store checkout. */
 export function UsageSheet({ c, onClose }) {
   // Opens on the plan MOVO already verified at launch (c.entitlement), so the current plan shows at once; the sheet
@@ -198,14 +206,13 @@ export function UsageSheet({ c, onClose }) {
   }, [c.session?.access_token, ownerId, refreshEntitlement]);
 
   const stats = [
-    [tr('Transactions'), String(c.txs?.length || 0)],
-    [tr('Accounts'), String(c.accountsView?.length || 0)],
-    [tr('Subscriptions'), String(c.subscriptions?.length || 0)],
-    [tr('Storage'), fmtBytes(storageUsed())],
+    ['transfer', tr('Transactions'), number(c.txs?.length)],
+    ['wallet', tr('Accounts'), number(c.accountsView?.length)],
+    ['renew', tr('Subscriptions'), number(c.subscriptions?.length)],
+    ['database', tr('Storage'), fmtBytes(storageUsed())],
   ];
 
   // One compact summary of the current plan; the plan comparison lives in the plans panel only.
-  // Free shows no second line: the mode pill already says where records are kept.
   const tier = !planKnown ? 'checking' : effectivePlan(shownEntitlement);
   const priceRows = nativePurchases ? [] : displayStoreProducts();
   const planName = tier === 'checking' ? (checkFailed ? '—' : tr('Checking…')) : tier === 'free' ? tr('Free') : PLAN_LABELS[tier];
@@ -213,18 +220,28 @@ export function UsageSheet({ c, onClose }) {
     : shownEntitlement.expiresAt ? tr('Active until {date}', { date: longDate(shownEntitlement.expiresAt) }) : tr('Active');
 
   const viewPlans = <button type="button" className="primary-button plan-usage-action"
-    onClick={() => { onClose(); c.openPlans?.(); }}>{tr('View plans')}</button>;
+    onClick={() => { onClose(); c.openPlans?.(); }}>{tr('View plans')}<Icon name="arrow" size={20} /></button>;
 
-  return <Sheet center title={tr('Plan & Usage')} onClose={onClose} label={tr('Plan & Usage')} className="plan-usage-sheet">
-    {!c.cloudMode && <p className="form-hint" role="status">{tr('Saved records and verified plan features are available offline. Sync and purchases need a connection.')}</p>}
+  return <Sheet center title={tr('Plan & Usage')} onClose={onClose} label={tr('Plan & Usage')} className={`plan-usage-sheet usage-${tier}`}>
     <div className={`plan-usage-current tier-${tier}`} aria-busy={tier === 'checking' ? 'true' : undefined}>
-      <span className="plan-usage-mark" aria-hidden="true"><MovoMark size={24} tone={tier === 'pro_plus' ? 'platinum' : tier === 'pro' ? 'gold' : 'color'} /></span>
-      <span className="plan-usage-name"><strong>{planName}</strong>{planNote && <small>{planNote}</small>}</span>
-      <span className="plan-usage-mode">{c.cloudMode ? tr('Cloud') : tr('On this device')}</span>
+      <svg className="plan-usage-art" viewBox="0 0 336 152" preserveAspectRatio="none" fill="none" aria-hidden="true" focusable="false">
+        <path d={planEngraving} stroke="currentColor" strokeWidth=".8" />
+      </svg>
+      <span className="plan-usage-brand">
+        <MovoMark className="plan-usage-mark" size={32} tone={tier === 'pro_plus' ? 'platinum' : tier === 'pro' ? 'gold' : 'color'} />MOVO
+      </span>
+      <span className="plan-usage-mode"><Icon name={c.cloudMode ? 'cloud' : 'phone'} size={17} />{c.cloudMode ? tr('Cloud') : tr('On this device')}</span>
+      <span className="plan-usage-name">
+        {planNote && <span className="sr-only">{tr('Current plan')}</span>}
+        <strong>{planName}</strong>
+        <small>{planNote || tr('Current plan')}</small>
+      </span>
     </div>
-    <ul className="plan-usage-stats">{stats.map(([k, v]) => <li key={k}><strong>{v}</strong><small>{k}</small></li>)}</ul>
+    {!c.cloudMode && <p className="form-hint" role="status">{tr('Saved records and verified plan features are available offline. Sync and purchases need a connection.')}</p>}
+    <ul className={`plan-usage-stats${stats.some(([, , value]) => value.length > 7) ? ' wide-values' : ''}`}>{stats.map(([icon, label, value]) =>
+      <li key={icon}><Icon name={icon} size={22} /><strong dir="auto">{value}</strong><small>{label}</small></li>)}</ul>
     {!c.session?.access_token && <p className="form-hint">{tr('Sign in to MOVO to link and restore your store purchases.')}</p>}
-    {nativePurchases ? viewPlans : <>
+    {!nativePurchases && <>
       <h3 className="group-title">{tr('Available plans')}</h3>
       <ul className="card plan-tier-prices">
         {/* Website: one row per plan with both billing periods; subscribing happens in the apps. */}
@@ -239,17 +256,15 @@ export function UsageSheet({ c, onClose }) {
       </ul>
       <p className="form-hint plan-usage-fineprint" role="status">{tr('Prices may vary by store and region.')}</p>
     </>}
+    {viewPlans}
     {/* Always shown, in the apps and on the website, signed in or not (owner, 2026-11-12). */}
-    <SubscriptionLinks key={ownerId} session={c.session} onSignIn={signIn} onRefresh={restored} className="plan-usage-links" />
+    <SubscriptionLinks key={ownerId} session={c.session} onSignIn={signIn} onRefresh={restored} className="plan-usage-links" rows />
     {checkFailed && !planKnown && <p className="form-hint" role="status" aria-live="polite">{tr('Could not load your verified subscription status.')}</p>}
     {nativePurchases ? <div className="form-hint plan-usage-note">
       {tr('Billed by Apple or Google. Cancel anytime in your store account.')} {tr('Auto-renews unless canceled.')}
-      <SubscriptionPolicies onOpenTerms={() => { onClose(); c.openLegal('TermsOfService'); }}
+      <SubscriptionPolicies supportLabel={tr('Help & Support')} onOpenTerms={() => { onClose(); c.openLegal('TermsOfService'); }}
         onOpenPrivacy={() => { onClose(); c.openLegal('PrivacyPolicy'); }} />
-    </div> : <>
-      <p className="form-hint plan-usage-note">{tr('Subscribe in the MOVO iOS or Android app.')}</p>
-      <div className="plan-usage-foot">{viewPlans}</div>
-    </>}
+    </div> : <p className="form-hint plan-usage-note">{tr('Subscribe in the MOVO iOS or Android app.')}</p>}
   </Sheet>;
 }
 
