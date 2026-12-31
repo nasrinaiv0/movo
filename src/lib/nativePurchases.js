@@ -43,6 +43,10 @@ async function sessionDetails(session) {
   return active;
 }
 
+function pendingVerification() {
+  return Object.assign(new Error('MOVO could not confirm your purchase. Try Restore purchases in a moment.'), { code: 'verification_unavailable' });
+}
+
 async function postPurchase(session, transaction) {
   const active = await sessionDetails(session);
   const platform = Capacitor.getPlatform();
@@ -53,18 +57,22 @@ async function postPurchase(session, transaction) {
   if (platform === 'ios' && !body.jwsRepresentation) throw new Error('The App Store did not provide a verifiable signed transaction. Try restoring again.');
   if (platform === 'android' && !body.purchaseToken) throw new Error('Google Play did not provide a purchase token. Try restoring again.');
 
-  const response = await fetch(apiUrl('/api/purchases/verify'), {
+  // An interrupted verification is recoverable with the original receipt. Never
+  // initiate a second checkout or finish the transaction on a network error.
+  const { response, result } = await withTimeout(fetch(apiUrl('/api/purchases/verify'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + active.access_token },
     body: JSON.stringify(body),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.verified) {
-    if (['purchase_already_linked', 'purchase_account_mismatch'].includes(result.error)) {
+  }).then(async response => ({ response, result: await response.json() })), CLOUD_READ_TIMEOUT_MS)
+    .catch(() => { throw pendingVerification(); });
+  if (response.status >= 500 || response.status === 429 || result?.error === 'verification_unavailable') throw pendingVerification();
+  if (!response.ok) {
+    if (['purchase_already_linked', 'purchase_account_mismatch'].includes(result?.error)) {
       throw Object.assign(new Error('This store purchase is already linked to another MOVO account. Sign in to the original account or contact support.'), { code: result.error });
     }
     throw new Error('MOVO could not verify this store purchase. Your purchase has not been unlocked. Please try again or contact support.');
   }
+  if (result?.verified !== true || result.error) throw pendingVerification();
   return result;
 }
 
@@ -79,7 +87,7 @@ async function finishVerifiedTransaction(transaction, verified) {
   }
 }
 
-async function verifyAndFinishPurchases(session, purchases) {
+async function verifyAndFinishPurchases(session, purchases, finishedReceipts) {
   // Restore pre-migration StoreKit receipts without offering those IDs at checkout.
   const ids = new Set(STORE_PRODUCTS.map(item => item.productIdentifier));
   if (Capacitor.getPlatform() === 'ios') {
@@ -87,9 +95,14 @@ async function verifyAndFinishPurchases(session, purchases) {
   }
   for (const transaction of purchases || []) {
     if (!ids.has(transaction.productIdentifier)) continue;
+    // StoreKit may list the exact same signed transaction in both results.
+    // A new JWS for the same ID can carry a revocation and must still be checked.
+    const receipt = Capacitor.getPlatform() === 'ios' && transaction.jwsRepresentation;
+    if (receipt && finishedReceipts.has(receipt)) continue;
     try {
       const verified = await postPurchase(session, transaction);
       await finishVerifiedTransaction(transaction, verified);
+      if (receipt && transaction.needsFinish) finishedReceipts.add(receipt);
     } catch (error) {
       // Play can return receipts for several MOVO owners using the same store account.
       if (Capacitor.getPlatform() !== 'android' || !['purchase_already_linked', 'purchase_account_mismatch'].includes(error?.code)) throw error;
@@ -209,12 +222,13 @@ export async function syncStorePurchases(session) {
   const active = await sessionDetails(session);
   // Recover purchases interrupted by an app crash before StoreKit finish / Play acknowledgement.
   const { transactions: unfinished } = await nativeOperation(() => NativePurchases.getUnfinishedTransactions());
-  await verifyAndFinishPurchases(active, unfinished);
+  const finishedReceipts = new Set();
+  await verifyAndFinishPurchases(active, unfinished, finishedReceipts);
   const { purchases } = await nativeOperation(() => NativePurchases.getPurchases({
     productType: PURCHASE_TYPE.SUBS,
     onlyCurrentEntitlements: true,
   }));
-  await verifyAndFinishPurchases(active, purchases);
+  await verifyAndFinishPurchases(active, purchases, finishedReceipts);
   return getStoreEntitlements(active);
 }
 

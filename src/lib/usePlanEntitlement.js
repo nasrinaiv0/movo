@@ -22,13 +22,15 @@ export function usePlanEntitlement(session) {
     if (!id || !session?.access_token) { checkedRef.current = null; setCheckedOwner(null); return null; }
     // Share concurrent startup/resume checks only for this exact session.
     let request = pending.current;
-    if (!request || request.id !== id || request.token !== session.access_token) {
+    // The store can finish while a resume check is still reading the old plan.
+    // Never adopt that earlier result as the answer to a purchase or restore.
+    if (requestContext?.afterPurchase === true || !request || request.id !== id || request.token !== session.access_token) {
       request = { id, token: session.access_token, promise: withTimeout(Promise.resolve().then(() => getStoreEntitlements(session)), CLOUD_READ_TIMEOUT_MS) };
       pending.current = request;
     }
     try {
       const value = await request.promise;
-      if (owner.current === id && sessionRef.current?.access_token === request.token) {
+      if (pending.current === request && owner.current === id && sessionRef.current?.access_token === request.token) {
         setState({ ...value, owner: id }); checkedRef.current = id; setCheckedOwner(id);
         // Serialize responses so an older persistence operation cannot replace newer status.
         cacheWrite.current = cacheWrite.current.catch(() => {}).then(() => saveOfflineEntitlement(id, value)).catch(() => {});
@@ -37,9 +39,9 @@ export function usePlanEntitlement(session) {
     } catch {
       // A temporary network failure must not erase the last verified expiry.
       // effectivePlan will still expire it locally; an unknown new session remains unverified.
-      if (owner.current === id && checkedRef.current !== id) {
+      if (pending.current === request && owner.current === id && checkedRef.current !== id) {
         const cached = await readOfflineEntitlement(id).catch(() => null);
-        if (owner.current === id && checkedRef.current !== id) {
+        if (pending.current === request && owner.current === id && checkedRef.current !== id) {
           setState(cached);
           if (cached) { checkedRef.current = id; setCheckedOwner(id); }
         }
@@ -58,7 +60,7 @@ export function usePlanEntitlement(session) {
       }
     }).catch(() => {});
     refresh();
-    if (session?.access_token && isNativePurchasePlatform()) syncStorePurchases(session).then(refresh).catch(() => {});
+    if (session?.access_token && isNativePurchasePlatform()) syncStorePurchases(session).then(() => { if (live) return refresh({ afterPurchase: true }); }).catch(() => {});
     const timer = setInterval(refresh, 60000);
     const resume = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', resume);

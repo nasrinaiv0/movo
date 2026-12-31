@@ -2,7 +2,8 @@
 const { billingConfigurationIssues } = require('../../api/lib/billingReadiness');
 const config = require('../../api/purchases/config');
 
-const env={APPLE_APP_ID:'1234',APPLE_IAP_SIGNING_KEY:'private-key',APPLE_IAP_KEY_ID:'key-id',APPLE_IAP_ISSUER_ID:'issuer',
+const signingKey = require('crypto').generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+const env={APPLE_APP_ID:'1234',APPLE_IAP_SIGNING_KEY:signingKey,APPLE_IAP_KEY_ID:'key-id',APPLE_IAP_ISSUER_ID:'issuer',
  GOOGLE_PLAY_RTDN_AUDIENCE:'https://movo.example/rtdn',GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT_EMAIL:'push@example.com',
  GOOGLE_PLAY_RTDN_SUBSCRIPTION:'projects/movo/subscriptions/rtdn',MOVO_IAP_TOKEN_ENCRYPTION_KEY:'ab'.repeat(32),CRON_SECRET:'c'.repeat(32),
  SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'private-service',

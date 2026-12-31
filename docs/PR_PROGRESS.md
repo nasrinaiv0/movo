@@ -1,3 +1,7 @@
+## 2026-12-31 — One checkout from Plan & Usage and recovery for TestFlight subscriptions
+
+Codex · [fix/plan-usage-testflight-20261231](https://github.com/nasrinaiv0/movo/tree/fix/plan-usage-testflight-20261231) · [Investigation, code, checks and rollback](engineering/updates/2026-12-31-plan-usage-testflight.md). From [main after #550](https://github.com/nasrinaiv0/movo/commit/b54bf7278d263afcd888bce14080b68448863051), remove four duplicate native Subscribe cards and keep View plans, Restore and Manage. The reported verification failures ended before the entitlement write. Correct Apple key parsing, limit transient lookup retries, and keep the displayed plan in sync with verified feature access. Local recovery tests use fictional purchases. Track CI and independent review in the PR. Production deployment, a new mobile build and device verification remain outstanding.
+
 ## 2026-12-30 — Match simulator results to the workflow attempt
 
 Codex · [fix/pin-failed-simulator-attempt-20261230](https://github.com/nasrinaiv0/movo/tree/fix/pin-failed-simulator-attempt-20261230) · [Timeline, changes, tests and rollback](engineering/updates/2026-12-30-simulator-attempt.md). The [IPA request](https://github.com/nasrinaiv0/movo/actions/runs/52796166400) stopped in the same second that the simulator retry started. Reproduced the missing device information by changing the job list between reads. Use the failed attempt for diagnostics and require matching current results for success. Both release checks passed the offline regression tests.

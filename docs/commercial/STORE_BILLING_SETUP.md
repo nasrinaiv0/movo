@@ -35,6 +35,7 @@ The retired trial endpoint returns HTTP 410. Keep client execution of `claim_mov
 - Apple Root CA G3 is pinned in `api/lib/certs/apple-root-g3.json`. Environment variables cannot replace the trust anchor.
 - APPLE_APP_ID — numeric App Store app ID; required for production JWS verification.
 - APPLE_IAP_SIGNING_KEY / APPLE_IAP_KEY_ID / APPLE_IAP_ISSUER_ID — App Store Connect In-App Purchase server API credentials for current transaction status.
+  Use the matching **In-App Purchase** key, key ID and issuer ID from App Store Connect. Upload credentials for the IPA serve a different purpose. Keep the P-256 PKCS#8 private key on the server. The verifier accepts the original `.p8` file text, escaped or flattened PEM lines, or Base64 of the complete file. Readiness parses the key before checkout. Only Apple can confirm its authorization for this app.
 - GOOGLE_PLAY_PACKAGE_NAME — com.nasrinai.movo.
 - GOOGLE_PLAY_SERVICE_ACCOUNT_JSON — service-account JSON with Google Play Developer API access to read and acknowledge subscriptions.
 
@@ -44,6 +45,7 @@ Apply supabase/migrations/*_movo_store_entitlements.sql to the intended Supabase
 
 ## Restore and account linking
 
+- In the native apps, open **Plan & Usage → View plans** to compare store quotes and choose a billing period. The summary itself never opens checkout or submits receipts.
 - Restore is user-initiated and calls the native store restore API.
 - Every recovered purchase is sent to the server for verification.
 - Current purchases are linked to a deterministic UUID-shaped MOVO account token, not an email address.
@@ -51,6 +53,15 @@ Apply supabase/migrations/*_movo_store_entitlements.sql to the intended Supabase
 - Expired, revoked, paused, on-hold, and pending purchases must not unlock a paid tier.
 - A Google purchase is acknowledged only after server verification and entitlement persistence.
 - Apple and Google purchases are tied to the signed-in MOVO account. Users can access an already verified entitlement on another device by signing in to the same MOVO account.
+
+### When TestFlight shows Free after store confirmation
+
+[TestFlight uses Apple's sandbox](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox). Apple simulates payment without charging the tester. An active, verified sandbox transaction should still unlock its plan until the sandbox expiration date.
+
+1. Stay on the same MOVO and App Store accounts. Choose **Restore purchases**. Check that Plan & Usage shows the expected tier and that its features work after relaunch. Avoid starting a second checkout to resolve a pending verification.
+2. For HTTP 503 on `/api/purchases/verify`, check the server's `[movo-iap]` diagnostic. The app receives only `verification_unavailable`. Keep receipts, authentication headers, key contents, IDs and raw provider messages out of support reports.
+3. For `apple_signing_key_invalid` or `apple_server_api_not_configured`, check the server configuration above. For `apple_api_auth`, confirm the active In-App Purchase key, issuer and app belong to the same developer account. For `apple_api_not_found`, check that the signed environment matches the store server. For `apple_api_rate_limited` or `apple_api_unavailable`, respect the retry interval and check Apple service availability. Database or lease errors require a separate server investigation.
+4. After a correction, retry Restore. Verify that a current sandbox plan unlocks access, expires or revokes correctly, and never earns production rewards. Keep ownership checks and both Apple signature checks in place.
 
 ## Manual store-console and device tasks
 

@@ -36,6 +36,22 @@ describe('entitlement startup requests', () => {
     await act(async () => { resolve({ active: true, tier: 'pro' }); await pending; });
     expect(latest.entitlement.tier).toBe('pro');
   });
+  test('a purchase forces a fresh entitlement read and a late Free result cannot undo it', async () => {
+    let finishOld;
+    getStoreEntitlements.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))
+      .mockResolvedValueOnce({ active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z' });
+    await act(async () => root.render(<Probe session={session} />));
+    let refreshed;
+    await act(async () => { refreshed = latest.refreshEntitlement({ afterPurchase: true }); });
+    expect(latest.entitlement?.tier).toBe('pro');
+    await act(async () => {
+      finishOld({ active: false, tier: 'free' });
+      await refreshed;
+    });
+    expect(latest.entitlement.tier).toBe('pro');
+    expect(saveOfflineEntitlement).toHaveBeenLastCalledWith('owner', expect.objectContaining({ tier: 'pro' }));
+  });
+
   test('an unanswered check expires so a later refresh can retry', async () => {
     getStoreEntitlements.mockImplementation(() => new Promise(() => {}));
     await act(async () => root.render(<Probe session={session} />));

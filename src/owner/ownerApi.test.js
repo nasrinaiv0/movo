@@ -187,7 +187,7 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'billing'}},response);
     expect(response.status).toHaveBeenCalledWith(200);
     const body=response.json.mock.calls[0][0];
-    expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_APP_ID']});
+    expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_IAP_SIGNING_KEY','APPLE_APP_ID']});
     expect(body.storeReadiness.google.enabled).toBe(false);
     expect(body.storeReadiness.google.settingsToFix).toEqual(expect.arrayContaining(['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON']));
     expect(body.storeCatalog[0].appleProductId).toBe('com.nasrinai.movo.pro.monthly.v2');

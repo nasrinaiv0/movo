@@ -138,7 +138,7 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'billing'}},response);
     expect(response.status).toHaveBeenCalledWith(200);
     const body=response.json.mock.calls[0][0];
-    expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_APP_ID']});
+    expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_IAP_SIGNING_KEY','APPLE_APP_ID']});
     expect(body.storeReadiness.google.enabled).toBe(false);
     expect(body.storeCatalog).toHaveLength(4);
     expect(body.storeCatalog).toEqual(expect.arrayContaining([expect.objectContaining({productId:'com.nasrinai.movo.pro.monthly',appleProductId:'com.nasrinai.movo.pro.monthly.v2',basePlanId:'monthly',appleSeen:expect.any(Boolean),googleSeen:expect.any(Boolean)})]));

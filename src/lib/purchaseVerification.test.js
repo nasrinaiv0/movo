@@ -1,3 +1,4 @@
+const signingKey = require('crypto').generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
 describe('MOVO store purchase verification', () => {
   const userId = '123e4567-e89b-42d3-a456-426614174000';
   let verifyApple;
@@ -18,7 +19,7 @@ describe('MOVO store purchase verification', () => {
     appleEnvironment='Production'; appleServerEnvironment=null; appleSignatureValid=true; serverEnvironments=[];
     process.env.APPLE_ROOT_CERTS_BASE64 = 'Y2VydA==';
     process.env.APPLE_APP_ID = '123456789';
-    process.env.APPLE_IAP_SIGNING_KEY='test-key'; process.env.APPLE_IAP_KEY_ID='test-id'; process.env.APPLE_IAP_ISSUER_ID='test-issuer';
+    process.env.APPLE_IAP_SIGNING_KEY=signingKey; process.env.APPLE_IAP_KEY_ID='test-id'; process.env.APPLE_IAP_ISSUER_ID='test-issuer';
     process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON = JSON.stringify({ client_email: 'test@example.iam.gserviceaccount.com', private_key: 'test-key' });
     googleOrder = { state:'PROCESSED', lineItems:[{productId:'com.nasrinai.movo.proplus.monthly', total:{units:'1'}}] };
     applePayload = {

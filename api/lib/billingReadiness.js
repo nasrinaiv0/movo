@@ -1,5 +1,6 @@
 'use strict';
 const { appleAppId } = require('./appleAppId');
+const { appleIapKey } = require('./appleIapKey');
 // Never return secret values or missing-key details from a public endpoint.
 function billingConfigurationIssues(env = process.env, platform = 'all') {
   // Per-provider checks keep Google Play independent of App Store credentials.
@@ -8,9 +9,10 @@ function billingConfigurationIssues(env = process.env, platform = 'all') {
   const checkGoogle = platform === 'all' || platform === 'google';
   const issues = [];
   const required = ['SUPABASE_SERVICE_ROLE_KEY',
-    ...(checkApple ? ['APPLE_IAP_SIGNING_KEY', 'APPLE_IAP_KEY_ID', 'APPLE_IAP_ISSUER_ID'] : []),
+    ...(checkApple ? ['APPLE_IAP_KEY_ID', 'APPLE_IAP_ISSUER_ID'] : []),
     ...(checkGoogle ? ['GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT_EMAIL'] : [])];
   for (const key of required) if (!String(env[key] || '').trim()) issues.push(key);
+  if (checkApple && !appleIapKey(env.APPLE_IAP_SIGNING_KEY)) issues.push('APPLE_IAP_SIGNING_KEY');
   if (checkApple && !appleAppId(env.APPLE_APP_ID)) issues.push('APPLE_APP_ID');
   if (checkGoogle) {
     if (!/^https:\/\//.test(env.GOOGLE_PLAY_RTDN_AUDIENCE || '')) issues.push('GOOGLE_PLAY_RTDN_AUDIENCE');

@@ -4,8 +4,7 @@ import LaunchRecognition from '../components/LaunchRecognition';
 import AppIconPicker from '../components/AppIconPicker';
 import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
 import PlanBadge from '../components/PlanBadge';
-import { STORE_OFFER_CHANGED, displayStoreProducts } from '../lib/storeProducts';
-import { catalogAction } from '../lib/storeOperationQueue';
+import { displayStoreProducts } from '../lib/storeProducts';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Browser } from '@capacitor/browser';
 import Icon, { NasrinMark } from '../components/Icon';
@@ -22,7 +21,7 @@ import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
 import { DEFAULT_DEPTH, depthLabel, depthOf } from '../lib/depth';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
-import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
+import { isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
@@ -175,65 +174,28 @@ function LockSheet({ c, onClose }) {
   </Sheet>;
 }
 
-/** Store purchases are verified server-side; the store supplies localized price metadata. */
+/** Plan & Usage shows verified access. View plans opens the store checkout. */
 export function UsageSheet({ c, onClose }) {
-  const [storeProducts, setStoreProducts] = useState([]);
-  const [storeLoading, setStoreLoading] = useState(true);
-  const [storeIssue, setStoreIssue] = useState('');
-  const [storeTry, setStoreTry] = useState(0);
   // Opens on the plan MOVO already verified at launch (c.entitlement), so the current plan shows at once; the sheet
   // then re-checks in the background and updates quietly. It never shows "Free" for a plan it has not checked yet.
-  const [verifiedPlan, setVerifiedPlan] = useState(null);
+  // Use the same account-scoped status as feature access. A separate summary
+  // request could keep showing Free after a purchase unlocked the app.
   const ownerId = c.session?.user?.id;
-  const storeEntitlement = verifiedPlan?.ownerId === ownerId ? verifiedPlan?.entitlement : null;
-  const setStoreEntitlement = entitlement => setVerifiedPlan({ ownerId, entitlement });
-  const shownEntitlement = storeEntitlement || c.entitlement || null;
-  const planKnown = !!storeEntitlement || !!c.entitlement || !!c.entitlementReady || !c.session?.access_token;
-  const [purchaseBusy, setPurchaseBusy] = useState(false);
+  const { entitlement: shownEntitlement, refreshEntitlement } = c;
+  const restored = () => refreshEntitlement?.({ afterPurchase: true });
+  const planKnown = !!shownEntitlement || !!c.entitlementReady || !c.session?.access_token;
   const [checkFailed, setCheckFailed] = useState(false);
-  const [purchaseMessage, setPurchaseMessage] = useState('');
   const nativePurchases = isNativePurchasePlatform();
-  const signedIn = !!c.session?.access_token;
   const signIn = c.startAccount ? () => { onClose(); c.startAccount('signin'); } : undefined;
 
   useEffect(() => {
+    if (!c.session?.access_token || !refreshEntitlement) return;
     let live = true;
-    if (!c.session?.access_token) return () => { live = false; };
-    (nativePurchases ? syncStorePurchases(c.session) : getStoreEntitlements(c.session)).then((entitlement) => {
-      if (live) setVerifiedPlan({ ownerId, entitlement });
-    }).catch(() => {
-      // Keep showing the plan verified at launch; only say so when there is none to show.
-      if (live && !c.entitlement) { setCheckFailed(true); setPurchaseMessage(tr('Could not load your verified subscription status.')); }
-    });
+    setCheckFailed(false);
+    // Opening a summary is read-only. Launch sync and explicit Restore handle receipts.
+    refreshEntitlement().then(value => { if (live && !value) setCheckFailed(true); });
     return () => { live = false; };
-  }, [c.session?.access_token, nativePurchases, ownerId]);
-
-  useEffect(() => {
-    let live = true;
-    if (!nativePurchases || !c.session?.access_token) return () => { live = false; };
-    setStoreProducts([]);
-    setStoreIssue('');
-    setStoreLoading(true);
-    getStoreProducts().then(items => { if (live) { setStoreProducts(items || []); setStoreIssue(items?.length ? 'partial' : 'empty'); } })
-      .catch(() => { if (live) { setStoreProducts([]); setStoreIssue('failed'); } })
-      .finally(() => { if (live) setStoreLoading(false); });
-    return () => { live = false; };
-  }, [nativePurchases, c.session?.user?.id, c.session?.access_token, storeTry]);
-
-  const retryStore = () => { setStoreLoading(true); setStoreIssue(''); setStoreProducts([]); setPurchaseMessage(''); setStoreTry(n => n + 1); };
-
-  const runPurchase = async (product) => {
-    setPurchaseBusy(true); setPurchaseMessage('');
-    try {
-      await purchaseStoreProduct(product, c.session);
-      const value = await getStoreEntitlements(c.session);
-      setStoreEntitlement(value); await c.refreshEntitlement?.();
-      setPurchaseMessage(effectivePlan(value) === 'free' ? tr('Could not load your verified subscription status.') : tr('Your subscription is active.'));
-    } catch (error) {
-      if (error?.code === STORE_OFFER_CHANGED) { setStoreProducts([]); setStoreIssue(''); }
-      else setPurchaseMessage(error?.message || tr('Purchase could not be verified.'));
-    } finally { setPurchaseBusy(false); }
-  };
+  }, [c.session?.access_token, ownerId, refreshEntitlement]);
 
   const stats = [
     [tr('Transactions'), String(c.txs?.length || 0)],
@@ -245,10 +207,13 @@ export function UsageSheet({ c, onClose }) {
   // One compact summary of the current plan; the plan comparison lives in the plans panel only.
   // Free shows no second line: the mode pill already says where records are kept.
   const tier = !planKnown ? 'checking' : effectivePlan(shownEntitlement);
-  const priceRows = displayStoreProducts(storeProducts);
+  const priceRows = nativePurchases ? [] : displayStoreProducts();
   const planName = tier === 'checking' ? (checkFailed ? '—' : tr('Checking…')) : tier === 'free' ? tr('Free') : PLAN_LABELS[tier];
   const planNote = tier === 'checking' || tier === 'free' ? ''
     : shownEntitlement.expiresAt ? tr('Active until {date}', { date: longDate(shownEntitlement.expiresAt) }) : tr('Active');
+
+  const viewPlans = <button type="button" className="primary-button plan-usage-action"
+    onClick={() => { onClose(); c.openPlans?.(); }}>{tr('View plans')}</button>;
 
   return <Sheet center title={tr('Plan & Usage')} onClose={onClose} label={tr('Plan & Usage')} className="plan-usage-sheet">
     {!c.cloudMode && <p className="form-hint" role="status">{tr('Saved records and verified plan features are available offline. Sync and purchases need a connection.')}</p>}
@@ -259,45 +224,32 @@ export function UsageSheet({ c, onClose }) {
     </div>
     <ul className="plan-usage-stats">{stats.map(([k, v]) => <li key={k}><strong>{v}</strong><small>{k}</small></li>)}</ul>
     {!c.session?.access_token && <p className="form-hint">{tr('Sign in to MOVO to link and restore your store purchases.')}</p>}
-    <h3 className="group-title">{tr('Available plans')}</h3>
-    {nativePurchases && <div className="form-hint plan-usage-fineprint">
-      {tr('Auto-renews unless canceled.')}
+    {nativePurchases ? viewPlans : <>
+      <h3 className="group-title">{tr('Available plans')}</h3>
+      <ul className="card plan-tier-prices">
+        {/* Website: one row per plan with both billing periods; subscribing happens in the apps. */}
+        {[...new Set(priceRows.map(product => product.tier))].map(planTier => <li key={planTier} className={tier === planTier ? 'is-current' : undefined}>
+          <span className="plan-tier-name">
+            <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={planTier} size={32} /></span>
+            <span className="plan-tier-label"><strong>{PLAN_LABELS[planTier]}</strong>{tier === planTier && <em>{tr('Current plan')}</em>}</span>
+          </span>
+          <span className="plan-tier-amounts">{priceRows.filter(product => product.tier === planTier).map(product =>
+            <span key={product.productIdentifier}><b>{product.priceString || tr('Price in app')}</b> {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</span>)}</span>
+        </li>)}
+      </ul>
+      <p className="form-hint plan-usage-fineprint" role="status">{tr('Prices may vary by store and region.')}</p>
+    </>}
+    {/* Always shown, in the apps and on the website, signed in or not (owner, 2026-11-12). */}
+    <SubscriptionLinks key={ownerId} session={c.session} onSignIn={signIn} onRefresh={restored} className="plan-usage-links" />
+    {checkFailed && !planKnown && <p className="form-hint" role="status" aria-live="polite">{tr('Could not load your verified subscription status.')}</p>}
+    {nativePurchases ? <div className="form-hint plan-usage-note">
+      {tr('Billed by Apple or Google. Cancel anytime in your store account.')} {tr('Auto-renews unless canceled.')}
       <SubscriptionPolicies onOpenTerms={() => { onClose(); c.openLegal('TermsOfService'); }}
         onOpenPrivacy={() => { onClose(); c.openLegal('PrivacyPolicy'); }} />
-    </div>}
-    {nativePurchases ? <div className="card plan-store-prices">
-      {priceRows.map(product => {
-        const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);
-        const action = catalogAction({ native: nativePurchases, loading: storeLoading, hasProduct: !!liveProduct && product.priceSource === 'store' });
-        const trial = action === 'purchase' && liveProduct?.freeMonth === true && tier !== product.tier;
-        return <div className="settings-row" key={product.productIdentifier}>
-          <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={product.tier} size={32} /></span>
-          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{trial && <>{tr('1 month free')} · </>}{product.priceString || tr('Price in app')} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}{trial && <> · {tr('Auto-renews unless canceled.')}</>}</small></div>
-          <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
-            onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : trial ? 'Start my free month' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
-        </div>;
-      })}
-    </div> : <ul className="card plan-tier-prices">
-      {/* Website: one row per plan with both billing periods; subscribing happens in the apps. */}
-      {[...new Set(priceRows.map(product => product.tier))].map(planTier => <li key={planTier} className={tier === planTier ? 'is-current' : undefined}>
-        <span className="plan-tier-name">
-          <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={planTier} size={32} /></span>
-          <span className="plan-tier-label"><strong>{PLAN_LABELS[planTier]}</strong>{tier === planTier && <em>{tr('Current plan')}</em>}</span>
-        </span>
-        <span className="plan-tier-amounts">{priceRows.filter(product => product.tier === planTier).map(product =>
-          <span key={product.productIdentifier}><b>{product.priceString || tr('Price in app')}</b> {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</span>)}</span>
-      </li>)}
-    </ul>}
-    {priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint plan-usage-fineprint" role="status">{tr('Prices may vary by store and region.')}</p>}
-    {nativePurchases && c.session?.access_token && !storeLoading && priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status" aria-live="polite">{storeIssue === 'failed' ? tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.') : storeIssue === 'empty' ? tr('The store has no MOVO subscriptions for this account yet. Install MOVO from its App Store or Google Play listing (testers: use the testing link), then try again.') : tr('Store products are not available right now.')}</p>}
-    {/* Always shown, in the apps and on the website, signed in or not (owner, 2026-11-12). */}
-    <SubscriptionLinks session={c.session} onSignIn={signIn}
-      onRefresh={async (value) => { if (value) setStoreEntitlement(value); await c.refreshEntitlement?.(); }} className="plan-usage-links" />
-    {purchaseMessage && <p className="form-hint" role="status" aria-live="polite">{purchaseMessage}</p>}
-    <p className="form-hint plan-usage-note">{nativePurchases ? tr('Billed by Apple or Google. Cancel anytime in your store account.') : tr('Subscribe in the MOVO iOS or Android app.')}</p>
-    <div className="plan-usage-foot">
-      <button type="button" className="primary-button plan-usage-action" onClick={() => { onClose(); c.openPlans?.(); }}>{tier === 'free' ? tr('Upgrade MOVO') : tr('View plans')}</button>
-    </div>
+    </div> : <>
+      <p className="form-hint plan-usage-note">{tr('Subscribe in the MOVO iOS or Android app.')}</p>
+      <div className="plan-usage-foot">{viewPlans}</div>
+    </>}
   </Sheet>;
 }
 

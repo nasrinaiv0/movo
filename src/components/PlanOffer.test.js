@@ -1,9 +1,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import PlanOffer from './PlanOffer';
-import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from '../lib/nativePurchases';
+import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct, restoreStorePurchases } from '../lib/nativePurchases';
 
-jest.mock('../lib/nativePurchases', () => ({ getStoreProducts: jest.fn(), isNativePurchasePlatform: jest.fn(), purchaseStoreProduct: jest.fn() }));
+jest.mock('../lib/nativePurchases', () => ({ getStoreProducts: jest.fn(), isNativePurchasePlatform: jest.fn(), purchaseStoreProduct: jest.fn(), restoreStorePurchases: jest.fn() }));
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const session = { access_token: 'token', user: { id: 'u1' } };
 const future = '2099-01-01T00:00:00Z';
@@ -11,7 +11,7 @@ const future = '2099-01-01T00:00:00Z';
 async function render(props) {
   const el = document.createElement('div'); document.body.appendChild(el);
   const root = createRoot(el);
-  const handlers = { onClose: jest.fn(), onSignIn: jest.fn(), onPlans: jest.fn(), onRefresh: jest.fn().mockResolvedValue(undefined), onOpenTerms: jest.fn() };
+  const handlers = { onClose: jest.fn(), onSignIn: jest.fn(), onPlans: jest.fn(), onRefresh: jest.fn().mockResolvedValue({ tier: 'pro', active: true, expiresAt: future }), onOpenTerms: jest.fn() };
   await act(async () => root.render(<PlanOffer {...handlers} {...props} />));
   return { el, handlers, cleanup: () => { act(() => root.unmount()); el.remove(); } };
 }
@@ -109,6 +109,41 @@ test.each(['monthly', 'annual'])('Gold trial checkout waits for the live %s offe
     await act(async () => verified({ verified: true }));
     expect(handlers.onRefresh).toHaveBeenCalledTimes(1);
     expect(handlers.onClose).toHaveBeenCalledTimes(1);
+  } finally { cleanup(); }
+});
+
+test.each(['verification outage', 'stale Free plan', 'missing plan', 'failed plan refresh'])('%s directs the customer to Restore without a second checkout', async cause => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  getStoreProducts.mockResolvedValueOnce([{ productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱123' }]);
+  if (cause === 'verification outage') {
+    purchaseStoreProduct.mockRejectedValueOnce(Object.assign(Error('unavailable'), { code: 'verification_unavailable' }));
+  } else {
+    purchaseStoreProduct.mockResolvedValueOnce({ verified: true, status: 'active', tier: 'pro' });
+  }
+  const { el, handlers, cleanup } = await render({ session, entitlement: { tier: 'free', active: false } });
+  try {
+    if (cause === 'failed plan refresh') handlers.onRefresh.mockRejectedValueOnce(new Error('offline'));
+    else if (cause !== 'verification outage') handlers.onRefresh.mockResolvedValueOnce(cause === 'missing plan' ? null : { active: false, tier: 'free' });
+    await act(async () => button(el, 'Continue with Gold').click());
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="alert"]').textContent).toMatch(/restore purchases/i);
+    expect(button(el, 'Continue with Gold')).toBeUndefined();
+    restoreStorePurchases.mockResolvedValueOnce({ entitlement: {
+      active: true, tier: 'pro', expiresAt: future, entitlements: [{ status: 'active', expiresAt: future }],
+    } });
+    await act(async () => button(el, 'Restore purchases').click());
+    expect(handlers.onRefresh).toHaveBeenLastCalledWith({ afterPurchase: true });
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
+    expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
+  } finally { cleanup(); }
+});
+
+test('only the visible plan accepts interaction', async () => {
+  const { el, cleanup } = await render({ session });
+  try {
+    expect([...el.querySelectorAll('.plan-view')].map(node => node.hasAttribute('inert'))).toEqual([true, false, true]);
+    await act(async () => el.querySelectorAll('.plan-tile')[2].click());
+    expect([...el.querySelectorAll('.plan-view')].map(node => node.hasAttribute('inert'))).toEqual([true, true, false]);
   } finally { cleanup(); }
 });
 
@@ -215,9 +250,11 @@ test('in the app, the store price drives the panel and Continue buys the selecte
   expect(el.querySelectorAll('.plan-tile')[1].querySelector('.plan-tile-badge').textContent).toBe('Current');
   expect(el.querySelector('.plan-view.is-active .plan-price strong').textContent).toBe('₱3,490.00');
   expect(el.querySelectorAll('.plan-tile-price')[2].textContent).toBe('₱3,490.00/yr');
+  handlers.onRefresh.mockResolvedValueOnce({ tier: 'pro_plus', active: true, expiresAt: future });
   await act(async () => el.querySelector('.plan-cta').click());
   expect(purchaseStoreProduct).toHaveBeenCalledWith(expect.objectContaining({ productIdentifier: 'com.nasrinai.movo.proplus.annual', priceString: '₱3,490.00' }), session);
   expect(handlers.onRefresh).toHaveBeenCalled();
+  expect(handlers.onClose).toHaveBeenCalledTimes(1);
   cleanup();
 });
 
@@ -271,10 +308,12 @@ test('a partially loaded catalog retries the missing period and buys only its re
   await act(async () => el.querySelector('.plan-cta').click());
   expect(purchaseStoreProduct).not.toHaveBeenCalled();
   expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Platinum');
+  handlers.onRefresh.mockResolvedValueOnce({ tier: 'pro_plus', active: true, expiresAt: future });
   await act(async () => el.querySelector('.plan-cta').click());
   expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
   expect(purchaseStoreProduct).toHaveBeenCalledWith(annual, session);
   expect(handlers.onRefresh).toHaveBeenCalledTimes(1);
+  expect(handlers.onClose).toHaveBeenCalledTimes(1);
   cleanup();
 });
 

@@ -1,5 +1,6 @@
 'use strict';
 const { appleAppId } = require('./appleAppId');
+const { appleIapKey } = require('./appleIapKey');
 
 const crypto = require('crypto');
 const products = require('../_lib/store-products');
@@ -91,16 +92,40 @@ async function verifyAppleNotification(signedPayload) {
   throw new Error('apple_notification_verification_failed');
 }
 
+// Retry only an idempotent lookup, never the purchase or entitlement write.
+// Apple marks retryable API errors separately from permanent 4xx responses.
+async function currentAppleTransaction(client, transactionId) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await client.getTransactionInfo(transactionId);
+    } catch (error) {
+      const status = error?.httpStatusCode;
+      const transient = [4040002, 4040004, 4040006, 5000001].includes(error?.apiError)
+        || [502, 503, 504].includes(status)
+        || (!status && ['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN'].includes(error?.code));
+      if (transient && attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        continue;
+      }
+      if (status === 401 || status === 403) throw new Error('apple_api_auth');
+      if (status === 404) throw new Error('apple_api_not_found');
+      if (status === 429) throw new Error('apple_api_rate_limited');
+      throw new Error('apple_api_unavailable');
+    }
+  }
+}
+
 async function verifyApple(jws, userId) {
   const submitted = await decodeAppleTransaction(jws);
   const { AppStoreServerAPIClient, Environment } = require('@apple/app-store-server-library');
-  const signingKey = process.env.APPLE_IAP_SIGNING_KEY;
-  const keyId = process.env.APPLE_IAP_KEY_ID;
-  const issuerId = process.env.APPLE_IAP_ISSUER_ID;
-  if (!signingKey || !keyId || !issuerId) throw new Error('apple_server_api_not_configured');
+  const signingKey = appleIapKey(process.env.APPLE_IAP_SIGNING_KEY);
+  const keyId = process.env.APPLE_IAP_KEY_ID?.trim();
+  const issuerId = process.env.APPLE_IAP_ISSUER_ID?.trim();
+  if (!keyId || !issuerId) throw new Error('apple_server_api_not_configured');
+  if (!signingKey) throw new Error('apple_signing_key_invalid');
   const client = new AppStoreServerAPIClient(signingKey, keyId, issuerId, BUNDLE_ID,
     submitted.environment === 'sandbox' ? Environment.SANDBOX : Environment.PRODUCTION);
-  const current = await client.getTransactionInfo(String(submitted.transaction.transactionId));
+  const current = await currentAppleTransaction(client, String(submitted.transaction.transactionId));
   const { transaction, environment } = await decodeAppleTransaction(current.signedTransactionInfo);
   if (transaction.transactionId !== submitted.transaction.transactionId || environment !== submitted.environment) throw new Error('invalid_apple_transaction');
   return appleEntitlement(transaction, environment, userId);

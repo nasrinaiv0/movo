@@ -8642,13 +8642,6 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .referral-points-redeem small { white-space: normal; }
 .referral-points-redeem button { max-width: 50%; white-space: normal; overflow-wrap: anywhere; }
 
-/* Offline and live store quotes keep their amount and billing period readable. */
-.movo-app .plan-usage-sheet .plan-store-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
-.movo-app .plan-store-prices .settings-row { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 8px; border-radius: 12px; background: var(--field); }
-.movo-app .plan-store-prices .settings-row-main { display: grid; gap: 5px; min-width: 0; }
-.movo-app .plan-store-prices .settings-row-main strong { font-size: 14px; font-weight: 650; }
-.movo-app .plan-store-prices .settings-row-main small { font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
-.movo-app .plan-store-prices .settings-row > button { min-height: 40px; padding: 8px; font-size: 12px; }
 .movo-app .loan-details-form > .legal-disclosure-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding-block: 4px; }
 .movo-app .loan-details-form > .legal-disclosure-check input[type="checkbox"] { flex: 0 0 18px; width: 18px; min-height: 18px; height: 18px; margin: 2px 0 0; padding: 0; }
 .movo-app .loan-details-form > .legal-disclosure-check > span { flex: 1; font-size: 12px; line-height: 1.5; }
@@ -9195,10 +9188,6 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
   .movo-app .fp-sections .chip-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-current { background: var(--pop-field); border: 0; box-shadow: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices { background: var(--pop-field); border: 0; box-shadow: none; gap: 8px; padding: 8px; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { min-width: 0; padding: 12px; border-radius: 16px; background: var(--pop-bg); box-shadow: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row-main { min-width: 0; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices small { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-stats small { font-size: 14px; }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-note { font-size: 14px; line-height: 1.45; margin-block: 12px; }
@@ -9206,7 +9195,6 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
 .movo-app.movo-app .sheet.plan-usage-sheet { display: block; padding-bottom: 20px; }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-foot { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px 20px; background: var(--pop-bg); box-shadow: none; }
 .movo-app.movo-app .plan-usage-sheet .plan-usage-action { box-shadow: none; filter: none; }
-@media (max-width: 359px) { .movo-app.movo-app .plan-usage-sheet .plan-store-prices { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== System theme swatch: a real day/night mix (owner, 2026-11-16) =====
    Not a hard diagonal split: a smooth blend from night to day with a soft dawn glow, sweeping slowly back and forth
@@ -9763,7 +9751,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .plan-usage-sheet .plan-tier-name { flex-wrap: nowrap; gap: 12px; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-label { overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-logo { display: inline-flex; flex: none; }
-.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { gap: 12px; }
 
 /* ---------- Refer MOVO: steady layout while loading (2026-12-04) ----------
    The sheet opens with its final layout; only the numbers and code wait for the server. Static blocks the size of the
