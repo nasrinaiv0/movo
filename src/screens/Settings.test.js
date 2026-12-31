@@ -320,3 +320,23 @@ test('each Appearance row in Settings opens its own section, and Theme opens the
   rect.mockRestore(); scrollTo.mockRestore();
   act(() => root.unmount()); container.remove();
 });
+
+test('iOS Settings opens the Standard EULA directly and keeps service and privacy links', async () => {
+  const { Capacitor } = require('@capacitor/core');
+  const { Browser } = require('@capacitor/browser');
+  jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+  jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
+  Browser.open.mockResolvedValue(undefined);
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
+  const context = makeContext();
+  try {
+    await act(async () => root.render(<Settings c={context} />));
+    const row = [...host.querySelectorAll('.menu-row')].find(b => b.querySelector('strong')?.textContent === 'Terms of Use (EULA)');
+    expect(row).toBeDefined();
+    await act(async () => row.click());
+    expect(Browser.open).toHaveBeenCalledWith({ url: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' });
+    expect(context.openLegal).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('Terms of Service');
+    expect(host.textContent).toContain('Privacy Policy');
+  } finally { act(() => root.unmount()); host.remove(); jest.restoreAllMocks(); }
+});

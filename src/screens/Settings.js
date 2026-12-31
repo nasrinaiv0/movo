@@ -24,6 +24,8 @@ import { DEFAULT_DEPTH, depthLabel, depthOf } from '../lib/depth';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
+import { openAppleLicense } from '../components/AppleLicense';
+import { nativePlatform } from '../lib/platform';
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
 import { usePillGlide } from '../lib/pillGlide';
@@ -260,11 +262,11 @@ export function UsageSheet({ c, onClose }) {
     <ul className="plan-usage-stats">{stats.map(([k, v]) => <li key={k}><strong>{v}</strong><small>{k}</small></li>)}</ul>
     {!c.session?.access_token && <p className="form-hint">{tr('Sign in to MOVO to link and restore your store purchases.')}</p>}
     <h3 className="group-title">{tr('Available plans')}</h3>
-    {nativePurchases && <div className="form-hint plan-usage-fineprint">
+    <div className="form-hint plan-usage-fineprint">
       {tr('Auto-renews unless canceled.')}
       <SubscriptionPolicies onOpenTerms={() => { onClose(); c.openLegal('TermsOfService'); }}
         onOpenPrivacy={() => { onClose(); c.openLegal('PrivacyPolicy'); }} />
-    </div>}
+    </div>
     {nativePurchases ? <div className="card plan-store-prices">
       {priceRows.map(product => {
         const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);
@@ -272,7 +274,7 @@ export function UsageSheet({ c, onClose }) {
         const trial = action === 'purchase' && liveProduct?.freeMonth === true && tier !== product.tier;
         return <div className="settings-row" key={product.productIdentifier}>
           <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={product.tier} size={32} /></span>
-          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{trial && <>{tr('1 month free')} · </>}{product.priceString || tr('Price in app')} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}{trial && <> · {tr('Auto-renews unless canceled.')}</>}</small></div>
+          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{trial && <>{tr('1 month free')} · </>}{product.priceString || tr('Price in app')} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}{trial && <> · {tr('Auto-renews unless canceled.')}</>}</small><small>{(product.tier === 'pro_plus' ? [tr('Everything in Gold'), tr('Automatic logging')] : [tr('Cloud Sync'), tr('Insights & briefings')]).join(' · ')}</small></div>
           <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
             onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : trial ? 'Start my free month' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
         </div>;
@@ -411,6 +413,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
     ] },
     { title: tr('Legal'), rows: [
       { icon: 'doc', title: tr('Terms of Service'), sub: tr('Rules for using MOVO'), onClick: () => c.openLegal?.('TermsOfService') },
+      ...(nativePlatform() === 'ios' ? [{ icon: 'doc', title: tr('Terms of Use (EULA)'), sub: tr('App Store'), onClick: () => openAppleLicense().catch(() => c.notify?.(tr('Try again'))) }] : []),
       { icon: 'shield', title: tr('Privacy Policy'), sub: tr('How MOVO handles your information'), onClick: () => c.openLegal?.('PrivacyPolicy') },
     ] },
   ];

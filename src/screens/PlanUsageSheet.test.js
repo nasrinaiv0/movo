@@ -148,3 +148,19 @@ test('the native purchase list discloses renewal, terms, privacy and support for
     expect(openLegal).toHaveBeenCalledWith(view);
   }
 });
+
+test('Plan & Usage exposes the legal documents even when the native billing bridge is unavailable', () => {
+  open({ session: null, openLegal: jest.fn() });
+  expect(document.querySelector('.plan-usage-fineprint').textContent).toContain('Terms of Service');
+  expect(document.querySelector('.plan-usage-fineprint').textContent).toContain('Privacy Policy');
+});
+
+test('native Plan & Usage shows subscription benefits beside price before checkout', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  await open({ session: { access_token: 't' }, openLegal: jest.fn() });
+  const rows = [...document.querySelectorAll('.plan-store-prices .settings-row')];
+  expect(rows[0].textContent).toContain('Cloud Sync');
+  expect(rows[0].textContent).toContain('Insights & briefings');
+  expect(rows[2].textContent).toContain('Everything in Gold');
+  expect(rows[2].textContent).toContain('Automatic logging');
+});

@@ -37,6 +37,11 @@ export function inspectCatalog(configured, raw, platform) {
     if (!entry) { counts.unknownProduct++; continue; }
     if (platform === 'android' && entry.basePlanId !== item.identifier) { counts.wrongBasePlan++; continue; }
     if (typeof item.priceString !== 'string' || !item.priceString.trim()) { counts.missingPrice++; continue; }
+    // StoreKit must supply the real renewal period and price; an ID alone is not a billing quote.
+    if (platform === 'ios' && (!Number.isFinite(item.price) || item.price <= 0 ||
+        typeof item.currencyCode !== 'string' || !item.currencyCode.trim() ||
+        item.subscriptionPeriod?.numberOfUnits !== 1 ||
+        item.subscriptionPeriod?.unit !== (entry.period === 'annual' ? 3 : 2))) { counts.missingPrice++; continue; }
     if (platform === 'android' && (typeof item.offerToken !== 'string' || !item.offerToken.trim())) { counts.missingOffer++; continue; }
     const freeMonth = goldFreeMonth(item, entry, platform);
     const product = { ...item, productIdentifier, basePlanId: entry.basePlanId, period: entry.period, freeMonth };

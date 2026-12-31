@@ -5,7 +5,7 @@ import { TermsOfService, PrivacyPolicy } from '../screens/Legal';
 import HelpCenter from '../screens/HelpCenter';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
-jest.mock('../lib/platform', () => ({ apiUrl: path => path }));
+jest.mock('../lib/platform', () => ({ apiUrl: path => path, nativePlatform: () => 'web' }));
 
 let initialFetch;
 beforeEach(() => { initialFetch = global.fetch; });

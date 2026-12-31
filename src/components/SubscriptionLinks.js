@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { t as tr } from '../lib/i18n';
+import AppleLicense from './AppleLicense';
 import { getStoreEntitlements, isNativePurchasePlatform, manageStoreSubscriptions, restoreStorePurchases } from '../lib/nativePurchases';
 
 /*
@@ -22,6 +23,7 @@ export function SubscriptionPolicies({ onOpenTerms, onOpenPrivacy, active = true
   return <span className="plan-policy-links">
     {onOpenTerms ? <button type="button" className="link-button" tabIndex={tabIndex} onClick={onOpenTerms}>{termsLabel}</button> : termsLabel}
     {onOpenPrivacy && <button type="button" className="link-button" tabIndex={tabIndex} onClick={onOpenPrivacy}>{tr('Privacy Policy')}</button>}
+    <AppleLicense tabIndex={tabIndex} />
     <a tabIndex={tabIndex} href="mailto:support@nasrinai.com">support@nasrinai.com</a>
   </span>;
 }

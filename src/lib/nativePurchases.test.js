@@ -117,7 +117,7 @@ describe('native store purchase lifecycle', () => {
     const id = ios ? appleGold : gold;
     const wrong = ios ? gold : appleGold;
     NativePurchases.getProducts.mockResolvedValue({ products: [wrong, id].map(productIdentifier => ({
-      ...(ios ? { identifier: productIdentifier } : { identifier: 'monthly', planIdentifier: productIdentifier, offerToken: 'offer' }),
+      ...(ios ? { identifier: productIdentifier, price: 99, currencyCode: 'PHP', subscriptionPeriod: { unit: 2, numberOfUnits: 1 } } : { identifier: 'monthly', planIdentifier: productIdentifier, offerToken: 'offer' }),
       priceString: productIdentifier === id ? 'live quote' : 'wrong store',
     })) });
     const offers = await getStoreProducts();
@@ -134,6 +134,22 @@ describe('native store purchase lifecycle', () => {
     NativePurchases.purchaseProduct.mockResolvedValue({ productIdentifier: id, jwsRepresentation: 'signed', purchaseToken: 'play' });
     await purchaseStoreProduct(offers[0], session);
     expect(NativePurchases.purchaseProduct).toHaveBeenCalledWith(expect.objectContaining({ productIdentifier: id }));
+  });
+
+  test.each(['price', 'period'])('iOS paid offer refuses changed %s before native purchase', async change => {
+    Capacitor.getPlatform.mockReturnValue('ios');
+    Object.defineProperty(window, 'crypto', { configurable: true,
+      value: { subtle: { digest: async () => new Uint8Array(32).buffer } } });
+    const regular = { identifier: appleGold, price: 99, currencyCode: 'PHP', priceString: '₱99',
+      subscriptionPeriod: { unit: 2, numberOfUnits: 1 } };
+    const changed = change === 'price' ? { ...regular, price: 109, priceString: '₱109' }
+      : { ...regular, subscriptionPeriod: { unit: 3, numberOfUnits: 1 } };
+    NativePurchases.getProducts.mockResolvedValueOnce({ products: [regular] }).mockResolvedValueOnce({ products: [changed] });
+    NativePurchases.purchaseProduct.mockResolvedValue({ productIdentifier: appleGold, jwsRepresentation: 'signed' });
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ enabled: true, verified: true }) });
+    const [offer] = await getStoreProducts();
+    await expect(purchaseStoreProduct(offer, session)).rejects.toMatchObject({ code: 'store_offer_changed' });
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
   });
 
   test.each([gold, appleGold])('restores and verifies %s before finishing the StoreKit transaction', async productIdentifier => {

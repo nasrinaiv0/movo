@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
 import { t as tr } from '../lib/i18n';
+import AppleLicense from './AppleLicense';
 
 /*
  * Once a guest or signed-in account is known, ask for this profile's agreement before
@@ -53,6 +54,7 @@ export default function SetupAgreement({ onAccept, onOpenLegal, onDeleteAccount 
       <div className="setup-agreement-links">
         <button type="button" className="link-button" onClick={() => onOpenLegal('TermsOfService')}>{tr('Terms of Service')} <Icon name="chevron" size={14} /></button>
         <button type="button" className="link-button" onClick={() => onOpenLegal('PrivacyPolicy')}>{tr('Privacy Policy')} <Icon name="chevron" size={14} /></button>
+        <AppleLicense />
       </div>
       <label className="setup-agreement-check"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} /><span>{tr('I am at least 18 years old.')} {tr('I agree to the Terms of Service and acknowledge the Privacy Policy.')}</span></label>
       <button type="button" className="primary-button setup-agreement-accept" disabled={!agreed} onClick={() => { if (agreed) onAccept(); }}>{tr('Accept and continue')}</button>

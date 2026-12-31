@@ -4432,3 +4432,9 @@ Codex · [#539](https://github.com/nasrinaiv0/movo/pull/539) now includes main 7
 ### 2026-12-28 — Integrate widget privacy changes
 
 Codex · [#540](https://github.com/nasrinaiv0/movo/pull/540) merged as 784eee3 and [#539](https://github.com/nasrinaiv0/movo/pull/539) as 3746944 after required checks passed. [#537](https://github.com/nasrinaiv0/movo/pull/537) includes both changes and preserves both sides of the register. [167 Jest tests, 17 packaging checks and type checking passed locally](engineering/updates/2026-12-28-widget-amounts.md). GitHub verification and simulator checks run independently.
+
+## 2026-12-31 — Apple subscription disclosures and checkout
+
+Codex · `fix/apple-subscription-disclosures-20261231` · [change and acceptance record](engineering/updates/2026-12-31-apple-subscription-disclosures.md). Separate Apple EULA from MOVO service terms, keep legal links visible, and revalidate paid StoreKit quote and billing period before checkout. No store submission or credential changes.
+
+155 affected Jest tests and 12 release-compliance tests passed. Full local run had one outdated platform fixture, repaired and rerun; exact-head CI remains pending. App Store asset build and 320px registration layout fixture passed. Signed-device checkout and legal links remain separate.

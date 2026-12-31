@@ -174,10 +174,13 @@ async function purchaseStoreProductOnce(selection, session) {
   }
   // Account eligibility and offer tokens can change while the paywall is open.
   // Never retry a trial as a full-price purchase. Store confirmation remains mandatory.
-  if (selected?.freeMonth) {
+  if (platform === 'ios' && !selected) throw offerChanged();
+  if (platform === 'ios' || selected?.freeMonth) {
     const fresh = (await getStoreProducts()).find(row => row.productIdentifier === productIdentifier);
-    if (!fresh?.freeMonth || fresh.price !== selected.price || fresh.currencyCode !== selected.currencyCode ||
-        fresh.priceString !== selected.priceString || (platform === 'android' &&
+    if (!fresh || fresh.freeMonth !== selected.freeMonth || fresh.price !== selected.price || fresh.currencyCode !== selected.currencyCode ||
+        fresh.priceString !== selected.priceString || (platform === 'ios' &&
+          (fresh.subscriptionPeriod?.unit !== selected.subscriptionPeriod?.unit ||
+           fresh.subscriptionPeriod?.numberOfUnits !== selected.subscriptionPeriod?.numberOfUnits)) || (platform === 'android' &&
           (fresh.offerToken !== offerToken || fresh.offerId !== selected.offerId))) throw offerChanged();
   }
   const appAccountToken = await accountToken(active.user.id);

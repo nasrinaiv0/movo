@@ -8,6 +8,7 @@ import legalSupplement from '../lib/legalSupplement.json';
 import legalCore from '../lib/legalCore.json';
 import { TERMS_EFFECTIVE_DATE, PRIVACY_EFFECTIVE_DATE } from '../lib/legalVersion';
 import SocialLinks from '../components/SocialLinks';
+import AppleLicense from '../components/AppleLicense';
 
 
 export function LegalCore({ name }) {
@@ -58,6 +59,7 @@ function LegalPage({ c, title, current, effectiveDate, children }) {
         </div>
       </header>
       <LegalNavigation c={c} current={current} />
+      <AppleLicense />
       {children}
       <LegalSupplement kind={current === 'TermsOfService' ? 'terms' : 'privacy'} />
       <footer className="legal-contact">
