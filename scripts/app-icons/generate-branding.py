@@ -40,8 +40,8 @@ def generate(root, data, sha, out):
             replace(RES+f'mipmap-anydpi-v{api}/{name}.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
             # The fireworks belong to the standard icon only.
             replace(RES+f'mipmap-anydpi-v{api}/{name}.xml','@drawable/ic_launcher_backdrop','@color/ic_launcher_background')
-    replace(RES+'drawable/splash.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
-    replace(RES+'values/styles.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
+    for name in ('drawable/splash.xml', 'values/styles.xml'):
+        replace(RES+name,'@drawable/movo_splash_mark','@drawable/movo_seasonal_foreground')
     save('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',master)
     # Keep an owner-selected seasonal icon in dark mode, including any source transparency.
     save('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark.png',rgba)
@@ -61,6 +61,21 @@ def generate(root, data, sha, out):
     save('store/google-play-icon.png',master.resize((512,512),Image.Resampling.LANCZOS).convert('RGBA'))
     if len(files['store/google-play-icon.png'])>1024*1024: raise ValueError('Google Play icon exceeds 1024 KB')
     save('store/apple-icon.png',master)
+    # Icon Composer takes precedence over the catalog. Keep a selected seasonal master
+    # intact on modern iOS too, with no default wallet effects or firework layer.
+    native = 'ios/App/App/AppIcon.icon/'
+    files[native+'Assets/Wallet.png'] = files['store/apple-icon.png']
+    recipe = {
+        'fill': {'solid': 'gray:1.00000,1.00000'},
+        'groups': [{
+            'layers': [{'name': 'Approved artwork', 'image-name': 'Wallet.png', 'glass': False}],
+            'specular': False,
+            'shadow': {'kind': 'none', 'opacity': 0},
+            'translucency': {'enabled': False, 'value': .5},
+        }],
+        'supported-platforms': {'squares': ['iOS']},
+    }
+    files[native+'icon.json'] = (json.dumps(recipe, indent=2)+'\n').encode()
     for path,content in files.items():
         dst=(out/path); dst.parent.mkdir(parents=True,exist_ok=True); dst.write_bytes(content)
     record={'masterSha256':sha,'files':{p:digest(v) for p,v in sorted(files.items())}}

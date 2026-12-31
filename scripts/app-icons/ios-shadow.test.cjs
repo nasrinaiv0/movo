@@ -11,6 +11,29 @@ const assets = path.join(root, 'Assets.xcassets');
 const catalog = set => JSON.parse(fs.readFileSync(path.join(assets, set, 'Contents.json'))).images;
 const digest = data => createHash('sha256').update(data).digest('hex');
 
+test('both standard launchers use native glass without highlights, a shadow or a baked-in tint', () => {
+  const project = fs.readFileSync(path.join(root, '../App.xcodeproj/project.pbxproj'), 'utf8');
+  const wallet = fs.readFileSync(path.join(assets, 'AppIcon-Plain.appiconset/AppIcon-Plain-Dark.png'));
+  for (const name of ['AppIcon', 'AppIcon-Plain']) {
+    const dir = name + '.icon';
+    assert.ok(project.includes('folder.iconcomposer.icon; path = ' + dir + ';'), dir);
+    assert.ok(project.includes('/* ' + dir + ' in Resources */,'));
+    const recipe = JSON.parse(fs.readFileSync(path.join(root, dir, 'icon.json')));
+    assert.ok(recipe.features.includes('refractivity'));
+    assert.ok(recipe['supported-platforms'].squares.includes('iOS'));
+    const glass = recipe.groups.at(-1);
+    assert.ok(glass.refractivity.enabled && glass.refractivity.strength > 0 && glass.refractivity.depth > 0);
+    assert.ok(glass.translucency.enabled && glass['blur-material'] > 0);
+    assert.equal(glass.specular, false);
+    assert.equal(glass.shadow.opacity, 0);
+    assert.equal(glass.layers[0].glass, true);
+    const artwork = recipe.groups.flatMap(group => group.layers.map(layer => layer['image-name']));
+    assert.deepEqual(artwork, name === 'AppIcon' ? ['Fireworks.png', 'Wallet.png'] : ['Wallet.png']);
+    assert.deepEqual(fs.readdirSync(path.join(root, dir, 'Assets')).sort(), artwork);
+    assert.ok(wallet.equals(fs.readFileSync(path.join(root, dir, 'Assets/Wallet.png'))));
+  }
+});
+
 test('all ten iOS icons pair the reviewed opaque default with a transparent dark appearance', () => {
   const project = fs.readFileSync(path.join(root, '../App.xcodeproj/project.pbxproj'), 'utf8');
   const swift = fs.readFileSync(path.join(root, 'MovoNativePlugin.swift'), 'utf8').match(/alternateIcons: Set<String> = \[([^\]]+)\]/)[1];

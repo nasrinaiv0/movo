@@ -1,0 +1,53 @@
+{
+  "features": [
+    "refractivity"
+  ],
+  "fill": {
+    "linear-gradient": [
+      "gray:0.22000,1.00000",
+      "gray:0.07500,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  },
+  "groups": [
+    {
+      "name": "Frosted wallet",
+      "layers": [
+        {
+          "image-name": "Wallet.png",
+          "name": "Wallet",
+          "glass": true
+        }
+      ],
+      "specular": false,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "blur-material": 0.12,
+      "translucency": {
+        "enabled": true,
+        "value": 0.22
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.24,
+        "strength": 0.42
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

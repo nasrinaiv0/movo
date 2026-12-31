@@ -1,4 +1,4 @@
-"""Every MOVO app icon, at one size, with one-colour fireworks behind the wallet.
+"""Package the native glass launcher, badge choices and separate web artwork.
 
     python3 scripts/app-icons/launcher-icons.py
 
@@ -21,6 +21,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 PINS = Path(__file__).with_name('launcher-icons.json')
+GLASS = Path(__file__).with_name('glass')
 RES = 'android/app/src/main/res/'
 IOS = 'ios/App/App/Assets.xcassets/'
 DENSITIES = dict(mdpi=48, hdpi=72, xhdpi=96, xxhdpi=144, xxxhdpi=192)
@@ -36,7 +37,7 @@ WALLET = (.1875, .248, .8125, .752)
 MASKABLE = 72 / 82.5
 
 # One firework colour per tile, and how strongly it shows. Faint on purpose (owner, 2026-12-23).
-FIREWORKS = dict(color=((16, 150, 92), .40), mono=((110, 114, 118), .34), white=((236, 238, 240), .32),
+FIREWORKS = dict(glass=((192, 192, 192), .24), color=((16, 150, 92), .40), mono=((110, 114, 118), .34), white=((236, 238, 240), .32),
                  bronze=((222, 152, 104), .42), silver=((204, 212, 220), .36), gold=((240, 198, 98), .38),
                  platinum=((214, 222, 234), .36))
 # Bursts around the wallet: centre x, centre y, radius (shares of the visible tile) and sparks.
@@ -186,13 +187,19 @@ def clear_pair(tone, size, inset=0.0):
     return Image.alpha_composite(sparks(tone, size, inset), wallet), wallet
 
 
-def foreground(tone):
+def foreground(tone, glass=None):
     """Android's 108dp layer at 4 pixels per dp. Launchers show the 72dp in the middle."""
-    layer = placed(mark(tone), 432, SHARE * 72 / 108)
+    if glass is None:
+        layer = placed(mark(tone), 432, SHARE * 72 / 108)
+    else:
+        # This master already includes the 78% optical placement. Apply only the adaptive inset.
+        layer = Image.new('RGBA', (432, 432))
+        layer.paste(glass.resize((288, 288), LANCZOS), (72, 72))
     solid = layer.getchannel('A').load()
+    threshold = 4 if glass is not None else 200
     for y in range(432):
         for x in range(432):
-            if solid[x, y] > 200 and math.hypot(x - 215.5, y - 215.5) > 132:
+            if solid[x, y] > threshold and math.hypot(x - 215.5, y - 215.5) > 132:
                 raise ValueError('The wallet leaves the safe circle')
     return layer
 
@@ -219,19 +226,58 @@ def web_icons(large, maskable, end=''):
     return files
 
 
+def glass_launcher(files):
+    """Only native launchers and listings use the neutral glass. Keep the supplied exports intact."""
+    wallet = (GLASS / 'Wallet.png').read_bytes()
+    apple = (GLASS / 'AppStore.png').read_bytes()
+    files['store/apple-icon.png'] = apple
+    files['store/google-play-icon.png'] = (GLASS / 'GooglePlay.png').read_bytes()
+    with Image.open(BytesIO(wallet), formats=['PNG']) as source:
+        if source.size != (1024, 1024) or source.mode != 'RGBA':
+            raise ValueError('The glass wallet needs a transparent 1024px layer')
+        low, high = source.getextrema()[3]
+        if low != 0 or high in (0, 255):
+            raise ValueError('The glass wallet needs a clear background and translucent panes')
+        plain = source.copy()
+    light = sparks('glass', 1024)
+    large = Image.alpha_composite(light, plain)
+    for name in ('AppIcon', 'AppIcon-Plain'):
+        lit = name == 'AppIcon'
+        catalog = f'{IOS}{name}.appiconset/'
+        # Xcode prefers the layered icon. The standard RGB export also supplies Watch and the store.
+        files[catalog + ('AppIcon-512@2x.png' if lit else 'AppIcon-Plain.png')] = apple
+        files[catalog + name + '-Dark.png'] = png(large) if lit else wallet
+        folder = f'ios/App/App/{name}.icon/Assets/'
+        files[folder + 'Wallet.png'] = wallet
+        if lit:
+            files[folder + 'Fireworks.png'] = png(light)
+    # Android shared one drawable between launcher and splash. The splash keeps its old bytes.
+    files[RES + 'drawable-xxxhdpi/movo_splash_mark.png'] = png(foreground('color'))
+    return large, plain
+
+
 def icons():
     files = {}
     for tone in ('color', 'bronze', 'silver', 'gold', 'platinum'):
         large, plain = clear_pair(tone, 1024)
-        title = '' if tone == 'color' else '-' + tone.title()
-        name = 'AppIcon-512@2x.png' if tone == 'color' else f'AppIcon{title}.png'
-        files[f'{IOS}AppIcon{title}.appiconset/{name}'] = png(apple_default(tone))
-        files[f'{IOS}AppIcon{title}-Plain.appiconset/AppIcon{title}-Plain.png'] = png(apple_default(tone, lit=False))
-        for suffix, dark in [('', large), ('-Plain', plain)]:
-            icon = f'AppIcon{title}{suffix}'
-            files[f'{IOS}{icon}.appiconset/{icon}-Dark.png'] = png(dark)
         files[f'public/shadow/{tone}.png'] = png(large.resize((192, 192), LANCZOS))
         files[f'public/shadow/{tone}-plain.png'] = png(plain.resize((192, 192), LANCZOS))
+        if tone == 'color':
+            maskable, maskable_plain = clear_pair(tone, 512, (1 - MASKABLE) / 2)
+            files['public/icon-192.png'] = files['public/shadow/color.png']
+            files |= web_icons(large, maskable)
+            files |= web_icons(plain, maskable_plain, '-plain')
+            tab = files['public/favicon.png'] = png(plain.resize((32, 32), LANCZOS))
+            files['public/favicon.ico'] = struct.pack(
+                '<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(tab), 22) + tab
+            large, plain = glass_launcher(files)
+        else:
+            title = '-' + tone.title()
+            files[f'{IOS}AppIcon{title}.appiconset/AppIcon{title}.png'] = png(apple_default(tone))
+            files[f'{IOS}AppIcon{title}-Plain.appiconset/AppIcon{title}-Plain.png'] = png(apple_default(tone, lit=False))
+            for suffix, dark in [('', large), ('-Plain', plain)]:
+                icon = f'AppIcon{title}{suffix}'
+                files[f'{IOS}{icon}.appiconset/{icon}-Dark.png'] = png(dark)
         name = 'ic_launcher' if tone == 'color' else 'movo_icon_' + tone
         for density, size in DENSITIES.items():
             small = large.resize((size, size), LANCZOS)
@@ -241,19 +287,8 @@ def icons():
         small = plain.resize((192, 192), LANCZOS)
         files[f'{RES}mipmap-xxxhdpi/{name}_plain.png'] = png(small)
         files[f'{RES}mipmap-xxxhdpi/{name}_plain_round.png'] = png(circular(small))
-        files[f'{RES}drawable-xxxhdpi/{name}_foreground.png'] = png(foreground(tone))
-        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(sparks(tone, 432, 18 / 108))
-        if tone == 'color':
-            files['store/apple-icon.png'] = files[f'{IOS}AppIcon.appiconset/AppIcon-512@2x.png']
-            maskable, maskable_plain = clear_pair(tone, 512, (1 - MASKABLE) / 2)
-            files['public/icon-192.png'] = files['public/shadow/color.png']
-            files |= web_icons(large, maskable)
-            files |= web_icons(plain, maskable_plain, '-plain')
-            files['store/google-play-icon.png'] = files['public/icon-512.png']
-            # Sparks are noise at 32 pixels, so a browser tab gets the wallet alone.
-            tab = files['public/favicon.png'] = png(plain.resize((32, 32), LANCZOS))
-            files['public/favicon.ico'] = struct.pack(
-                '<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(tab), 22) + tab
+        files[f'{RES}drawable-xxxhdpi/{name}_foreground.png'] = png(foreground(tone, plain if tone == 'color' else None))
+        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(sparks('glass' if tone == 'color' else tone, 432, 18 / 108))
     files['public/shadow/platinum-mark.png'] = png(mark('platinum'))
     for tone in ('mono', 'white'):
         files[f'public/shadow/{tone}.png'] = png(clear_pair(tone, 1024)[0].resize((192, 192), LANCZOS))
