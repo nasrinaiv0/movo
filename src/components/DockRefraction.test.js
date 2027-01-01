@@ -1,4 +1,31 @@
-import { lensGeometry, lensOffset, writeLensPixels, CLARITY, PILL_CLARITY, DROP_ZOOM } from './DockRefraction';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { lensGeometry, lensOffset, writeLensPixels, CLARITY, PILL_CLARITY, DROP_ZOOM, LensFilter } from './DockRefraction';
+
+test('the Android material keeps full displacement at both edges and feathers in the frost toward the centre', () => {
+  const lens = lensGeometry(360, 56, 1, 100);
+  const base = new Uint8ClampedArray(lens.width * lens.height * 4), frosted = base.slice();
+  expect(writeLensPixels({ ...lens, frosted: true }, frosted)).toEqual(writeLensPixels(lens, base));
+  const at = (x, y) => (y * lens.width + x) * 4;
+  const mask = (x, y) => frosted[at(x, y) + 2];
+  expect(mask(180, 0)).toBe(0);
+  expect(mask(180, 7)).toBeGreaterThan(0);
+  expect(mask(180, 7)).toBeLessThan(255);
+  expect(mask(180, 28)).toBe(255);
+  expect(mask(180, 55)).toBe(0);
+  expect(mask(7, 28)).toBe(mask(352, 28));
+  for (const x of [0, 1, 7, 28, 179, 358, 359]) {
+    const i = at(x, 28);
+    expect(frosted.slice(i, i + 2)).toEqual(base.slice(i, i + 2));
+  }
+});
+
+test('the mobile filter bends once, without colour separation or a second capture', () => {
+  const html = renderToStaticMarkup(<LensFilter id="test" map={{ width: 360, height: 56, scale: 21, url: 'shape' }} frost={8} />);
+  expect(html.match(/<feDisplacementMap /g)).toHaveLength(1);
+  expect(html.match(/<feImage /g)).toHaveLength(1);
+  expect(html).toContain('stdDeviation="8"');
+  expect(html).not.toContain('mode="screen"');
+});
 
 test('Clarity keeps the reference optics and renders at the display density', () => {
   expect(CLARITY).toMatchObject({ refraction: 120, dispersion: 63, highlight: 100, blur: 0 });

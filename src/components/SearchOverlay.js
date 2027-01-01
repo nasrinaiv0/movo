@@ -8,6 +8,7 @@ import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
 import { openSearchGlass } from '../lib/nativeSheetGlass';
 import { lockPageScroll } from '../lib/scrollLock';
+import { nativePlatform } from '../lib/platform';
 
 const LIMIT = 40;
 /* Amounts are only searchable while balances are visible, so a hidden balance can't be probed by typing numbers. */
@@ -106,6 +107,10 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
     <button type="button" className="search-scrim" data-lg-ignore="" aria-label={tr('Close search')} tabIndex={-1} onClick={() => close()} />
     <div className="search-panel">
       <div className="search-top">
+        {nativePlatform() === 'android' && <svg className="search-arc" viewBox="-48 -48 396 96" preserveAspectRatio="none"
+          aria-hidden="true" focusable="false" data-lg-ignore="">
+          <path d="M-48 48 C150 72 150 -38.4 348 -48" fill="none" stroke="currentColor" strokeWidth="28.8" />
+        </svg>}
         <div className="search-bar">
           <label>
             <Icon name="search" size={18} />

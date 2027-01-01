@@ -16,14 +16,16 @@ export const DROP_ZOOM = 0.08;
 // Largest displacement map rasterized for one surface (device pixels). Larger surfaces use a coarser map: the
 // displacement is smooth, so this only bounds the one-off canvas work, never the sharpness of the page behind.
 export const LENS_PIXEL_BUDGET = 600000;
+// Only a smooth field of offsets and a frost mask. Even a full-height sheet needs no page-sized bitmap.
+const MATERIAL_PIXEL_BUDGET = 96000;
 
 /**
  * Lens optics for a rounded rectangle `w`×`h` with corner `radius` (a capsule when the radius is half the height,
  * which is the default and reproduces the original capsule exactly). Only the band along the rounded edge bends.
  */
-export function lensGeometry(w, h, density, refraction = CLARITY.refraction, radius = h / 2, zoom = 0) {
+export function lensGeometry(w, h, density, refraction = CLARITY.refraction, radius = h / 2, zoom = 0, budget = LENS_PIXEL_BUDGET) {
   const r = Math.max(0, Math.min(Number.isFinite(radius) ? radius : h / 2, w / 2, h / 2));
-  const scale = Math.min(Math.max(1, Math.min(4, density || 1)), Math.sqrt(LENS_PIXEL_BUDGET / Math.max(1, w * h)));
+  const scale = Math.min(Math.max(1, Math.min(4, density || 1)), Math.sqrt(budget / Math.max(1, w * h)));
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), w, h, r,
     reach: r * 214 / 389, bend: r * 155.5 / 389 * refraction / 100, zoom: Math.max(0, Math.min(0.25, Number(zoom) || 0)) };
 }
@@ -77,6 +79,13 @@ export function writeLensPixels(lens, bytes) {
       bytes[tr] = bytes[br] = 127.5 - dx;
       bytes[tl + 1] = bytes[tr + 1] = 127.5 + dy;
       bytes[bl + 1] = bytes[br + 1] = 127.5 - dy;
+      if (lens.frosted) {
+        // The two displacement channels stay untouched. In blue store the blend of sharp refraction
+        // into frost. The offset already follows the rounded corner, so the fade does too.
+        const bend = Math.sqrt(shifts[i] ** 2 + shifts[i + 1] ** 2);
+        const face = Math.max(0, 1 - 1.6 * bend / (lens.bend || 1));
+        bytes[tl + 2] = bytes[tr + 2] = bytes[bl + 2] = bytes[br + 2] = 255 * face * face * (3 - 2 * face);
+      }
       bytes[tl + 3] = bytes[tr + 3] = bytes[bl + 3] = bytes[br + 3] = 255;
     }
   }
@@ -88,7 +97,7 @@ const maps = new Map();
 const MAX_MAPS = 8;
 
 function displacement(lens) {
-  const key = [lens.w, lens.h, lens.r, lens.width, lens.height, lens.bend, lens.zoom, lens.label].join(':');
+  const key = [lens.w, lens.h, lens.r, lens.width, lens.height, lens.bend, lens.zoom, lens.label, lens.frosted].join(':');
   if (maps.has(key)) return maps.get(key);
   const canvas = document.createElement('canvas');
   canvas.width = lens.width;
@@ -119,8 +128,8 @@ const CLARITY_SPLIT = CLARITY.dispersion / 100 * .032;
 const channels = lensChannels(CLARITY_SPLIT);
 
 /** Chromium (web and the Android WebView) can filter a backdrop through SVG; Safari reports `-webkit-backdrop-filter`. */
-function lensSupported(id) {
-  return Boolean(window.CSS?.supports?.('backdrop-filter', `url(#${id})`)) && !window.CSS.supports('-webkit-backdrop-filter', 'none');
+export function lensSupported(id = 'movo-lens') {
+  return typeof window !== 'undefined' && Boolean(window.CSS?.supports?.('backdrop-filter', `url(#${id})`)) && !window.CSS.supports('-webkit-backdrop-filter', 'none');
 }
 
 function cornerRadius(el, w, h) {
@@ -134,43 +143,46 @@ function cornerRadius(el, w, h) {
  * Builds the displacement map for one element's live backdrop: from the element's own size (watched), or from a
  * fixed `size` the caller already knows (a highlight whose width is still animating).
  */
-function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom = 0) {
+function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom = 0, frosted = false) {
   const [map, setMap] = useState(null);
   const sizeKey = size ? `${size.width}x${size.height}` : '';
   useEffect(() => {
     const target = enabled ? getTarget() : null;
     if (!target || !lensSupported(id)) { setMap(null); return undefined; }
     // Keep listening while motion is disabled, so switching it back on restores the tab and chip lenses.
-    const reduce = window.matchMedia(
+    const reduce = window.matchMedia?.(
       '(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)' +
       (zoom ? ', (prefers-reduced-motion: reduce)' : '')
     );
     let last, frame = 0;
     const update = () => {
       frame = 0;
-      if (reduce.matches || (zoom && !glideAllowed())) { last = null; setMap(null); return; }
+      if (reduce?.matches || (zoom && !glideAllowed())) { last = null; setMap(null); return; }
       const width = size ? size.width : target.offsetWidth, height = size ? size.height : target.offsetHeight;
       if (!width || !height) return;
-      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction, cornerRadius(target, width, height), zoom);
-      if (last?.width === lens.width && last?.height === lens.height && last?.r === lens.r) return;
+      // The fixed-size glide core is always a capsule. Do not force a fresh style pass for its radius.
+      const radius = size && zoom ? height / 2 : cornerRadius(target, width, height);
+      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction, radius, zoom,
+        frosted ? MATERIAL_PIXEL_BUDGET : LENS_PIXEL_BUDGET);
+      if (last?.w === width && last?.h === height && last?.width === lens.width && last?.height === lens.height && last?.r === lens.r) return;
       last = lens;
       // Only the lens geometry is rasterized, once per size change.
-      try { setMap(displacement({ ...lens, label: Boolean(size && zoom) })); } catch { setMap(null); }
+      try { setMap(displacement({ ...lens, frosted, label: Boolean(size && zoom) })); } catch { setMap(null); }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
     const watch = !size && typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     watch?.observe(target);
     if (!size) window.addEventListener('resize', schedule);
-    reduce.addEventListener?.('change', update);
+    reduce?.addEventListener?.('change', update);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       watch?.disconnect();
       window.removeEventListener('resize', schedule);
-      reduce.removeEventListener?.('change', update);
+      reduce?.removeEventListener?.('change', update);
     };
     // The target is read when the effect runs, and sizeKey stands for `size`.
-  }, [id, refraction, enabled, sizeKey, zoom]);
+  }, [id, refraction, enabled, sizeKey, zoom, frosted]);
   return map;
 }
 
@@ -179,9 +191,18 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom
  * is still growing toward its new size never shows a gap at its edge. `clear`: the bottom bar's drop bends the bar
  * without splitting it into colour, so no blue or warm fringe (owner, 2026-12-15: "remove that bluish effect").
  */
-export function LensFilter({ svgRef, id, map, clear = false }) {
+export function LensFilter({ svgRef, id, map, clear = false, frost = 0 }) {
   return <svg ref={svgRef} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
-    {map && <defs>
+    {map && (frost > 0 ? <defs>
+      <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width} height={map.height} colorInterpolationFilters="sRGB">
+        <feImage href={map.url} result="shape" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
+        <feDisplacementMap in="SourceGraphic" in2="shape" scale={map.scale} xChannelSelector="R" yChannelSelector="G" result="bent" />
+        <feColorMatrix in="shape" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" result="face" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation={frost} edgeMode="duplicate" result="soft" />
+        <feComposite in="soft" in2="face" operator="in" result="interior" />
+        <feComposite in="interior" in2="bent" operator="over" />
+      </filter>
+    </defs> : <defs>
       <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width * 3} height={map.height * 2} colorInterpolationFilters="sRGB">
         <feFlood floodColor="rgb(128,128,128)" result="flat" />
         <feImage href={map.url} result="shape" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
@@ -198,7 +219,7 @@ export function LensFilter({ svgRef, id, map, clear = false }) {
           <feBlend in="rg" in2="blue" mode="screen" />
         </>}
       </filter>
-    </defs>}
+    </defs>)}
   </svg>;
 }
 
@@ -206,13 +227,13 @@ const barOf = svg => svg?.parentElement || null;
 const pillOf = svg => svg?.parentElement?.querySelector('.nav-pill') || null;
 
 /** The whole bar, with the Glass setting on (Clarity, 120% refraction). */
-export default function DockRefraction() {
+export default function DockRefraction({ frost = 0 }) {
   const ref = useRef(null);
-  const map = useLensMap(() => barOf(ref.current), 'movo-lens', CLARITY.refraction);
+  const map = useLensMap(() => barOf(ref.current), 'movo-lens', CLARITY.refraction, true, null, 0, frost > 0);
   // A backdrop filter on the nav itself would isolate its children from the scrolling page.
   // Put the glass behind them so the selected button can refract the live view too.
   return <>
-    <LensFilter svgRef={ref} id="movo-lens" map={map} />
+    <LensFilter svgRef={ref} id="movo-lens" map={map} frost={frost} />
     {map && <span className="dock-lens" aria-hidden="true" />}
   </>;
 }
@@ -241,10 +262,10 @@ export const LensContext = createContext(false);
  * `size` builds the map from a size the caller already knows instead of watching the element; `zoom` magnifies the
  * whole face slightly (moving drops of glass only).
  */
-export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.refraction, size = null, zoom = 0 } = {}) {
+export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.refraction, size = null, zoom = 0, frost = 0 } = {}) {
   const on = useContext(LensContext) && enabled;
   const id = 'movo-lens-' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const map = useLensMap(() => ref.current, id, refraction, on, size, zoom);
+  const map = useLensMap(() => ref.current, id, refraction, on, size, zoom, frost > 0);
   useEffect(() => {
     const el = ref.current;
     if (!el || !map) return undefined;
@@ -253,5 +274,5 @@ export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.r
     return () => { el.style.removeProperty('--lens-filter'); el.removeAttribute('data-lens'); };
   }, [ref, id, map]);
   // Moving chips pass over translucent surfaces, just like the dock's clear drop.
-  return on ? <LensFilter id={id} map={map} clear={zoom > 0} /> : null;
+  return on ? <LensFilter id={id} map={map} clear={zoom > 0} frost={frost} /> : null;
 }

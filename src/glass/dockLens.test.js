@@ -88,6 +88,20 @@ test('the lens follows a page that changes by itself, and a hidden selection is 
   detach();
 });
 
+test('an idle lens keeps its shape on scroll and refreshes its tint when appearance changes', () => {
+  const { nav, pill } = bar(); const fake = fakeKit();
+  const animate = jest.spyOn(fake.scene, 'animate');
+  const detach = attachDockLens(fake.kit, fake.scene, nav, fake.surface);
+  fake.step(); fake.step(); fake.step();
+  expect(fake.drawn).toHaveLength(1);
+  expect(animate).toHaveBeenCalledWith(expect.any(Function), { movesLayout: false });
+  pill.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+  fake.scene.appearance = 'dark'; fake.step();
+  expect(fake.drawn).toHaveLength(2);
+  expect(fake.drawn[1][1].tint).toEqual([1, 1, 1, 0.2]);
+  detach();
+});
+
 test('a bar that has not been laid out gets no lens', () => {
   const nav = document.createElement('nav'); nav.innerHTML = '<span class="nav-pill"></span><button class="nav-item"></button>';
   const fake = fakeKit();

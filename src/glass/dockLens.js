@@ -51,8 +51,7 @@ export function attachDockLens(kit, scene, nav, surface) {
   let layout = barLayout(nav);
   if (!layout) return null;
   const machine = kit.createLensMachine(layout, restingIndex(pill), { profile: 'tabBar', reducedMotion: () => scene.reducedMotion });
-  const computed = rgbaOf(getComputedStyle(pill).backgroundColor);
-  const colour = computed && computed[3] > 0 ? computed : RESTING_PILL;
+  let appearance, colour, settled = false;
 
   // The pill and the icons are drawn in the glass only from a touch until the lens has settled, so it can magnify them.
   pill.setAttribute('data-lg-ignore', ''); // the page's own pill is never part of the glass's picture
@@ -60,14 +59,27 @@ export function attachDockLens(kit, scene, nav, surface) {
   const labels = on => { if (on !== inGlass) { inGlass = on; nav.toggleAttribute('data-glass-icons', on); surface.update({ labelsInGlass: on }); } };
 
   const stop = scene.animate((now, dt) => {
+    if (appearance !== scene.appearance || !colour) {
+      appearance = scene.appearance;
+      const computed = rgbaOf(getComputedStyle(pill).backgroundColor);
+      colour = computed && computed[3] > 0 ? computed : RESTING_PILL;
+      settled = false;
+    }
+    if (settled && !inGlass) return false;
     const frame = machine.advance(dt, now);
-    if (!machine.touching && !frame.moving) labels(false);
+    settled = !machine.touching && !frame.moving;
+    if (settled) labels(false);
     const hidden = !inGlass || (pill.classList.contains('hidden') && !machine.touching);
     surface.setShapes(dockShapes(kit.lensShapes(hidden ? { ...frame, pillAlpha: TRACE } : frame, { bar: 'capsule', segment: null, restBar: layout.bar }), colour, scene.appearance === 'dark'), 'lens');
     return frame.moving;
-  });
+  }, { movesLayout: false });
   const point = x => { const box = nav.getBoundingClientRect(); return { x: x - box.left, y: box.height / 2 }; };
-  const select = to => { if (to !== machine.selected) machine.select(to, inGlass); scene.requestFrame(); };
+  const select = to => {
+    if (to === machine.selected && !inGlass) return;
+    if (to !== machine.selected) machine.select(to, inGlass);
+    settled = false;
+    scene.requestFrame();
+  };
   pill._movoLens = {
     hold(at, x) { labels(true); machine.press(at, point(x), performance.now()); scene.requestFrame(); },
     move(x) { machine.move(point(x)); scene.requestFrame(); },
@@ -82,6 +94,7 @@ export function attachDockLens(kit, scene, nav, surface) {
   follow.observe(pill, { attributes: true, attributeFilter: ['style', 'class', 'data-glide-at'] });
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
     layout = barLayout(nav) || layout;
+    settled = false;
     machine.layout(layout);
     surface.update(kit.lensRoom(layout, 'tabBar'));
     scene.requestFrame();

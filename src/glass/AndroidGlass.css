@@ -1,0 +1,130 @@
+/* Only the live WebView backdrop is bent. The actual buttons, text and focus rings stay sharp. */
+.movo-app[data-android-glass] {
+  --android-bar: rgba(var(--glass-tint), clamp(.36, calc(var(--glass-fill) + .1), .88));
+  --android-lift: 0 4px 16px rgb(0 0 0 / .09);
+}
+.movo-app.theme-dark[data-android-glass] {
+  --android-bar: rgba(var(--glass-tint), clamp(.38, calc(var(--glass-fill) + .14), .84));
+  --android-lift: 0 4px 16px rgb(0 0 0 / .2);
+}
+.movo-app[data-android-glass] [data-glass="header"][data-lens] {
+  --header-glass-fill: var(--android-bar);
+  --header-glass-filter: var(--lens-filter);
+  box-shadow: var(--android-lift);
+}
+/* The dock owns its own frost. Keep the full-width fallback only until the map is available. */
+.movo-app.web-glass.platform-android.glass-on.layout-phone[data-android-glass] .bottom-fade:has(~ nav.bottom-nav > .dock-lens) {
+  display: none;
+}
+.movo-app.web-glass.platform-android.glass-on[data-android-glass] nav.bottom-nav:has(> .dock-lens) {
+  box-shadow: var(--android-lift);
+  background: transparent;
+}
+.movo-app.web-glass.platform-android.glass-on[data-android-glass] nav.bottom-nav > .dock-lens {
+  background: var(--android-bar);
+}
+/* At rest the system selection is a quiet fill. Only the moving, unscaled lens needs another filter. */
+.movo-app.web-glass.platform-android.glass-on[data-android-glass] nav.bottom-nav:has(#movo-pill-lens) > .nav-pill:not(.hidden, .is-gliding) {
+  background-image: none;
+  backdrop-filter: none;
+}
+/* Keep the same progressive scroll edge with three samples rather than stacking five live blurs. */
+.movo-app.platform-android[data-android-glass] .screen-header > .scroll-edge > :is(i:nth-child(2), i:nth-child(4)) {
+  display: none;
+}
+/* A dim, sharp page under a sheet. The panel itself softens only the area it covers. */
+.movo-app.platform-android.glass-on[data-android-glass] :is(.sheet-backdrop, .movo-ai-consent-backdrop) {
+  background: rgb(0 0 0 / .2);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.movo-app.platform-android.theme-dark.glass-on[data-android-glass] :is(.sheet-backdrop, .movo-ai-consent-backdrop) {
+  background: rgb(0 0 0 / .3);
+}
+.movo-app.platform-android.glass-on[data-android-glass] :is([data-glass="sheet"], [data-glass="alert"], [data-glass="menu"])[data-lens]:not(.closing) {
+  background: var(--glass-panel-tint);
+  backdrop-filter: var(--lens-filter);
+}
+.movo-app.platform-android.glass-on[data-android-glass] [data-glass="close"][data-lens] {
+  background: var(--glass-control-tint);
+  backdrop-filter: var(--lens-filter);
+}
+.movo-app.platform-android.glass-on[data-android-glass] [data-glass="quick-add"][data-lens] {
+  background: var(--android-bar);
+  backdrop-filter: var(--lens-filter);
+  box-shadow: var(--android-lift);
+}
+.movo-app.platform-android.glass-on[data-android-glass] [data-glass="quick-add"][data-lens]::before {
+  content: none;
+}
+.movo-app.platform-android.glass-on[data-android-glass] [data-glass="primary"][data-lens] {
+  background: rgba(var(--accent-rgb), .94);
+  backdrop-filter: var(--lens-filter);
+}
+/* Match SheetGlass.showGuide's private scene. A curved accent band crosses an opaque background.
+   Neither transactions nor the keyboard ever appear in the refracting layer. */
+.search-arc { display: none; }
+.movo-app.platform-android.layout-phone[data-android-glass] .search-overlay:has(.search-bar[data-lens]) {
+  --search-glow: .16;
+  --search-band: .10;
+  --search-base: rgba(255, 255, 255, .28);
+  background: radial-gradient(84vw 38vh at 18% calc(max(14px, env(safe-area-inset-top)) + 48px), rgba(var(--accent-rgb), var(--search-glow)), transparent), var(--bg);
+  overflow: clip;
+}
+.movo-app.platform-android.layout-phone.theme-dark[data-android-glass] .search-overlay:has(.search-bar[data-lens]) {
+  --search-glow: .27;
+  --search-band: .18;
+  --search-base: linear-gradient(135deg, rgb(255 255 255 / .10), rgb(255 255 255 / .045) 55%, rgb(255 255 255 / .085)), rgba(28, 28, 28, .28);
+}
+.movo-app.platform-android.layout-phone[data-android-glass] .search-overlay:has(.search-bar[data-lens]) .search-scrim {
+  background: none;
+  backdrop-filter: none;
+}
+.movo-app.platform-android.layout-phone[data-android-glass] .search-panel:has(.search-bar[data-lens]) {
+  background: transparent;
+  animation-fill-mode: backwards;
+  box-shadow: none;
+}
+.movo-app.platform-android.layout-phone[data-android-glass] .search-top:has(.search-bar[data-lens]) {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.movo-app.platform-android.layout-phone[data-android-glass] .search-top:has(.search-bar[data-lens]) .search-arc {
+  display: block;
+  grid-area: 1 / 1;
+  position: absolute;
+  inset-inline-start: -48px;
+  bottom: 10px;
+  overflow: visible;
+  width: calc(100% + 96px);
+  max-width: none;
+  height: 96px;
+  color: var(--accent);
+  opacity: var(--search-band);
+  pointer-events: none;
+}
+[dir="rtl"] .search-arc { transform: scaleX(-1); }
+.movo-app.platform-android.layout-phone[data-android-glass] .search-bar[data-lens] {
+  position: relative;
+  background: var(--search-base);
+  backdrop-filter: var(--lens-filter);
+  box-shadow: var(--android-lift);
+}
+.movo-app.platform-android.layout-phone .search-top .search-bar input {
+  caret-color: var(--accent-ink);
+  font-size: max(17px, calc(17px * var(--font-scale, 1)), 1rem) !important;
+}
+.movo-app.platform-android.layout-phone .search-cancel { font-size: 1rem; font-weight: 500; min-height: 48px; }
+.movo-app.platform-android.layout-phone .search-clear > span { background: var(--muted); color: var(--bg); }
+.movo-app.platform-android.layout-phone .search-clear:active > span { opacity: .7; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.platform-android[data-android-glass] {
+    --header-glass-filter: none;
+    --header-glass-fill: var(--card-solid);
+  }
+  .movo-app.platform-android.glass-on[data-android-glass] :is(.sheet, .select-menu, .confirm-dialog) {
+    background: var(--card-solid);
+    backdrop-filter: none;
+  }
+}
