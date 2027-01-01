@@ -37,3 +37,11 @@ python3 -B scripts/test-ios-simulator-smoke.py
 Review the [iOS builds for this branch](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml?query=branch%3Aui%2Fios-native-controls-20270101) and both device jobs. The iPhone XCTest records Home at rest and after scrolling, the settings switch before and after a tap and restore, plus the Glass clarity and Text size sections. Verify Gemini, large text, right-to-left layout, VoiceOver, Reduce Transparency, rapid tab changes, rotation, drag cancellation and restoring from the background on a physical device before publishing.
 
 No schema, entitlement, receipt, signing or deployment change. To roll back, revert this change on a reviewed branch and rebuild web and iOS together. No database operation is needed. A web bundle on an older binary keeps its web controls through capability detection.
+
+## Recovery test follow-up
+
+1 January 2027 · Codex · [PR #554](https://github.com/nasrinaiv0/movo/pull/554)
+
+[Phase 1 on 8d921f5](https://github.com/nasrinaiv0/movo/actions/runs/53123169824) and the first local production build passed. A repeat local run caught a timing assumption in `src/AppPreferenceIsolation.test.js`. The test allowed the asynchronous retry one 90 ms pause before it expected Home. With the same fictional ledger delayed for 110 or 180 ms, the check could run before the read finished. The original assertion at line 165 failed with a 180 ms response. The app eventually restored the correct balance.
+
+The test now deliberately holds the response. It checks that the retry reaches the ledger, navigation stays hidden and no empty workspace is persisted while the request is pending. Once released, the test waits for navigation and verifies the saved opening balance of 429.35. Each wait is bounded. The same delayed case passed, followed by all 44 account-isolation tests. No app, session, storage or entitlement behavior changed. Reverting this follow-up restores the previous timing-sensitive test.

@@ -16,6 +16,8 @@ Codex · [fix/pin-failed-simulator-attempt-20261230](https://github.com/nasrinai
 
 ## 2027-01-01 — Home balance and native iOS controls
 
+**[PR #554](https://github.com/nasrinaiv0/movo/pull/554) · Codex** · [Recovery timing regression](engineering/updates/2027-01-01-ios-home-and-native-controls.md#recovery-test-follow-up). A delayed ledger read exposed a fixed 90 ms wait. The test now checks that no empty workspace is saved during the read and verifies the balance after release. All 44 isolation tests passed. No runtime change. Follow the PR for CI on the new commit.
+
 Codex · [iOS controls branch](https://github.com/nasrinaiv0/movo/tree/ui/ios-native-controls-20270101) · [Investigation, checks and rollback](engineering/updates/2027-01-01-ios-home-and-native-controls.md). Home now keeps the month and amount visible as the header moves. The iOS host draws the shared switches and selected controls in transactions, Money Flow, Appearance and legal navigation. WebKit retains the accessible, interactive controls. Verified 121 focused tests, 89 simulator orchestration tests and 16 local scenarios across WebKit and Chromium. [Track the review and native CI](https://github.com/nasrinaiv0/movo/pulls?q=is%3Apr+head%3Aui%2Fios-native-controls-20270101). Device acceptance and release remain separate.
 
 ## 2026-12-30 — Simulator retries during IPA and AAB requests
