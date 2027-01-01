@@ -69,6 +69,24 @@ class LauncherArtworkTest(unittest.TestCase):
                 self.assertGreater(brightness(898), brightness(860) + 4)
                 self.assertGreater(brightness(898), brightness(925) + 18)
 
+    def test_round_clasp_and_pouch_corners_roll_off_without_a_bright_outline(self):
+        for name in ['store/google-play-icon.png', 'ios/App/App/AppIcon.icon/Assets/Wallet.png']:
+            with self.subTest(name=name), Image.open(self.root/name) as glass:
+                def pixel(x, y):
+                    return glass.getpixel((round(x*glass.width/1024), round(y*glass.height/1024)))
+                # A half-circle cap turns away before the old square-ended clasp. The
+                # pouch also rolls away earlier, leaving clear pixels outside the arc.
+                for x, y in [(930, 612), (930, 711), (853, 801), (153, 245)]:
+                    self.assertLess(pixel(x, y)[3], 5)
+                for x, y in [(932, 661), (918, 612), (818, 799), (181, 249)]:
+                    self.assertGreater(pixel(x, y)[3], 32)
+                def light(x, y):
+                    r, _, _, alpha = pixel(x, y)
+                    return r * alpha / 255
+                self.assertLess(light(169, 247), light(217, 247) - 5)
+                self.assertLess(light(137, 735), light(173, 735) - 3)
+                self.assertLess(light(933, 660), light(918, 660))
+
     def test_translucent_clasp_fits_inside_android_adaptive_mask(self):
         with Image.open(self.root / g.RES / 'drawable-xxxhdpi/ic_launcher_foreground.png') as image:
             # Include the translucent pane. The old opaque-pixel cutoff missed the whole clasp.

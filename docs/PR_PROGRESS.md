@@ -1,3 +1,7 @@
+## 2027-01-01 — Rounded glass wallet and offline icon studio
+
+**[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Artwork, validation and rollback](engineering/updates/2027-01-01-rounded-glass-kit.md). The owner requested softer curves and a live demonstration of the glass over a photograph. Rounded the clasp, shaded the corners inward, checked all 119 pinned assets and verified the separate studio in Chromium and WebKit. All ten workflows passed on the [first revision](https://github.com/nasrinaiv0/movo/commit/4500e0c8f815800ce39762d22b1221a56a06b0ad). See the PR for checks on the revised artwork. Installed appearances still need device review.
+
 ## 2026-12-31 — Frosted wallet for native launchers and store images
 
 Codex · [ui/clear-glass-launcher-20261231](https://github.com/nasrinaiv0/movo/tree/ui/clear-glass-launcher-20261231) · [Artwork, platform changes, verification and rollback](engineering/updates/2026-12-31-clear-glass-launcher.md). Keep the pouch edge visible through the translucent clasp. Separate the Android splash and web icons from the new launcher. Preserve both fireworks settings, alternate icon names and the seasonal override. Inspected the exported images on multiple backgrounds and reproduced 119 pinned files. Local checks passed for 144 Node tests, 59 Python tests and both Java launcher suites. Three Apple checks require macOS. Follow the PR for native CI and device review.
