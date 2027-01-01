@@ -1,7 +1,8 @@
-// The glass bridge accepts only Wallet filters, the five account actions and NasrinAI's fixed buttons.
-// It never reads an input value, a chat message, a draft, a notice, or arbitrary button text.
+// Only fixed interface controls cross this bridge. WebKit owns events and accessibility.
+// Never read input values, messages, drafts or notices.
 import { t as tr } from './i18n';
 import { iconPng } from './nativeIcon';
+import { FACE, FORM_CONTROLS, SYSTEM_CONTROLS, settingsControl, typeSample } from './nativeSettingsControls';
 import { MOVO_FINANCIAL_SUGGESTIONS, CHAT_SHORTCUT_LABELS } from './movoPrompts';
 
 const FILTER = '.wallet-chip-bar > .chip-row > button[data-chip]';
@@ -25,6 +26,7 @@ const MAX_CONTROLS = 20; // ControlGlass.swift refuses more
 const SHORTCUT_FADE = 28; // the row fades out over its last 28px (App.css)
 const selectorOf = list => list.map(([selector]) => selector);
 const SELECTOR = [FILTER, ...selectorOf(ACCOUNT), ...selectorOf(CHAT)].join(',');
+const ALL_CONTROLS = SELECTOR + ',' + FORM_CONTROLS;
 const SKIP = '[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]';
 const FILTER_ATTR = 'data-native-filter';
 const ACTION_ATTR = 'data-native-action';
@@ -75,8 +77,10 @@ function chatControl(node, kind, frame, view) {
 }
 
 function measure(node, pressed, view) {
+  const form = node.matches(FORM_CONTROLS);
   const chat = CHAT.find(([selector]) => node.matches(selector))?.[1];
-  if ((node.disabled && !chat) || node.closest(SKIP)) return null;
+  if (form ? node.closest('[hidden], [inert], [aria-hidden="true"]') :
+    (node.disabled && !chat) || node.closest(SKIP)) return null;
   const box = node.getBoundingClientRect();
   const viewport = view.visualViewport;
   const x = box.left - (viewport?.offsetLeft || 0);
@@ -85,7 +89,7 @@ function measure(node, pressed, view) {
   if (![x, y, width, height].every(Number.isFinite) || width < 8 || height < 6 || x < 0 || y < 0 ||
       x + width > (viewport?.width || view.innerWidth) || y + height > (viewport?.height || view.innerHeight)) return null;
   const style = view.getComputedStyle(node);
-  if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return null;
+  if (style.display === 'none' || style.visibility === 'hidden' || (style.opacity === '0' && !node.hasAttribute(FACE))) return null;
   // A fixed toolbar, popover, or a clipped scroll container can cover a control.
   const doc = node.ownerDocument;
   if (doc.elementFromPoint) {
@@ -93,6 +97,13 @@ function measure(node, pressed, view) {
     if (!node.contains(hit)) return null;
   }
   const frame = { x, y, width, height, font:parseFloat(style.fontSize) || 14, pressed: pressed === node };
+  if (form) {
+    // Leave focus rings and any clipped or obscured controls in the web view.
+    if (node.contains(doc.activeElement) && doc.activeElement.matches(':focus-visible')) return null;
+    if (doc.elementFromPoint && [y + 3, y + height - 3].some(edge =>
+      !node.contains(doc.elementFromPoint(x + width / 2, edge)))) return null;
+    return settingsControl(node, frame, pressed, view);
+  }
   if (node.matches(FILTER)) {
     if (node.childElementCount) return null;
     const title = node.textContent.trim();
@@ -123,6 +134,7 @@ export function startControlGlass(bridge) {
     for (const el of mirrored) {
       el.removeAttribute(FILTER_ATTR);
       el.removeAttribute(ACTION_ATTR);
+      el.removeAttribute(FACE);
     }
     mirrored = [];
   };
@@ -136,14 +148,22 @@ export function startControlGlass(bridge) {
   async function render() {
     frame = 0;
     if (stopped || timer) return;
-    const app = doc.querySelector('.movo-app.glass-on');
-    if (!app || !root.classList.contains('ios-control-glass') || root.classList.contains('ios-reduce-transparency') ||
+    const app = doc.querySelector('.movo-app');
+    const native = root.classList.contains('ios-native-controls');
+    const glass = app?.classList.contains('glass-on') && !root.classList.contains('ios-reduce-transparency') &&
+      !root.classList.contains('ios-increase-contrast');
+    if (!app || !root.classList.contains('ios-control-glass') || (!glass && !native) ||
         doc.hidden || (view.visualViewport?.scale || 1) !== 1 ||
-        app.querySelector('.sheet-backdrop, .confirm-layer, [aria-modal="true"]:not(.movo-intro), .search-overlay, .log-prompt')) {
+        app.querySelector('.confirm-layer, [aria-modal="true"]:not(.movo-intro, .sheet), .search-overlay, .log-prompt')) {
       clear(); return;
     }
-    const scope = app.querySelector('.movo-intro, .auth-card') || app;
-    const nodes = scope.querySelectorAll(SELECTOR);
+    const stack = app.querySelectorAll('.sheet-backdrop');
+    const sheet = stack[stack.length - 1];
+    if (sheet && (!native || !sheet.querySelector('.sheet:not(.dragging, .closing)'))) { clear(); return; }
+    const scope = sheet || app.querySelector('.movo-intro, .auth-card') || app;
+    const forms = glass ? FORM_CONTROLS : SYSTEM_CONTROLS;
+    const selector = sheet || !glass ? forms : native ? ALL_CONTROLS : SELECTOR;
+    const nodes = scope.querySelectorAll(selector);
     watchComposer(scope.querySelector(COMPOSER));
     if (!nodes.length || entering(nodes, app)) { clear(); return; }
     const controls = [], next = [];
@@ -165,7 +185,8 @@ export function startControlGlass(bridge) {
       // Leave the web buttons alone until every icon and title is ready.
       const artwork = [];
       controls.forEach((item, i) => {
-        if (item.kind === 'filter' || item.kind === 'email') return;
+        if (['filter','email','switch','slider','swatch','segments'].includes(item.kind)) return;
+        if (item.kind === 'sample') { item.icon = typeSample(next[i]); return; }
         artwork.push(iconPng(next[i].querySelector('svg'), item.kind === 'google').then(icon => { item.icon = icon; }));
       });
       if (artwork.length) await Promise.all(artwork);
@@ -174,9 +195,10 @@ export function startControlGlass(bridge) {
       last = key;
       const result = await bridge.setControlGlass(payload);
       if (request !== revision || stopped) return;
-      if (!result?.shown) { restore(); return; }
+      if (!result?.shown) { last = ''; restore(); return; }
       mirrored = next;
-      mirrored.forEach((el, i) => el.setAttribute(controls[i].kind === 'filter' ? FILTER_ATTR : ACTION_ATTR, ''));
+      mirrored.forEach((el, i) => el.setAttribute(el.matches(FORM_CONTROLS) ? FACE :
+        controls[i].kind === 'filter' ? FILTER_ATTR : ACTION_ATTR, ''));
     } catch { if (request === revision) clear(); }
   }
   function schedule() {
@@ -188,7 +210,9 @@ export function startControlGlass(bridge) {
     timer = view.setTimeout(() => { timer = 0; schedule(); }, 90);
   }
   function press(event) {
-    const next = event.type === 'pointerdown' ? event.target.closest?.(SELECTOR) : null;
+    const control = event.type === 'pointerdown' ? event.target.closest?.(ALL_CONTROLS) : null;
+    // A segment holds its own button. Other buttons must not trigger layout reads.
+    const next = control ? event.target.closest('button') || control : null;
     if (next === pressed) return;
     pressed = next;
     schedule();
@@ -196,7 +220,12 @@ export function startControlGlass(bridge) {
   function visibility() { if (doc.hidden) clear(); else schedule(); }
   const observer = new view.MutationObserver(schedule);
   observer.observe(root, { subtree:true, childList:true, characterData:true, attributes:true,
-    attributeFilter:['class','aria-pressed','aria-disabled','aria-hidden','disabled','hidden','inert','aria-modal','dir'] });
+    attributeFilter:['class','aria-pressed','aria-checked','aria-current','aria-selected','aria-disabled','aria-hidden',
+      'disabled','hidden','inert','aria-modal','dir','data-ios-level','data-ios-switch','data-ios-preview'] });
+  // The native header, side rail and text scale can change without a window resize.
+  // Observe their variables on the root only, never every animated inline style.
+  const insets = new view.MutationObserver(schedule);
+  insets.observe(root, { attributes:true, attributeFilter:['style'] });
   const resize = view.ResizeObserver ? new view.ResizeObserver(schedule) : null;
   resize?.observe(doc.body);
   // The message box grows as someone types, which moves the shortcuts above it without any other change to the page.
@@ -219,6 +248,7 @@ export function startControlGlass(bridge) {
   return () => {
     stopped = true;
     observer.disconnect();
+    insets.disconnect();
     resize?.disconnect();
     for (const [target, name, listener] of events) target?.removeEventListener(name, listener, true);
     view.cancelAnimationFrame(frame);

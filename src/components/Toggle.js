@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { systemSwitch } from '../lib/systemSwitch';
 import { useToggleSquash } from '../lib/toggleSquash';
 import './Toggle.css';
@@ -62,13 +62,15 @@ function DrawnToggle({ id, checked, onChange, label, disabled, reason, described
   const slide = useSlide({ checked, disabled, onCommit: onChange,
     onSlide: (button, position) => {
       button.setAttribute('data-dragging', '');
+      button.dataset.iosPreview = String(position >= .5);
       button.style.setProperty('--toggle-position', position);
     },
     onEnd: button => {
       button.removeAttribute('data-dragging');
+      delete button.dataset.iosPreview;
       button.style.removeProperty('--toggle-position');
     } });
-  return <button id={id} type="button" role="switch" aria-checked={!!checked} aria-label={label}
+  return <button id={id} type="button" role="switch" data-ios-switch={!!checked} aria-checked={!!checked} aria-label={label}
     aria-describedby={describedBy || undefined} aria-disabled={disabled || undefined}
     disabled={disabled} title={disabled ? reason : undefined} data-no-edge-swipe=""
     className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`} {...slide.handlers}
@@ -91,7 +93,7 @@ function SystemToggle({ id, checked, onChange, label, disabled, reason, describe
       sliding.current = false;
     },
     onEnd: () => setPreview(null) });
-  return <label className="toggle toggle-system" title={disabled ? reason : undefined} data-no-edge-swipe="" {...slide.handlers}
+  return <label className="toggle toggle-system" data-ios-switch={shown} title={disabled ? reason : undefined} data-no-edge-swipe="" {...slide.handlers}
     onClick={e => { if (!sliding.current && e.target === e.currentTarget && slide.endsSlide(e)) e.preventDefault(); }}>
     <input id={id} type="checkbox" switch="" role="switch" aria-label={label} aria-describedby={describedBy || undefined}
       checked={shown} disabled={disabled} style={size}
@@ -105,4 +107,14 @@ export default function Toggle({ checked, disabled = false, ...props }) {
   const size = systemSwitch();
   return size ? <SystemToggle {...props} checked={checked} disabled={disabled} size={size} />
     : <DrawnToggle {...props} checked={checked} disabled={disabled} />;
+}
+
+// A system switch has its own touch label. Connect the caption by ID, as in
+// WidgetSwitch, so tapping either label activates the controlled input once.
+export function ToggleRow({ className = 'setting-switch', caption, label, ...props }) {
+  const id = useId();
+  return <div className={className}>
+    <label htmlFor={id}>{caption ?? label}</label>
+    <Toggle {...props} id={id} label={label} />
+  </div>;
 }

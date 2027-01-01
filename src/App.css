@@ -3262,6 +3262,9 @@ button.account-tile:active { transform: scale(.98); }
 .notched-box { position: relative; filter: drop-shadow(0 1px 2px rgba(16,24,40,.06)) drop-shadow(0 8px 18px rgba(16,24,40,.09)); }
 .theme-dark .notched-box, .movo-app.theme-dark .notched-box { filter: drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
 .movo-app .notched-box.is-cut > .balance-card { box-shadow: none !important; border-color: transparent !important; }
+/* Elevation.css already shadows the base. Keep the live amount and month out of
+   a shared offscreen filter layer on top of the animated iPhone background. */
+html.ios-interface .movo-app main[data-view="Home"] .notched-box { filter: none; }
 .notch-slot { position: absolute; top: 0; right: 0; z-index: 3; }
 .movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: none; opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
 .movo-app .home-period-filter.in-notch:active { transform: scale(.97); }
@@ -9830,6 +9833,12 @@ html:has(.web-update[open]) { overflow: hidden; }
 .movo-app .sheet-backdrop[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
 /* Show native button labels only after UIKit confirms they are drawn.
    WebKit retains the buttons, focus, VoiceOver, form actions and hit testing. */
+/* UIKit has acknowledged the frame. Opacity leaves the original hit area, label,
+   slide handling and VoiceOver node intact. Scrolling and keyboard focus restore it. */
+.ios-native-controls .movo-app [data-native-control] {
+  opacity: 0 !important;
+  transition: none !important;
+}
 .ios-control-glass .movo-app.movo-app :is(.intro-options, .auth-card) button[data-native-action],
 .ios-control-glass .movo-app.movo-app .wallet-chip-bar > .chip-row > button[data-chip][data-native-filter] {
   color: transparent !important;
@@ -10784,9 +10793,9 @@ html.movo-scroll-locked { overflow: hidden; }
 html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:not(.layout-right-rail) {
   --home-bar: var(--native-top-height, 54px);
   --home-line: calc((var(--home-bar) - 6px) / 2);
-  --home-mascot: clamp(48px, calc(2 * env(safe-area-inset-top, 0px) - 28px), 84px);
-  --home-rise: calc(var(--home-line) - var(--home-mascot) / 2);
-  --home-drop: max(10px, calc(var(--home-bar) + 16px - var(--home-line) - var(--home-mascot) / 2));
+  --home-mascot: clamp(48px, calc(var(--home-bar) + 12px), 76px);
+  --home-rise: max(0px, calc(var(--home-line) - var(--home-mascot) / 2));
+  --home-drop: max(10px, calc(var(--home-bar) + 16px - var(--home-rise) - var(--home-mascot)));
 }
 html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen .screen-header.home-header {
   grid-template-columns: auto minmax(0, 1fr);
@@ -10815,7 +10824,11 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo
   padding-inline: 18px 166px !important;
 }
 .ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:not(.layout-right-rail) .home-header > .header-actions { display: none; }
-.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-greeting { min-height: 0; }
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-greeting {
+  min-height: 0;
+  position: relative;
+  top: calc(var(--home-line) - var(--home-rise) - var(--home-mascot) / 2);
+}
 .ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-greeting small { white-space: nowrap; }
 .ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-period-filter { justify-self: start; }
 .ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header.has-galaxy .gx-play {

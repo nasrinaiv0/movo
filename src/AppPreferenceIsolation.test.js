@@ -154,14 +154,28 @@ describe('account preference isolation through real App auth transitions', () =>
   const stored=id=>require('./lib/offlineWorkspaceStore').loadOfflineWorkspace(id);
 
   test('a failed first read never creates a fake zero workspace and retry restores the ledger',async()=>{
+    // A fixed pause can end while IndexedDB is still restoring the account on CI.
+    // Wait for the actual transition, with a bound for a stuck startup.
+    const until = async ready => {
+      const deadline = Date.now() + 4000;
+      while (!ready() && Date.now() < deadline) await settle();
+    };
     mockReadPulse.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await auth(A);
+    await until(() => container.querySelector('.movo-restore'));
     expect(visibleNav()).toBeNull();
     expect(container.querySelector('.movo-restore')).not.toBeNull();
     expect(container.querySelector('.home-hero')).toBeNull();
     expect(stored(A)).toBeNull();
-    mockLedger.mockResolvedValue(ledger(A));
-    await click(container,'Try again');await settle();
+    let releaseLedger;
+    mockLedger.mockImplementationOnce(() => new Promise(resolve => { releaseLedger = resolve; }));
+    await click(container, 'Try again');
+    await until(() => releaseLedger);
+    expect(releaseLedger).toEqual(expect.any(Function));
+    expect(visibleNav()).toBeNull();
+    expect(stored(A)).toBeNull();
+    await act(async () => { releaseLedger(ledger(A)); });
+    await until(visibleNav);
     expect(visibleNav()).not.toBeNull();
     expect(stored(A).working.financial_accounts[0].opening_balance).toBe(429.35);
   });

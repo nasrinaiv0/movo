@@ -36,7 +36,7 @@ export function Money({ value, show, currency }) {
   return <span key={show ? 'on' : 'off'} className="money" style={{ '--len': len }}>{show ? money(v, currency) : HIDDEN}</span>;
 }
 
-export { default as Toggle } from './Toggle';
+export { default as Toggle, ToggleRow } from './Toggle';
 
 export const BellActivity = React.createContext(null);
 

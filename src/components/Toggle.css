@@ -119,4 +119,5 @@ button.toggle[data-dragging] .toggle-track::after { transition: none; }
   color: var(--text);
   cursor: pointer;
 }
-.setting-switch > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.setting-switch > label[for] { flex: 1; min-width: 0; margin: 0; color: inherit; font: inherit; overflow-wrap: anywhere; }
+.reward-auto > label[for] { order: 1; margin: 0; font: inherit; color: inherit; }

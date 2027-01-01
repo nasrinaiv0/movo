@@ -2,7 +2,7 @@ import Capacitor
 import UIKit
 import WebKit
 
-/// Passive native button faces for the Wallet filters, five account actions and NasrinAI's fixed buttons.
+/// Passive UIKit faces for MOVO buttons, switches, appearance sliders and segmented choices.
 /// WebKit remains the sole tap, focus, form and VoiceOver target.
 final class ControlGlass: UIView {
     private var buttons: [GlassButton] = []
@@ -14,7 +14,11 @@ final class ControlGlass: UIView {
         accessibilityElementsHidden = true
         backgroundColor = .clear
         clipsToBounds = true
-        webView.addSubview(self)
+        // Capacitor also hosts the header, dock and side rail in this WKWebView.
+        // Scrolling controls belong immediately above the page, even when the
+        // bars were installed first. An unattached host keeps WebKit's own UI.
+        guard webView.scrollView.superview === webView else { return }
+        webView.insertSubview(self, aboveSubview: webView.scrollView)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -25,7 +29,8 @@ final class ControlGlass: UIView {
     }
 
     func apply(_ items: [JSObject], dark: Bool, rtl: Bool) -> Bool {
-        guard window != nil, !UIAccessibility.isReduceTransparencyEnabled,
+        let systemOnly = items.allSatisfy { ["switch", "slider"].contains($0["kind"] as? String ?? "") }
+        guard window != nil, systemOnly || !UIAccessibility.isReduceTransparencyEnabled,
               (1...20).contains(items.count) else { clear(); return false }
         overrideUserInterfaceStyle = dark ? .dark : .light
         for (index, item) in items.enumerated() {
@@ -54,6 +59,8 @@ private final class GlassButton: UIView {
     private let button = UIButton(type: .system)
     private let label = UILabel()
     private let glyph = UIImageView()
+    private var control: UIControl?
+    private var lastAppearance: (item: NSDictionary, dark: Bool, rtl: Bool)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -152,9 +159,188 @@ private final class GlassButton: UIView {
         return style
     }
 
+    // Reuse the live UIKit controls through a drag or selection. All changes still
+    // come from the controlled value after WebKit's permission and plan checks.
+    private func use<T: UIControl>(_ make: @autoclosure () -> T) -> T {
+        if let existing = control as? T { return existing }
+        control?.removeFromSuperview()
+        let next = make()
+        control = next
+        addSubview(next)
+        return next
+    }
+
+    private func configureSystem(_ kind: String, item: JSObject, rtl: Bool) -> Bool {
+        button.isHidden = true
+        label.isHidden = true
+        glyph.isHidden = true
+        let enabled = item["disabled"] as? Bool != true
+        let pressed = item["pressed"] as? Bool == true
+        let direction: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        switch kind {
+        case "switch":
+            guard let selected = item["selected"] as? Bool else { return false }
+            let animate = control is UISwitch && !UIAccessibility.isReduceMotionEnabled
+            let toggle = use(UISwitch(frame: .zero))
+            toggle.semanticContentAttribute = direction
+            toggle.isEnabled = enabled
+            toggle.isHighlighted = pressed
+            toggle.sizeToFit()
+            toggle.center = CGPoint(x: bounds.midX, y: bounds.midY)
+            if toggle.isOn != selected { toggle.setOn(selected, animated: animate) }
+        case "slider":
+            guard let fraction = item["fraction"] as? Double, (0...1).contains(fraction) else { return false }
+            let slider = use(UISlider(frame: .zero))
+            slider.semanticContentAttribute = direction
+            slider.isEnabled = enabled
+            slider.isHighlighted = pressed
+            slider.frame = bounds
+            slider.minimumTrackTintColor = UIColor(hex: item["fill"] as? String) ?? .systemGreen
+            slider.setValue(Float(fraction), animated: false)
+        case "segments":
+            guard let titles = item["titles"] as? [String], (2...5).contains(titles.count),
+                  titles.allSatisfy({ !$0.isEmpty && $0.count <= 80 }),
+                  let widths = item["widths"] as? [Double], widths.count == titles.count,
+                  widths.allSatisfy({ $0.isFinite && $0 >= 8 && $0 <= Double(bounds.width) }),
+                  let locks = item["locks"] as? [Bool], locks.count == titles.count,
+                  let index = item["index"] as? Int, titles.indices.contains(index),
+                  let size = item["font"] as? Double, (9...40).contains(size) else { return false }
+            let segments = use(UISegmentedControl(items: []))
+            segments.semanticContentAttribute = direction
+            segments.frame = bounds
+            let total = widths.reduce(0, +)
+            let font = UIFont.systemFont(ofSize: size, weight: UIAccessibility.isBoldTextEnabled ? .semibold : .medium)
+            segments.setTitleTextAttributes([.font: font], for: .normal)
+            if segments.numberOfSegments != titles.count {
+                segments.removeAllSegments()
+                for (i, title) in titles.enumerated() { segments.insertSegment(withTitle: title, at: i, animated: false) }
+            }
+            for (i, title) in titles.enumerated() {
+                segments.setWidth(bounds.width * CGFloat(widths[i] / total), forSegmentAt: i)
+                if locks[i] {
+                    guard let image = lockedTitle(title, font: font, rtl: rtl) else { return false }
+                    segments.setImage(image, forSegmentAt: i)
+                } else if segments.titleForSegment(at: i) != title {
+                    segments.setTitle(title, forSegmentAt: i)
+                }
+            }
+            segments.selectedSegmentIndex = index
+            segments.alpha = (item["held"] as? Int ?? -1) >= 0 ? 0.82 : 1
+        default: return false
+        }
+        return true
+    }
+
+    /// UISegmentedControl accepts either a title or an image. Keep the lock next to the translated name.
+    private func lockedTitle(_ title: String, font: UIFont, rtl: Bool) -> UIImage? {
+        let config = UIImage.SymbolConfiguration(pointSize: font.pointSize * 0.76, weight: .semibold)
+        guard let lock = UIImage(systemName: "lock.fill", withConfiguration: config) else { return nil }
+        let attributes: [NSAttributedString.Key: Any] = [.font: font]
+        let size = (title as NSString).size(withAttributes: attributes)
+        let canvas = CGSize(width: ceil(size.width + lock.size.width + 4), height: ceil(max(size.height, lock.size.height)))
+        return UIGraphicsImageRenderer(size: canvas).image { _ in
+            let text = CGPoint(x: rtl ? lock.size.width + 4 : 0, y: (canvas.height - size.height) / 2)
+            (title as NSString).draw(at: text, withAttributes: attributes)
+            lock.draw(at: CGPoint(x: rtl ? 0 : size.width + 4, y: (canvas.height - lock.size.height) / 2))
+        }.withRenderingMode(.alwaysTemplate)
+    }
+
+    private func swatch(_ name: String, accent: UIColor) -> UIImage? {
+        let colors: [UIColor]
+        switch name {
+        case "gold": colors = ["#f8dc8c", "#e3b04a", "#a87618"].compactMap { UIColor(hex: $0) }
+        case "platinum": colors = ["#ffffff", "#cfe8f8", "#b9d3f5", "#d2d2f5", "#eef4fa", "#ffffff"].compactMap { UIColor(hex: $0) }
+        case "app": colors = [accent, accent]
+        default: return nil
+        }
+        let size = CGSize(width: 16, height: 16)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let disk = CAGradientLayer()
+            disk.frame = CGRect(origin: .zero, size: size)
+            disk.colors = colors.map { $0.cgColor }
+            disk.startPoint = name == "platinum" ? CGPoint(x: 0.5, y: 0.5) : .zero
+            disk.endPoint = CGPoint(x: 1, y: 1)
+            disk.type = name == "platinum" ? .conic : .axial
+            context.cgContext.addEllipse(in: disk.bounds)
+            context.cgContext.clip()
+            disk.render(in: context.cgContext)
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
+    private func configureChoice(_ kind: String, item: JSObject, rtl: Bool) -> Bool {
+        let selected = item["selected"] as? Bool == true
+        let accent = UIColor(hex: item["fill"] as? String) ?? .systemGreen
+        var style = buttonStyle(prominent: false)
+        style.contentInsets = .zero
+        style.cornerStyle = .capsule
+        if selected { style.baseBackgroundColor = accent.withAlphaComponent(0.24) }
+        style.baseForegroundColor = .label
+        label.isHidden = true
+        glyph.isHidden = kind != "symbol"
+        if kind == "symbol" {
+            guard let image = decode(item) else { return false }
+            let side = min(20, min(bounds.width, bounds.height) * 0.52)
+            glyph.frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+            glyph.image = image.withRenderingMode(.alwaysTemplate)
+            glyph.tintColor = selected ? accent : .label
+            glyph.alpha = item["pressed"] as? Bool == true ? 0.7 : 1
+        } else {
+            guard let title = item["title"] as? String, !title.isEmpty, title.count <= 80,
+                  let size = item["font"] as? Double, (9...40).contains(size) else { return false }
+            style.title = title
+            style.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+                var outgoing = incoming
+                outgoing.font = UIFont.systemFont(ofSize: size, weight: selected ? .semibold : .medium)
+                return outgoing
+            }
+            if kind == "sample" {
+                guard let image = decode(item) else { return false }
+                style.image = image.withRenderingMode(.alwaysTemplate)
+                style.imagePlacement = .top
+                style.imagePadding = 2
+                style.cornerStyle = .large
+            } else {
+                guard let image = swatch(item["swatch"] as? String ?? "", accent: accent) else { return false }
+                style.image = image
+                style.imagePadding = 7
+            }
+        }
+        button.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        button.tintColor = accent
+        button.frame = bounds
+        button.configuration = style
+        button.isEnabled = item["disabled"] as? Bool != true
+        button.isHighlighted = item["pressed"] as? Bool == true
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.85
+        return true
+    }
+
     func configure(_ item: JSObject, dark: Bool, rtl: Bool) -> Bool {
-        guard let kind = item["kind"] as? String,
-              let title = item["title"] as? String, !title.isEmpty, title.count <= 80,
+        // A drag updates one slider many times per second. Leave the rest of
+        // the row, its rasterized type samples and the other controls alone.
+        let payload = item as NSDictionary
+        if let last = lastAppearance, last.dark == dark, last.rtl == rtl, last.item.isEqual(payload) {
+            return true
+        }
+        guard drawFace(item, dark: dark, rtl: rtl) else { return false }
+        lastAppearance = (payload, dark, rtl)
+        return true
+    }
+
+    private func drawFace(_ item: JSObject, dark: Bool, rtl: Bool) -> Bool {
+        guard let kind = item["kind"] as? String else { return false }
+        if ["switch", "slider", "segments"].contains(kind) {
+            return configureSystem(kind, item: item, rtl: rtl)
+        }
+        control?.removeFromSuperview()
+        control = nil
+        button.isHidden = false
+        if ["symbol", "swatch", "sample"].contains(kind) {
+            return configureChoice(kind, item: item, rtl: rtl)
+        }
+        button.semanticContentAttribute = .unspecified
+        guard let title = item["title"] as? String, !title.isEmpty, title.count <= 80,
               let size = item["font"] as? Double, size.isFinite, (10...40).contains(size) else { return false }
         if ["suggestion", "shortcut", "circle", "send"].contains(kind) {
             return configureChat(kind, item: item, title: title, size: CGFloat(size), dark: dark, rtl: rtl)

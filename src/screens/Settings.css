@@ -159,6 +159,12 @@
 .movo-app .appearance-groups :is(.font-styles, .app-icon-grid) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr));
 }
+/* Keep the whole iPhone sample row together where labels fit. Dynamic Type
+   still increases the minimum width and wraps the row on small screens. */
+.ios-native-controls .movo-app .appearance-groups .font-styles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(62px, 4.1em)), 1fr));
+}
+.ios-native-controls .movo-app .appearance-groups .clarity input[type='range'] { min-height: 44px; }
 
 .winter-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 18px; }
 .winter-picks button { padding: 0; border: none; background: transparent; color: var(--text); border-radius: 13px; font: inherit; }

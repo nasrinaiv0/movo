@@ -763,6 +763,20 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(iconHeading.isHittable, "App icon picker not visible")
         attach("MOVO-app-icon-picker-guest")
+        if compact {
+            // The UIKit faces must leave each WebKit accessibility target in place.
+            // Capture both sections after scrolling settles, without changing preferences.
+            for (title, shot) in [("Glass clarity", "MOVO-appearance-glass"), ("Text size", "MOVO-appearance-text")] {
+                let slider = web.sliders[title].firstMatch
+                for _ in 0..<3 {
+                    if slider.isHittable { break }
+                    web.swipeUp(velocity: .slow)
+                }
+                waitForSteadyFrame(slider)
+                attach(shot)
+                XCTAssertTrue(slider.exists, "Missing accessible slider: \(title)")
+            }
+        }
         print("MOVO native header on Appearance still shows Menu: \(staleHeader.exists)")
         // After capturing the scrolled picker, the actual navigation control may
         // be outside the viewport. Restore its visibility without bypassing it.

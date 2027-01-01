@@ -27,13 +27,26 @@ const pass = (observer, top, ratio) => observer.callback([{ intersectionRatio: r
 test('the pill hides only while it is behind the native header', () => {
   html.className = 'native-chrome';
   const { root, button } = show();
-  expect(observers[0].options).toEqual({ rootMargin: '-138px 0px 0px 0px', threshold: 1 });
+  expect(observers[0].options).toEqual({ rootMargin: '-124px 0px 0px 0px', threshold: 1 });
+  pass(observers[0], 127, 0.75); expect(button.hasAttribute('data-under-header')).toBe(false);
   pass(observers[0], 222, 1); expect(button.hasAttribute('data-under-header')).toBe(false);
   pass(observers[0], 120, 0.6); expect(button.hasAttribute('data-under-header')).toBe(true);
   // Below the screen it is only out of view, not under the header.
   pass(observers[0], 860, 0); expect(button.hasAttribute('data-under-header')).toBe(false);
   act(() => root.unmount());
   expect(observers[0].active).toBe(false);
+});
+
+test('a late frame from a previous bar size cannot hide the restored month', async () => {
+  html.className = 'native-chrome';
+  const { root, button } = show();
+  button.parentNode.style.paddingTop = '84px';
+  html.classList.add('ios-interface');
+  await act(async () => {});
+  pass(observers[1], 110, 1);
+  pass(observers[0], 28, 0);
+  expect(button.hasAttribute('data-under-header')).toBe(false);
+  act(() => root.unmount());
 });
 
 test('the web and Android never hide it, and it follows the native bar when that appears or goes', async () => {
