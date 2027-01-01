@@ -55,6 +55,7 @@ import './DeviceDesigns.css';
 import './LiquidGlass.css';
 import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
+import { barFrost } from './glass/AndroidGlass';
 import GlassLayer from './glass/GlassLayer';
 import SelectMenus from './glass/SelectMenu';
 import SessionDevices, {deviceName} from './components/SessionDevices';
@@ -471,7 +472,11 @@ function App() {
   const systemDark = useSystemDark();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(appScrollTop() > 6);
+    const onScroll = () => {
+      const top = appScrollTop();
+      if (navHoldRef.current) navHoldRef.current.scroll = top;
+      setScrolled(top > 6);
+    };
     window.addEventListener('scroll', onScroll, { passive: true, capture: true }); return () => window.removeEventListener('scroll', onScroll, true);
   }, []);
   const setPref = useCallback((key, value) => {
@@ -1699,7 +1704,7 @@ function App() {
     const prev = viewRef.current; const dPrev = DEPTH[prev] ?? 0; const dNext = DEPTH[next] ?? 0;
     // A return to the page below (device Back, swipe, or an on-screen back arrow to the previous page).
     const isBack = prev !== next && (backMoveRef.current || swipeBackRef.current || screenTrailRef.current.peek() === next);
-    const priorScroll = appScrollTop();
+    const priorScroll = params.dockScroll ?? appScrollTop();
     if (prev !== next) {
       const memo = scrollMemoRef.current; memo.delete(prev); memo.set(prev, priorScroll);
       while (memo.size > 20) memo.delete(memo.keys().next().value);
@@ -3713,9 +3718,9 @@ function App() {
   }, [fontScale, fontStack, prefs.fontStyle]);
   // Press feedback starts on pointerdown. Commit Android's selection in the
   // release event, without queuing a frame and timer behind the WebView.
-  const goTab = (target) => {
+  const goTab = (target, dockScroll) => {
     if (nativePlatform() === 'android' || !setupDoneRef.current || ROOT_FOR[viewRef.current] === target || !canAnimate()) {
-      go(target);
+      go(target, { dockScroll });
       return;
     }
     // Preserve the browser's paint opportunity for the web glass effect.
@@ -3734,7 +3739,8 @@ function App() {
     ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), '--accent-shade': shadeForAccent(accentHex), '--relief': reliefFor(prefs.depth), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': accentHex, '--accent-rgb': hexToRgb(accentHex) } : {}) };
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
-  const webGlass = nativePlatform() !== 'ios';
+  const platform = nativePlatform();
+  const webGlass = platform !== 'ios';
   // A closed iPhone Duo has room beside the camera for the phone's five tabs under the page's own buttons.
   const sideTabs = !!layout.rightRail && !!layout.bars && !layout.columns;
   const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${layout.bars && (listDetail || listView) ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${sideTabs ? ' side-buttons' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}${layout.mode === 'tablet' ? ' narrow-page' : ''}` : layout.folded ? ` has-fold ${'two-halves'}` : ''}${layout.fold ? ' device-fold' : ''}${layout.panel ? ' side-panels' : ''}${layout.wide ? ' is-wide' : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
@@ -3894,7 +3900,7 @@ function App() {
   const screen = renderScreen(pageView);
 
   return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
-    {webGlass && <><GlassLayer appearance={resolved} clarity={clarity} /><SelectMenus /></>}
+    {webGlass && <><GlassLayer android={platform === 'android'} appearance={resolved} clarity={clarity} /><SelectMenus /></>}
     {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" data-lg-ignore="" style={{ backgroundImage: sceneryLayers }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
@@ -3921,7 +3927,7 @@ function App() {
       {showNavigation && !fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
       {navTier && <NavTierDefs />}
       {showNavigation && (layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
-        {webGlass && prefs.glass && <DockRefraction />}
+        {webGlass && prefs.glass && <DockRefraction frost={platform === 'android' ? barFrost(clarity) : 0} />}
         {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
         {webGlass && <span className="nav-pill-core" data-glide-core="" aria-hidden="true" />}
@@ -3940,10 +3946,13 @@ function App() {
             if (center) return;
             const button = e.currentTarget; const bar = button.parentElement; const pill = bar?.querySelector('.nav-pill');
             const items = Array.from(bar?.querySelectorAll('.nav-item') || []); const idx = items.indexOf(button);
+            // Read scroll alongside the hit boxes. Reading it after changing the highlight forces
+            // Android to restyle the outgoing screen just before it is replaced.
+            const scroll = platform === 'android' ? appScrollTop() : undefined;
             // Hold and slide (owner, 2026-12-15): the drop lifts under the finger and follows it while it stays down.
             if (pill && holdDockPill(pill, items, e.clientX)) {
               try { button.setPointerCapture?.(e.pointerId); } catch { /* the drop still follows within the tab */ }
-              navHoldRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, over: idx, moved: false, pill, items };
+              navHoldRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, over: idx, moved: false, pill, items, scroll };
             } else if (pill && idx >= 0) { glideDockPill(pill, idx); pill.classList.remove('hidden'); }
             items.forEach(item => item.classList.toggle('nav-active', item === button));
           };
@@ -3975,7 +3984,7 @@ function App() {
               syncNavToView();
               return;
             }
-            if (plus) { syncNavToView(); setSheet({ name: 'quickAdd' }); } else if (dest) goTab(dest);
+            if (plus) { syncNavToView(); setSheet({ name: 'quickAdd' }); } else if (dest) goTab(dest, touchTap ? hold.scroll : undefined);
           };
           const cancelNav = (e) => {
             const hold = navHoldRef.current;

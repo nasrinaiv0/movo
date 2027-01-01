@@ -19,5 +19,13 @@ export const GLASS_PARTS = [
   { name: 'primary', match: 'main .primary-button:not(:disabled)', options: { material: 'regular', tint: 'var(--accent)', adaptive: false } },
 ];
 
+// The dock owns its persistent lens in App.js. Phone search uses a purpose-built, opaque scene
+// like SheetGlass.showGuide on iOS, never the financial screen or the keyboard as its backdrop.
+export const ANDROID_PARTS = [
+  ...GLASS_PARTS.filter(part => part.name !== 'dock'),
+  { name: 'quick-add', match: '.quick-add-options .quick-add-glass', options: { material: 'regular' } },
+  { name: 'search', match: '.layout-phone .search-overlay .search-bar', options: { material: 'clear' } },
+];
+
 /** Controls that rise and follow the finger a little while held. */
 export const PRESSABLE = ':is(.primary-button, .secondary-button, .danger-button, .sheet-close, .wide-button, .confirm-actions > button, [data-glass="header"])';

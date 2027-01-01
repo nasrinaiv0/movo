@@ -12,20 +12,45 @@ const LONGEST_WAIT = 90; // frames; for a browser that does not report the drawn
 
 /** True once a surface's own picture is on the page. The kit's `data-lg-entered` only says that a frame was sent. */
 export function isDrawn(el, frames) {
-  if (!el.hasAttribute('data-lg-entered')) return false;
+  if (!el.hasAttribute('data-lg-entered') || el.hasAttribute('data-lg-fallback')) return false;
   const before = el.previousElementSibling;
   const canvas = el.querySelector(':scope > canvas[data-lg-canvas]') || (before?.matches('canvas[data-lg-canvas]') ? before : null);
   return !canvas || canvas.width !== UNDRAWN[0] || canvas.height !== UNDRAWN[1] || frames > LONGEST_WAIT;
+}
+
+/** One scan per changed frame for both renderers. Ignore text and the renderer's own DOM. */
+export function watchParts(root, parts, update) {
+  const selector = parts.map(part => part.match).join(', ');
+  let frame = 0;
+  const sync = () => {
+    frame = 0;
+    const wanted = new Map();
+    if (selector) for (const el of root.querySelectorAll(selector)) {
+      const part = parts.find(item => el.matches(item.match));
+      if (part) wanted.set(el, part);
+    }
+    update(wanted);
+  };
+  const relevant = node => node.nodeType === 1 && !node.matches('canvas[data-lg-canvas]') && !node.closest('[data-glass-defs]');
+  const watch = new MutationObserver(changes => {
+    if (!frame && changes.some(change => change.type === 'attributes' ||
+      (!change.target.closest?.('[data-glass-defs]') && [...change.addedNodes, ...change.removedNodes].some(relevant)))) {
+      frame = requestAnimationFrame(sync);
+    }
+  });
+  watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+  sync();
+  return () => { watch.disconnect(); if (frame) cancelAnimationFrame(frame); };
 }
 
 /**
  * Draws glass behind every part in the table, for as long as each part is on the page.
  * @returns {{ destroy(): void, scene: object }}
  */
-export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PARTS } = {}) {
+export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PARTS, onFailure } = {}) {
   const scene = kit.createGlassScene({ root, appearance, tintAmount, material: 'regular' });
   const held = new Map();
-  let frame = 0, look = 0;
+  let look = 0;
 
   const drop = (el, entry) => { entry.detach?.(); entry.surface.remove(); el.removeAttribute('data-glass'); el.removeAttribute('data-glass-drawn'); };
   // Each part keeps its CSS look until its glass can be seen, so nothing is ever bare in between.
@@ -33,16 +58,13 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
     look = 0;
     let waiting = false;
     for (const [el, entry] of held) {
-      if (entry.drawn) continue;
-      if (el.hasAttribute('data-lg-entered')) entry.frames += 1;
+      if (entry.drawn || !el.hasAttribute('data-lg-entered') || el.hasAttribute('data-lg-fallback')) continue;
+      entry.frames += 1;
       if (isDrawn(el, entry.frames)) { entry.drawn = true; el.setAttribute('data-glass-drawn', ''); } else waiting = true;
     }
     if (waiting) look = requestAnimationFrame(lookForGlass);
   };
-  const sync = () => {
-    frame = 0;
-    const wanted = new Map();
-    for (const part of parts) for (const el of root.querySelectorAll(part.match)) if (!wanted.has(el)) wanted.set(el, part);
+  const unwatch = watchParts(root, parts, wanted => {
     for (const [el, entry] of held) if (wanted.get(el) !== entry.part) { drop(el, entry); held.delete(el); }
     for (const [el, part] of wanted) {
       if (held.has(el)) continue;
@@ -50,13 +72,37 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
       const surface = scene.addSurface(el, { ...part.options, ...part.room?.(kit, el) });
       held.set(el, { part, surface, drawn: false, frames: 0, detach: part.attach?.(kit, scene, el, surface) });
     }
-    if (!look && held.size) look = requestAnimationFrame(lookForGlass);
+    if (!look && held.size) lookForGlass();
+  });
+  // Wait for the kit's first frame signal. Offscreen surfaces may never enter.
+  const watch = new MutationObserver(changes => {
+    if (scene.error && onFailure) { onFailure(); return; }
+    for (const { target } of changes) {
+      const entry = held.get(target);
+      if (!entry) continue;
+      if (target.hasAttribute('data-lg-fallback') || !target.hasAttribute('data-lg-entered')) {
+        entry.drawn = false; entry.frames = 0;
+        target.removeAttribute('data-glass-drawn');
+      } else if (!entry.drawn && !look) look = requestAnimationFrame(lookForGlass);
+    }
+  });
+  watch.observe(root, { subtree: true, attributes: true, attributeFilter: ['data-lg-entered', 'data-lg-fallback'] });
+  const detachPress = attachPress(kit, root, scene);
+  return {
+    scene,
+    destroy() {
+      unwatch();
+      watch.disconnect();
+      if (look) cancelAnimationFrame(look);
+      detachPress();
+      for (const [el, entry] of held) drop(el, entry);
+      held.clear();
+      scene.destroy();
+    },
   };
-  const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
-  const watch = new MutationObserver(schedule);
-  watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
-  sync();
+}
 
+export function attachPress(kit, root, scene) {
   // Press: the control rises and follows the finger a little, then settles. One control at a time.
   let letGo = null;
   const down = event => {
@@ -85,18 +131,5 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
     letGo = () => { letGo = null; off(); stop(); el.style.transform = ''; el.removeAttribute('data-glass-held'); };
   };
   root.addEventListener('pointerdown', down);
-
-  return {
-    scene,
-    destroy() {
-      root.removeEventListener('pointerdown', down);
-      watch.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      if (look) cancelAnimationFrame(look);
-      letGo?.();
-      for (const [el, entry] of held) drop(el, entry);
-      held.clear();
-      scene.destroy();
-    },
-  };
+  return () => { root.removeEventListener('pointerdown', down); letGo?.(); };
 }
