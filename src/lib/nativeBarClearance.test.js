@@ -10,6 +10,15 @@ describe('native bar clearance', () => {
   const last = (fragment, prop) => rules.filter(rule => rule.selector.includes(fragment) && rule.nodes.some(d => d.prop === prop)).pop();
   const px = value => Number((value.match(/\+\s*(\d+)px\)$/) || [])[1]);
 
+  it('keeps scrolling UIKit controls below the native header, dock and side rail in either creation order', () => {
+    // In the Appearance text-size capture the next switch scrolled across Menu.
+    // A native sibling can cover it even when elementFromPoint sees only WebKit.
+    const source = fs.readFileSync(path.join(process.cwd(), 'ios/App/App/ControlGlass.swift'), 'utf8');
+    expect(source).toContain('webView.insertSubview(self, aboveSubview: webView.scrollView)');
+    expect(source).not.toContain('webView.addSubview(self)');
+    expect(source).toContain('guard webView.scrollView.superview === webView else { return }');
+  });
+
   it('ends phone pages above the tab bar capsule', () => {
     const rule = last('.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen', 'padding-bottom');
     const value = rule.nodes.filter(d => d.prop === 'padding-bottom').pop().value;

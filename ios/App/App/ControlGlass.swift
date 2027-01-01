@@ -14,7 +14,11 @@ final class ControlGlass: UIView {
         accessibilityElementsHidden = true
         backgroundColor = .clear
         clipsToBounds = true
-        webView.addSubview(self)
+        // Capacitor also hosts the header, dock and side rail in this WKWebView.
+        // Scrolling controls belong immediately above the page, even when the
+        // bars were installed first. An unattached host keeps WebKit's own UI.
+        guard webView.scrollView.superview === webView else { return }
+        webView.insertSubview(self, aboveSubview: webView.scrollView)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
