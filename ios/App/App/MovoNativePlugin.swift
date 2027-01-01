@@ -267,6 +267,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         var preferences: JSObject = [
             "supportsSystemAppearance": true,
             "supportsControlGlass": true,
+            "supportsNativeControls": true,
             "supportsRightRail": true,
             "verticalBars": verticalBars,
             "windowLayout": windowLayout,

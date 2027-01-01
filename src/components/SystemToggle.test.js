@@ -1,6 +1,6 @@
 import React, { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Toggle } from './ui';
+import { Toggle, ToggleRow } from './ui';
 import { nativePlatform } from '../lib/platform';
 
 jest.mock('../lib/platform', () => ({ ...jest.requireActual('../lib/platform'), nativePlatform: jest.fn() }));
@@ -24,7 +24,27 @@ afterEach(() => {
 
 const input = () => host.querySelector('input[type="checkbox"][switch]');
 const area = () => host.querySelector('label.toggle');
+test('a caption and the system switch have independent labels that activate only once', () => {
+  act(() => root.render(<ToggleRow label="Auto for card" caption="Auto" checked={false} onChange={change} />));
+  expect(host.querySelector('label label')).toBeNull();
+  const caption = host.querySelector('label[for]');
+  expect(caption.control).toBe(input());
+  expect(caption.textContent).toBe('Auto');
+  act(() => caption.click());
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenCalledWith(true);
+  expect(input().checked).toBe(false);
+});
 const render = props => act(() => root.render(<Toggle label="Reminders" checked={false} onChange={change} {...props} />));
+test('the shared toggle exposes only its current position for a UIKit face on every iOS generation', () => {
+  render({ checked:true });
+  expect(area().dataset.iosSwitch).toBe('true');
+  render({ checked:false });
+  expect(area().dataset.iosSwitch).toBe('false');
+  delete HTMLInputElement.prototype.switch;
+  render({ checked:true });
+  expect(host.querySelector('[role="switch"]').dataset.iosSwitch).toBe('true');
+});
 function pointer(type, x, y = 12, detail = 1) {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, detail });
   Object.defineProperty(event, 'pointerId', { value: 1 });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { t as tr } from '../lib/i18n';
-import Toggle from './Toggle';
+import { ToggleRow } from './Toggle';
 
 export default function FriendsDiscovery({ directory, busy, run, reload, section = 'all' }) {
   const [search, setSearch] = useState('');
@@ -48,8 +48,7 @@ export default function FriendsDiscovery({ directory, busy, run, reload, section
         <input dir="ltr" value={handle} onChange={event => setHandle(event.target.value)} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false} />
       </label>
       <p className="friends-note">{tr('Use 3–24 letters, numbers or underscores. Set a username to send friend requests.')}</p>
-      <label className="setting-switch"><span>{tr('Let people find my username')}</span>
-        <Toggle label={tr('Let people find my username')} checked={discoverable} onChange={setDiscoverable} /></label>
+      <ToggleRow label={tr('Let people find my username')} checked={discoverable} onChange={setDiscoverable} />
       <button type="submit" className="friends-secondary" disabled={busy || !validHandle(handle) || (handle === directory.handle && discoverable === directory.discoverable)}>{tr('Save discovery settings')}</button>
     </form>
     {directory.blocked?.length > 0 && <div className="friends-content"><h3>{tr('Blocked users')}</h3>

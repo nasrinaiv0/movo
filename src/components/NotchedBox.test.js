@@ -39,4 +39,20 @@ describe('NotchedBox', () => {
     expect(wrap.classList.contains('is-cut')).toBe(false);
     expect(wrap.style.getPropertyValue('--notch-w')).toBe('');
   });
+
+  test('a failed SVG mask cannot make Home balances disappear on a path-capable WebView', () => {
+    const before = window.CSS;
+    window.CSS = { supports: (prop, value) => prop === 'clip-path' && value.startsWith('path(') };
+    try {
+      const render = rtl => act(() => root.render(<NotchedBox rtl={rtl} className="card" corner={<button type="button" className="pill">January 2027</button>}><p>₱0.00</p></NotchedBox>));
+      render(false);
+      const card = container.querySelector('section');
+      expect(card.style.clipPath).toMatch(/^path\("M22 0 H214 /);
+      expect(card.style.cssText).not.toMatch(/mask-image|data:image/i);
+      render(true);
+      expect(card.style.clipPath).toMatch(/^path\("M332 0 H140 /);
+      expect(card.nextElementSibling.querySelector('button').textContent).toBe('January 2027');
+      expect(card.textContent).toBe('₱0.00');
+    } finally { window.CSS = before; }
+  });
 });

@@ -486,7 +486,7 @@ export function SceneryPicker({ c }) {
     {sceneryPhoto && <button type="button" className="link-button" onClick={() => file.current?.click()}>{tr('Change photo')}</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <label className="clarity"><span className="clarity-top"><b>{tr('Scenery visibility')}</b><em>{prefs.sceneryVisibility <= 33 ? tr('Subtle') : prefs.sceneryVisibility >= 67 ? tr('Vivid') : tr('Balanced')} · {prefs.sceneryVisibility}%</em></span>
-      <input type="range" min="0" max="100" step="1" value={prefs.sceneryVisibility} disabled={!painted} aria-label={tr('Scenery visibility')} onChange={e => setPref('sceneryVisibility', Number(e.target.value))} style={{ '--fill': `${prefs.sceneryVisibility}%` }} />
+      <input type="range" min="0" max="100" step="1" value={prefs.sceneryVisibility} data-ios-level={prefs.sceneryVisibility / 100} disabled={!painted} aria-label={tr('Scenery visibility')} onChange={e => setPref('sceneryVisibility', Number(e.target.value))} style={{ '--fill': `${prefs.sceneryVisibility}%` }} />
       <span className="clarity-ends"><small>{tr('Subtle')}</small><small>{tr('Vivid')}</small></span></label>
     <p className="form-note">{tr('A soft veil in your theme colour keeps text readable. Your own photo stays on this device.')}</p>
     {all && <Sheet title={tr('Background scenery')} subtitle={tr('{n} sceneries', { n: BACKGROUNDS.length })} onClose={() => setAll(false)} label={tr('Background scenery')}>
@@ -553,7 +553,7 @@ export function TextSettings({ c }) {
       </button>)}
     </div>
     <label className="clarity"><span className="clarity-top"><b>{tr('Text size')}</b><em>{tr(size.label)} · {Math.round(size.scale * 100)}%</em></span>
-      <input type="range" min="0" max={FONT_SIZES.length - 1} step="1" value={sizeIndex} aria-label={tr('Text size')} aria-valuetext={tr(size.label)} onChange={e => setPref('fontSize', FONT_SIZES[Number(e.target.value)].key)} style={{ '--fill': `${(sizeIndex / (FONT_SIZES.length - 1)) * 100}%` }} />
+      <input type="range" min="0" max={FONT_SIZES.length - 1} step="1" value={sizeIndex} data-ios-level={sizeIndex / (FONT_SIZES.length - 1)} aria-label={tr('Text size')} aria-valuetext={tr(size.label)} onChange={e => setPref('fontSize', FONT_SIZES[Number(e.target.value)].key)} style={{ '--fill': `${(sizeIndex / (FONT_SIZES.length - 1)) * 100}%` }} />
       <span className="clarity-ends"><small className="text-size-a small" aria-hidden="true">A</small><small className="text-size-a big" aria-hidden="true">A</small></span></label>
     <div className="text-preview" style={{ fontFamily: fontStyleOf(style).stack }} aria-live="polite">
       <strong>{tr('Groceries')}</strong><small>{tr('Today')} · BPI</small><b>−₱1,250.00</b>
@@ -567,7 +567,7 @@ function DepthSetting({ c: { prefs, setPref } }) {
   const label = tr(depthLabel(depth));
   return <section className="card pad depth-settings">
     <label className="clarity"><span className="clarity-top"><b>{tr('Cards, sheets and buttons')}</b><em>{label} · {depth}%</em></span>
-      <input type="range" min="0" max="100" step="5" value={depth} aria-label={tr('Depth and shadows')} aria-valuetext={`${label}, ${depth}%`} onChange={e => setPref('depth', Number(e.target.value))} style={{ '--fill': `${depth}%` }} />
+      <input type="range" min="0" max="100" step="5" value={depth} data-ios-level={depth / 100} aria-label={tr('Depth and shadows')} aria-valuetext={`${label}, ${depth}%`} onChange={e => setPref('depth', Number(e.target.value))} style={{ '--fill': `${depth}%` }} />
       <span className="clarity-ends"><small>{tr('Flat')}</small><small>{tr('Deep')}</small></span></label>
     {depth !== DEFAULT_DEPTH && <button type="button" className="link-button" onClick={() => setPref('depth', DEFAULT_DEPTH)}>{tr('Reset depth')}</button>}
   </section>;
@@ -600,7 +600,7 @@ export function Appearance({ c, visit }) {
           <div className="glass-head"><span className="menu-main"><strong>{tr('Liquid Glass')}</strong><small>{tr('Translucent, light-bending surfaces')}</small></span><Toggle checked={prefs.glass} onChange={v => setPref('glass', v)} label={tr('Liquid Glass')} /></div>
           <div className={`glass-preview${prefs.glass ? '' : ' off'}`} aria-hidden="true"><i /><i /><span className="glass-chip"><Icon name="wallet" size={18} /> ₱128,450.00</span></div>
           <label className="clarity"><span className="clarity-top"><b>{tr('Glass clarity')}</b><em>{prefs.clarity <= 33 ? tr('Frosted') : prefs.clarity >= 67 ? tr('Clear') : tr('Balanced')} · {prefs.clarity}%</em></span>
-            <input type="range" min="0" max="100" step="1" value={prefs.clarity} disabled={!prefs.glass} aria-label={tr('Glass clarity')} onChange={e => setPref('clarity', Number(e.target.value))} style={{ '--fill': `${prefs.clarity}%` }} />
+            <input type="range" min="0" max="100" step="1" value={prefs.clarity} data-ios-level={prefs.clarity / 100} disabled={!prefs.glass} aria-label={tr('Glass clarity')} onChange={e => setPref('clarity', Number(e.target.value))} style={{ '--fill': `${prefs.clarity}%` }} />
             <span className="clarity-ends"><small>{tr('Frosted')}</small><small>{tr('Clear')}</small></span></label>
           <div className="glass-head glass-fx-row"><span className="menu-main"><strong>{tr('Glass effect')}</strong><small>{tr('Light along glass edges')}</small></span><Toggle checked={!!(prefs.glass && prefs.glassEffect)} disabled={!prefs.glass} reason={tr('Turn on Liquid Glass first')} onChange={v => setPref('glassEffect', v)} label={tr('Glass effect')} /></div>
         </section>

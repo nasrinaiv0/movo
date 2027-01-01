@@ -12,6 +12,13 @@ test('clamps radii so tiny boxes still give a valid outline', () => {
   expect(notchPath(60, 40, 50, 30)).not.toMatch(/NaN|-\d/);
 });
 
+test('a CSS path mirrors every corner and sweep without painting an image in RTL', () => {
+  const d = notchPath(400, 132, 180, 46, { R: 22, f: 14, rn: 26, rtl: true });
+  expect(d).toMatch(/^M378 0 H194 A14 14 0 0 0 180 14/);
+  expect(d).toContain('V20 A26 26 0 0 1 154 46');
+  expect(d).toContain('H14 A14 14 0 0 0 0 60');
+});
+
 test('mask is an inline SVG data URL', () => {
   expect(notchMask(10, 10, 4, 4)).toMatch(/^url\("data:image\/svg\+xml,/);
 });
