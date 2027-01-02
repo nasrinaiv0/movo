@@ -1,0 +1,53 @@
+{
+  "features": [
+    "refractivity"
+  ],
+  "fill": {
+    "linear-gradient": [
+      "gray:1.00000,1.00000",
+      "gray:0.93500,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  },
+  "groups": [
+    {
+      "name": "MOVO green glass",
+      "layers": [
+        {
+          "image-name": "Wallet.png",
+          "name": "Wallet",
+          "glass": true
+        }
+      ],
+      "specular": false,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "blur-material": 0.16,
+      "translucency": {
+        "enabled": true,
+        "value": 0.28
+      },
+      "refractivity": {
+        "enabled": true,
+        "depth": 0.28,
+        "strength": 0.48
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "iOS"
+    ]
+  }
+}

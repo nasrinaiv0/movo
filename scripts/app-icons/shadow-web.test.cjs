@@ -31,6 +31,17 @@ test('browser and installed web app select the reviewed icons', () => {
   assert.deepEqual(read('store/apple-icon.png'), read('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
 });
 
+test('native store exports stay independent of MOVO’s in-app and browser artwork', () => {
+  assert.notEqual(hash('store/google-play-icon.png'), hash('public/icon-512.png'));
+  assert.equal(hash('public/icon-512.png'), 'd4a4a16ba544c10380c59d18246239066e5237dd9d859edaaf8d155777808ca9');
+  assert.equal(hash('public/icon-192.png'), 'fafd0b5d9f2182fa7132c06b8ebe056d1df2abda21a8140e3e7b76a210ef838a');
+  for (const [master, exportFile] of [
+    ['AppStore.png', 'store/apple-icon.png'],
+    ['GooglePlay.png', 'store/google-play-icon.png'],
+    ['Wallet.png', 'ios/App/App/Assets.xcassets/AppIcon-Plain.appiconset/AppIcon-Plain-Dark.png'],
+  ]) assert.equal(hash('scripts/app-icons/glass/' + master), hash(exportFile));
+});
+
 test('all Shadow HD masters and public exports keep their pinned identities', () => {
   for (const [tone, digest] of Object.entries(MASTERS)) {
     assert.equal(hash('scripts/app-icons/shadow/' + tone + '/ios-app-icon-1024.png'), digest);
@@ -42,6 +53,7 @@ test('all Shadow HD masters and public exports keep their pinned identities', ()
 
 test('every generated icon has its reviewed bytes, on the web, in both stores, on iPhone, Android and the watch', () => {
   const pins = require('./launcher-icons.json');
-  assert.equal(Object.keys(pins).length, 115);
+  assert.equal(Object.keys(pins).length, 118);
+  assert.ok(!Object.keys(pins).some(name => name.endsWith('/Fireworks.png')));
   for (const [name, digest] of Object.entries(pins)) assert.equal(hash(name), digest, name);
 });

@@ -8,7 +8,7 @@ import { t as tr } from '../lib/i18n';
 /** Preview the artwork itself. The launcher supplies its own mask and surface. */
 export function AppIconPreview({ icon, size = 60, fireworks = true }) {
   return <span className={`app-icon-preview icon-${icon.id}`} style={{ '--app-icon': `${size}px` }} aria-hidden="true">
-    <img src={iconPicture(icon, fireworks)} alt="" />
+    <img src={iconPicture(icon, icon.id !== 'default' && fireworks)} alt="" />
   </span>;
 }
 

@@ -27,12 +27,16 @@ test('API 33 themed layer retains its single-colour vector and the same size as 
   assert.doesNotMatch(mono, /#20000000|#30000000/);
 });
 
-test('native splash uses the adaptive Shadow HD foreground in all orientations', () => {
+test('native splash keeps the original mark independently of the glass launcher', () => {
   const splash = read('drawable/splash.xml');
-  assert.match(splash, /android:drawable="@drawable\/ic_launcher_foreground"/);
+  assert.match(splash, /android:drawable="@drawable\/movo_splash_mark"/);
   assert.match(splash, /android:gravity="center"/);
   const theme = read('values/styles.xml');
-  assert.match(theme, /<item name="windowSplashScreenAnimatedIcon">@drawable\/ic_launcher_foreground<\/item>/);
+  assert.match(theme, /<item name="windowSplashScreenAnimatedIcon">@drawable\/movo_splash_mark<\/item>/);
+  const original = fs.readFileSync(path.join(res, 'drawable-xxxhdpi/movo_splash_mark.png'));
+  assert.equal(require('node:crypto').createHash('sha256').update(original).digest('hex'),
+    '1705a1b868ed39c66ad2ba5182530ee5a31e671a17533b94c714f87931b78a6b');
+  assert.ok(!original.equals(fs.readFileSync(path.join(res, 'drawable-xxxhdpi/ic_launcher_foreground.png'))));
   assert.match(theme, /<item name="windowSplashScreenBackground">@color\/ic_launcher_background<\/item>/);
   for (const dir of fs.readdirSync(res)) {
     assert.ok(!fs.existsSync(path.join(res, dir, 'splash.png')), `${dir}/splash.png shadows canonical splash`);
@@ -69,7 +73,7 @@ test('launcher aliases never disable MainActivity or carry auth filters; exactly
   }
 });
 
-test('Wear OS uses the same round Shadow HD icon in its separate launcher', () => {
+test('Wear OS uses the same round glass icon in its separate launcher', () => {
   const wear = path.resolve(__dirname, '../../android/wear/src/main');
   assert.match(fs.readFileSync(path.join(wear, 'AndroidManifest.xml'), 'utf8'), /android:icon="@drawable\/ic_wear"/);
   assert.equal(fs.existsSync(path.join(wear, 'res/drawable/ic_wear.xml')), false);

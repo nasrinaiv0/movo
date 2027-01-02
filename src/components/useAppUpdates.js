@@ -30,7 +30,9 @@ export function useAppIconOffer({ appIcon, fireworks = true, check }) {
     return () => { alive = false; };
   }, [wanted, check]);
   useEffect(() => { setFailed(false); }, [wanted]);
-  const available = installed === other;
+  // The default and AppIcon-Plain identifiers now ship identical glass artwork.
+  // Keep the installed identifier and avoid prompting to switch between them.
+  const available = icon.id !== 'default' && installed === other;
   const change = async () => {
     setBusy(true);
     const changed = await setNativeAppIcon(wanted);

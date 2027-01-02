@@ -92,7 +92,7 @@ test('launcher previews leave the background clear and indicate the selected and
   expect(option(el, 'MOVO').querySelector('.app-icon-check')).not.toBeNull();
   expect(option(el, 'Bronze').querySelector('.app-icon-lock')).not.toBeNull();
   expect(previews.map(p => p.querySelector('img').getAttribute('src'))).toEqual([
-    '/icon-192.png', '/shadow/bronze.png', '/shadow/silver.png', '/shadow/gold.png', '/shadow/platinum.png',
+    '/shadow/color-plain.png', '/shadow/bronze.png', '/shadow/silver.png', '/shadow/gold.png', '/shadow/platinum.png',
   ]);
   expect(option(el, 'Bronze').classList.contains('locked')).toBe(true);
   cleanup();

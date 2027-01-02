@@ -1,4 +1,22 @@
+## 2027-01-02 — Borderless green wallet at launcher size
+
+**[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Render and checks](engineering/updates/2027-01-02-green-glass-launcher.md#borderless-refinement). The owner requested clearer glass without an outline. Rendered a separate 8192-pixel master and refreshed the standard platform images. Checked the snap at 60 px and tested for a bright rim. Rebuilt all 118 assets and checked WebKit and Chromium downloads. The previous iPad simulator stalled during setup. Recheck both families on this revision.
+
+## 2027-01-02 — Original green wallet with a transparent glass finish
+
+**[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Scope, verification and rollback](engineering/updates/2027-01-02-green-glass-launcher.md). The owner corrected the launcher color and asked to remove the fireworks. Traced the original mark, kept both standard icon identifiers, removed the extra layer and redundant seasonal prompt, and kept badges and in-app branding separate. Compared 118 generated files, verified the silhouettes and both store PNGs, and exercised the glass studio in WebKit and Chromium. Local UI, launcher, Java and store checks passed. Hosted builds and physical appearance require separate verification.
+
+## 2027-01-01 — Rounded glass wallet and offline icon studio
+
+**[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Artwork, validation and rollback](engineering/updates/2027-01-01-rounded-glass-kit.md). The owner requested softer curves and a live demonstration of the glass over a photograph. Rounded the clasp, shaded the corners inward, checked all 119 pinned assets and verified the separate studio in Chromium and WebKit. All ten workflows passed on the [first revision](https://github.com/nasrinaiv0/movo/commit/4500e0c8f815800ce39762d22b1221a56a06b0ad). See the PR for checks on the revised artwork. Installed appearances still need device review.
+
+## 2026-12-31 — Frosted wallet for native launchers and store images
+
+Codex · [ui/clear-glass-launcher-20261231](https://github.com/nasrinaiv0/movo/tree/ui/clear-glass-launcher-20261231) · [Artwork, platform changes, verification and rollback](engineering/updates/2026-12-31-clear-glass-launcher.md). Keep the pouch edge visible through the translucent clasp. Separate the Android splash and web icons from the new launcher. Preserve both fireworks settings, alternate icon names and the seasonal override. Inspected the exported images on multiple backgrounds and reproduced 119 pinned files. Local checks passed for 144 Node tests, 59 Python tests and both Java launcher suites. Three Apple checks require macOS. Follow the PR for native CI and device review.
+
 ## 2026-12-31 — One checkout from Plan & Usage and recovery for TestFlight subscriptions
+
+**Merged · [#551](https://github.com/nasrinaiv0/movo/pull/551)** · Codex merged [7daaa4c](https://github.com/nasrinaiv0/movo/commit/7daaa4cc73e84ef524352ca80d2f6311a65080c1) on 31 December after all 16 PR workflows passed. [Production](https://github.com/nasrinaiv0/movo/actions/runs/53020121218), [Phase 1](https://github.com/nasrinaiv0/movo/actions/runs/53020121353), [account isolation](https://github.com/nasrinaiv0/movo/actions/runs/53020121261) and [Android](https://github.com/nasrinaiv0/movo/actions/runs/53020121331) passed on main. The [iOS run](https://github.com/nasrinaiv0/movo/actions/runs/53020121205) needed two retries after GitHub assigned no Mac to the first two iPhone jobs. See the PR for final results. A signed-device purchase and restore remain separate from the web rollout.
 
 **[PR #551](https://github.com/nasrinaiv0/movo/pull/551) · Codex · Close button.** The [Phase 1 audit and full suite](https://github.com/nasrinaiv0/movo/actions/runs/52970527428), [IAP](https://github.com/nasrinaiv0/movo/actions/runs/52970527286) and [Android security build](https://github.com/nasrinaiv0/movo/actions/runs/52970527382) passed on [5c3ceb8](https://github.com/nasrinaiv0/movo/commit/5c3ceb81ea1dcbc6f828c6d9257fbf959f3ef2d9). Additional [packaged app testing](engineering/updates/2026-12-31-plan-usage-testflight.md#close-button-in-the-built-app) reproduced a blocked tap on WebKit. The close button now stays above the animated heading. The regression passed on both phone sizes in WebKit and Chromium, as did 120 focused tests. Track the new commit's CI on the PR.
 
