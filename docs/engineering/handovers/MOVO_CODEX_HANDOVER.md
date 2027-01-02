@@ -1,4 +1,7 @@
 # MOVO — Codex master implementation handover
+
+> For the mobile release, see the [MOVO handoff updated 2 January 2027](2027-01-01-mobile.md) and its [verification notes](../updates/2027-01-01-mobile-handoff.md). The November branch and task instructions below are historical.
+
 Owner-requested continuation, 2026-11-27 PHT. Canonical repository entry point: root AGENTS.md. This is the successor to prior ChatGPT handover and is not a release authorization. It includes the newly authorized standalone Friends experience; other new features require a specific owner-approved scope. No application code was changed to create this brief.
 
 ## 1. Start here: pinned baseline and restrictions

@@ -1,5 +1,7 @@
 # MOVO
 
+The [mobile handoff](docs/engineering/handovers/2027-01-01-mobile.md), updated 2 January 2027, records which fixes each build contains, the open reviews and the [next release steps](docs/engineering/handovers/2027-01-01-mobile.md#next-release). The last signed builds, iOS 1.0.49 and Android v234, predate the subscription recovery changes in [#551](https://github.com/nasrinaiv0/movo/pull/551).
+
 ## Build for Apple or Android
 
 For iOS 1.0, [check every App Store description](docs/store-compliance/README.md#apple-subscription-listing) for the Terms of Use link before submitting for review. Signing or uploading an IPA leaves those descriptions unchanged.
