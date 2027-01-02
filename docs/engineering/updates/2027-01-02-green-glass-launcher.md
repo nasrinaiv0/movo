@@ -21,6 +21,14 @@ The old green-channel and contour checks failed against the neutral art. The def
 
 Hosted build results belong on the PR for the exact revision. Check the installed icon on iOS in default, dark, clear and tinted modes and on Android with a launcher mask. Verify updates from both default identifiers. No signed submission or store rollout was performed.
 
+## Borderless refinement
+
+Codex · 2 January 2027 · Follow-up to `946c939`. The owner asked for a clearer, borderless finish like Apple’s native icons. Re-rendered the original contours at 8192 × 8192 with broad interior light, no stroke, no bright rim and a clearer round snap. Only platform-sized exports enter the app. The 8K master stays in the design handoff. Apple controls its live light and mask.
+
+The earlier snap failed a contrast check in both shipped sizes. The revised snap, fold and rim tests passed. Reviewed the results on pine, violet and light backgrounds and tested the fold at 60 pixels. Repeated all 118 hash and regeneration comparisons, both offline browser checks and both store downloads. Nine Python icon tests, 50 Node icon tests, 29 Jest tests, five Play bundle tests and 49 local Apple tests passed. Three macOS-only cases remain skipped locally.
+
+On `946c939`, the [iPhone](https://github.com/nasrinaiv0/movo/actions/runs/53257922235/job/164929980205) passed. The [iPad runner](https://github.com/nasrinaiv0/movo/actions/runs/53257922235/job/164940470510) stalled during Reduce Motion setup and its CoreSimulator shutdown timed out. Both simulator checks remain mandatory on the updated revision.
+
 ## Rollback
 
 Revert this revision as a unit to restore its parent’s launcher assets, recipe, seasonal suggestion, packaging pins and studio. Both identifiers still exist, so no preference migration is required.

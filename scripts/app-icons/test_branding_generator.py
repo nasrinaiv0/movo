@@ -88,6 +88,29 @@ class LauncherArtworkTest(unittest.TestCase):
                 self.assertGreater(transmitted(898, 660), transmitted(860, 660) + 4)
                 self.assertGreater(transmitted(898, 660), transmitted(925, 660) + 18)
 
+    def test_snap_and_fold_stay_distinct_when_scaled_down(self):
+        for path in ['scripts/app-icons/glass/Wallet.png', 'store/google-play-icon.png']:
+            with self.subTest(path=path), Image.open(self.root / path) as glass:
+                def light(x, y):
+                    scale = glass.width / 1024
+                    _, green, _, a = glass.getpixel((round(x * scale), round(y * scale)))
+                    return green * a / 255
+                # Check the small circular snap at its left edge and both sides of the fold.
+                self.assertGreater(light(722, 661), light(714, 661) + 32)
+                # Apple supplies the edge treatment. A bright baked-in outline would
+                # make a second line at the bottom of the pouch and the first fold.
+                for x, y in [(510, 832), (326, 518)]:
+                    peak = max(light(x, y - d) for d in range(1, 9))
+                    self.assertLess(peak - light(x, y - 16), 10)
+                self.assertGreater(light(380, 515), light(380, 525) + 45)
+                self.assertGreater(light(660, 515), light(660, 525) + 35)
+                # The fold remains lighter than the body across both panels at launcher size.
+                thumbnail = glass.resize((60, 60), Image.Resampling.LANCZOS)
+                foreground = Image.new('RGB', thumbnail.size, '#181818')
+                foreground.paste(thumbnail, mask=thumbnail.getchannel('A'))
+                for x in (18, 41):
+                    self.assertGreater(foreground.getpixel((x, 25))[1], foreground.getpixel((x, 32))[1] + 24)
+
     def test_round_clasp_and_pouch_corners_roll_off_without_a_bright_outline(self):
         for name in ['store/google-play-icon.png', 'ios/App/App/AppIcon.icon/Assets/Wallet.png']:
             with self.subTest(name=name), Image.open(self.root/name) as glass:

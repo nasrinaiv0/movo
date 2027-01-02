@@ -1,3 +1,7 @@
+## 2027-01-02 — Borderless green wallet at launcher size
+
+**[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Render and checks](engineering/updates/2027-01-02-green-glass-launcher.md#borderless-refinement). The owner requested clearer glass without an outline. Rendered a separate 8192-pixel master and refreshed the standard platform images. Checked the snap at 60 px and tested for a bright rim. Rebuilt all 118 assets and checked WebKit and Chromium downloads. The previous iPad simulator stalled during setup. Recheck both families on this revision.
+
 ## 2027-01-02 — Original green wallet with a transparent glass finish
 
 **[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Scope, verification and rollback](engineering/updates/2027-01-02-green-glass-launcher.md). The owner corrected the launcher color and asked to remove the fireworks. Traced the original mark, kept both standard icon identifiers, removed the extra layer and redundant seasonal prompt, and kept badges and in-app branding separate. Compared 118 generated files, verified the silhouettes and both store PNGs, and exercised the glass studio in WebKit and Chromium. Local UI, launcher, Java and store checks passed. Hosted builds and physical appearance require separate verification.
