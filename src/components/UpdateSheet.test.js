@@ -12,7 +12,7 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 let el, root, updates;
 const message = { enabled: true, title: 'Holiday update', body: 'Limits now work by week.', tone: 'celebrate' };
 const config = (announcement, version = 'v1') => ({ announcement, versions: { announcement: version } });
-function Host({ appConfig = {}, appIcon = 'default', fireworks = true, clear = true, onHome = true, check }) {
+function Host({ appConfig = {}, appIcon = 'bronze', fireworks = true, clear = true, onHome = true, check }) {
   updates = useAppUpdates({ appConfig, todayKey: '2026-12-23', appIcon, fireworks, check });
   return <UpdateSheet updates={updates} clear={clear} onHome={onHome} />;
 }
@@ -28,23 +28,31 @@ beforeEach(() => {
   jest.useFakeTimers();
   localStorage.clear();
   isNativeApp.mockReturnValue(true);
-  installed('default');
+  installed('AppIcon-Bronze');
   setNativeAppIcon.mockReset().mockResolvedValue(true);
   el = document.createElement('div'); el.className = 'movo-app'; document.body.appendChild(el);
   const mount = document.createElement('div'); el.appendChild(mount); root = createRoot(mount);
 });
 afterEach(() => { act(() => root.unmount()); el.remove(); jest.useRealTimers(); });
 
+test.each([['default', false], ['AppIcon-Plain', true]])('standard launcher %s has no seasonal offer or notification', async (name, fireworks) => {
+  installed(name);
+  await show({ appIcon: 'default', fireworks });
+  expect(sheet()).toBeNull();
+  expect(updates.notices).toEqual([]);
+  expect(setNativeAppIcon).not.toHaveBeenCalled();
+});
+
 test('a phone with the other look is asked in the middle of the screen and never changes by itself', async () => {
   await show({ fireworks: false });
   expect(sheet().closest('.sheet-backdrop').classList.contains('center')).toBe(true);
   expect(sheet().getAttribute('role')).toBe('dialog');
   expect(sheet().textContent).toContain('New app icon');
-  expect(sheet().querySelector('img').getAttribute('src')).toBe('/shadow/color-plain.png');
+  expect(sheet().querySelector('img').getAttribute('src')).toBe('/shadow/bronze-plain.png');
   expect(sheet().querySelectorAll('.primary-button')).toHaveLength(1);
   expect(setNativeAppIcon).not.toHaveBeenCalled();
   await tap('Use new icon');
-  expect(setNativeAppIcon).toHaveBeenCalledWith('AppIcon-Plain');
+  expect(setNativeAppIcon).toHaveBeenCalledWith('AppIcon-Bronze-Plain');
   expect(sheet()).toBeNull();
   expect(updates.notices).toEqual([]);
 });
@@ -68,13 +76,13 @@ test('Not now keeps the icon and that look is not offered by itself again; Notif
   await act(async () => updates.openIcon());
   await show({ fireworks: false, onHome: false });
   await tap('Use new icon');
-  expect(setNativeAppIcon).toHaveBeenCalledWith('AppIcon-Plain');
+  expect(setNativeAppIcon).toHaveBeenCalledWith('AppIcon-Bronze-Plain');
   expect(sheet()).toBeNull();
 });
 
 test('a look that was never turned down is offered when the owner switches to it', async () => {
-  installed('AppIcon-Plain');
-  localStorage.setItem('movo.appIconOffer.dismissed.v1', 'AppIcon-Plain');
+  installed('AppIcon-Bronze-Plain');
+  localStorage.setItem('movo.appIconOffer.dismissed.v1', 'AppIcon-Bronze-Plain');
   await show({ fireworks: true });
   expect(sheet()).not.toBeNull();
 });
@@ -88,7 +96,7 @@ test('a failed change says so and can be tried again', async () => {
 });
 
 test('no icon is offered on the website, on the current look, on a different icon or on an unsupported phone', async () => {
-  installed('AppIcon-Plain');
+  installed('AppIcon-Bronze-Plain');
   await show({ fireworks: false });
   expect(sheet()).toBeNull();
   installed('AppIcon-Silver');
@@ -106,7 +114,7 @@ test('no icon is offered on the website, on the current look, on a different ico
 test('changing the icon in Settings withdraws the offer', async () => {
   await show({ fireworks: false, check: 'Home' });
   expect(sheet()).not.toBeNull();
-  installed('AppIcon-Plain');
+  installed('AppIcon-Bronze-Plain');
   await show({ fireworks: false, check: 'Appearance' });
   expect(sheet()).toBeNull();
   expect(updates.notices).toEqual([]);

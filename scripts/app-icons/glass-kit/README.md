@@ -2,7 +2,7 @@
 
 Open `MOVO-Glass-Studio.html` from the separate kit download in a browser. The page runs offline. Choose a local photo or the dune sample, switch **Live refraction** on and off, and select **Clasp** to inspect the rounded end. **Home screen** shows the mark at 72 CSS pixels. The colored swatches let you inspect the transparent layer against a solid fill or a light band.
 
-The three PNG downloads keep their original bytes. They exclude the preview photo and controls. The Apple default has a solid graphite base. The Apple foreground and the Play image carry alpha. A static PNG can transmit color. Blurring or bending content behind it requires a renderer.
+The three PNG downloads keep their original bytes. They exclude the preview photo and controls. The original green MOVO wallet has a transparent background and translucent folds, clasp and snap. The Apple default has a light opaque base. The Apple foreground and the Play image carry alpha. Neither standard launcher includes fireworks. A static PNG can transmit color. Blurring or bending content behind it requires a renderer.
 
 ## React components
 

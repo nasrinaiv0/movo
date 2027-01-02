@@ -11,7 +11,7 @@ const assets = path.join(root, 'Assets.xcassets');
 const catalog = set => JSON.parse(fs.readFileSync(path.join(assets, set, 'Contents.json'))).images;
 const digest = data => createHash('sha256').update(data).digest('hex');
 
-test('both standard launchers use native glass without highlights, a shadow or a baked-in tint', () => {
+test('both standard launchers use the green glass wallet without fireworks, highlights or a shadow', () => {
   const project = fs.readFileSync(path.join(root, '../App.xcodeproj/project.pbxproj'), 'utf8');
   const wallet = fs.readFileSync(path.join(assets, 'AppIcon-Plain.appiconset/AppIcon-Plain-Dark.png'));
   for (const name of ['AppIcon', 'AppIcon-Plain']) {
@@ -28,7 +28,8 @@ test('both standard launchers use native glass without highlights, a shadow or a
     assert.equal(glass.shadow.opacity, 0);
     assert.equal(glass.layers[0].glass, true);
     const artwork = recipe.groups.flatMap(group => group.layers.map(layer => layer['image-name']));
-    assert.deepEqual(artwork, name === 'AppIcon' ? ['Fireworks.png', 'Wallet.png'] : ['Wallet.png']);
+    assert.deepEqual(artwork, ['Wallet.png'], 'the normal MOVO icon must always be plain');
+    assert.deepEqual(fs.readFileSync(path.join(assets, name + '.appiconset', name + '-Dark.png')), wallet);
     assert.deepEqual(fs.readdirSync(path.join(root, dir, 'Assets')).sort(), artwork);
     assert.ok(wallet.equals(fs.readFileSync(path.join(root, dir, 'Assets/Wallet.png'))));
   }

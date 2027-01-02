@@ -1,3 +1,7 @@
+## 2027-01-02 — Original green wallet with a transparent glass finish
+
+**[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Scope, verification and rollback](engineering/updates/2027-01-02-green-glass-launcher.md). The owner corrected the launcher color and asked to remove the fireworks. Traced the original mark, kept both standard icon identifiers, removed the extra layer and redundant seasonal prompt, and kept badges and in-app branding separate. Compared 118 generated files, verified the silhouettes and both store PNGs, and exercised the glass studio in WebKit and Chromium. Local UI, launcher, Java and store checks passed. Hosted builds and physical appearance require separate verification.
+
 ## 2027-01-01 — Rounded glass wallet and offline icon studio
 
 **[PR #552](https://github.com/nasrinaiv0/movo/pull/552) · Codex** · [Artwork, validation and rollback](engineering/updates/2027-01-01-rounded-glass-kit.md). The owner requested softer curves and a live demonstration of the glass over a photograph. Rounded the clasp, shaded the corners inward, checked all 119 pinned assets and verified the separate studio in Chromium and WebKit. All ten workflows passed on the [first revision](https://github.com/nasrinaiv0/movo/commit/4500e0c8f815800ce39762d22b1221a56a06b0ad). See the PR for checks on the revised artwork. Installed appearances still need device review.

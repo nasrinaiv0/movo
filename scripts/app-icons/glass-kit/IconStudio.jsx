@@ -78,8 +78,8 @@ export default function IconStudio() {
           </GlassSurface>
         </section>
         <aside>
-          <h1>Frosted glass</h1>
-          <p>{opaque ? 'Apple’s default icon uses a solid graphite background.' :
+          <h1>Green glass</h1>
+          <p>{opaque ? 'Apple’s default icon uses a light, opaque background.' :
             lens ? 'Switch the live effect off to compare the transparent PNG with the refracted view.' :
               'The clear clasp lets the edge of the wallet show through.'}</p>
           <div className="options">
@@ -124,7 +124,7 @@ export default function IconStudio() {
             </svg>
             Download {name === 'Transparent layer' ? 'transparent PNG' : name + ' PNG'}
           </a>
-          <small aria-live="polite">{size} × {size} · {opaque ? 'Opaque graphite' : 'Transparent'} · Icon only</small>
+          <small aria-live="polite">{size} × {size} · {opaque ? 'Opaque' : 'Transparent'} · Icon only</small>
         </aside>
       </main>
     </GlassScene>

@@ -2,8 +2,8 @@
 
     python3 scripts/app-icons/launcher-icons.py
 
-Each icon has a plain twin without the light. The owner console decides which one MOVO offers
-(iconFireworks in lib/appConfigRules.js), so both must be in every build.
+Both shipped names for the normal native launcher use the same transparent wallet.
+The owner’s seasonal switch still applies to badges and the separate web artwork.
 Needs Pillow 13.0.0. The supplied Shadow HD masters and transparent marks are read, never changed.
 Pins are reviewed separately: launcher-icons.json holds the approved bytes, and --pin rewrites it.
 """
@@ -37,7 +37,7 @@ WALLET = (.1875, .248, .8125, .752)
 MASKABLE = 72 / 82.5
 
 # One firework colour per tile, and how strongly it shows. Faint on purpose (owner, 2026-12-23).
-FIREWORKS = dict(glass=((192, 192, 192), .24), color=((16, 150, 92), .40), mono=((110, 114, 118), .34), white=((236, 238, 240), .32),
+FIREWORKS = dict(color=((16, 150, 92), .40), mono=((110, 114, 118), .34), white=((236, 238, 240), .32),
                  bronze=((222, 152, 104), .42), silver=((204, 212, 220), .36), gold=((240, 198, 98), .38),
                  platinum=((214, 222, 234), .36))
 # Bursts around the wallet: centre x, centre y, radius (shares of the visible tile) and sparks.
@@ -227,7 +227,7 @@ def web_icons(large, maskable, end=''):
 
 
 def glass_launcher(files):
-    """Only native launchers and listings use the neutral glass. Keep the supplied exports intact."""
+    """Only native launchers and listings use the green glass. Keep the supplied exports intact."""
     wallet = (GLASS / 'Wallet.png').read_bytes()
     apple = (GLASS / 'AppStore.png').read_bytes()
     files['store/apple-icon.png'] = apple
@@ -239,21 +239,17 @@ def glass_launcher(files):
         if low != 0 or high in (0, 255):
             raise ValueError('The glass wallet needs a clear background and translucent panes')
         plain = source.copy()
-    light = sparks('glass', 1024)
-    large = Image.alpha_composite(light, plain)
     for name in ('AppIcon', 'AppIcon-Plain'):
-        lit = name == 'AppIcon'
+        primary = name == 'AppIcon'
         catalog = f'{IOS}{name}.appiconset/'
         # Xcode prefers the layered icon. The standard RGB export also supplies Watch and the store.
-        files[catalog + ('AppIcon-512@2x.png' if lit else 'AppIcon-Plain.png')] = apple
-        files[catalog + name + '-Dark.png'] = png(large) if lit else wallet
+        files[catalog + ('AppIcon-512@2x.png' if primary else 'AppIcon-Plain.png')] = apple
+        files[catalog + name + '-Dark.png'] = wallet
         folder = f'ios/App/App/{name}.icon/Assets/'
         files[folder + 'Wallet.png'] = wallet
-        if lit:
-            files[folder + 'Fireworks.png'] = png(light)
     # Android shared one drawable between launcher and splash. The splash keeps its old bytes.
     files[RES + 'drawable-xxxhdpi/movo_splash_mark.png'] = png(foreground('color'))
-    return large, plain
+    return plain
 
 
 def icons():
@@ -270,7 +266,7 @@ def icons():
             tab = files['public/favicon.png'] = png(plain.resize((32, 32), LANCZOS))
             files['public/favicon.ico'] = struct.pack(
                 '<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(tab), 22) + tab
-            large, plain = glass_launcher(files)
+            large = plain = glass_launcher(files)
         else:
             title = '-' + tone.title()
             files[f'{IOS}AppIcon{title}.appiconset/AppIcon{title}.png'] = png(apple_default(tone))
@@ -288,7 +284,9 @@ def icons():
         files[f'{RES}mipmap-xxxhdpi/{name}_plain.png'] = png(small)
         files[f'{RES}mipmap-xxxhdpi/{name}_plain_round.png'] = png(circular(small))
         files[f'{RES}drawable-xxxhdpi/{name}_foreground.png'] = png(foreground(tone, plain if tone == 'color' else None))
-        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(sparks('glass' if tone == 'color' else tone, 432, 18 / 108))
+        # Keep the existing adaptive drawable path for the optional branding pipeline.
+        backdrop = Image.new('RGBA', (432, 432)) if tone == 'color' else sparks(tone, 432, 18 / 108)
+        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(backdrop)
     files['public/shadow/platinum-mark.png'] = png(mark('platinum'))
     for tone in ('mono', 'white'):
         files[f'public/shadow/{tone}.png'] = png(clear_pair(tone, 1024)[0].resize((192, 192), LANCZOS))

@@ -53,6 +53,7 @@ test('all Shadow HD masters and public exports keep their pinned identities', ()
 
 test('every generated icon has its reviewed bytes, on the web, in both stores, on iPhone, Android and the watch', () => {
   const pins = require('./launcher-icons.json');
-  assert.equal(Object.keys(pins).length, 119);
+  assert.equal(Object.keys(pins).length, 118);
+  assert.ok(!Object.keys(pins).some(name => name.endsWith('/Fireworks.png')));
   for (const [name, digest] of Object.entries(pins)) assert.equal(hash(name), digest, name);
 });

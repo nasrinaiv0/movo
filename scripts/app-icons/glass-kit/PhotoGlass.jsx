@@ -8,13 +8,16 @@ const clamp = (x, max = 1) => Math.max(0, Math.min(x, max));
 function box(dx, dy, width, height, radius) {
   const u = Math.abs(dx) - width + radius;
   const v = Math.abs(dy) - height + radius;
-  return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - radius;
+  // A slightly flatter arc follows the original logo's continuous corners.
+  const power = 2.38;
+  const corner = (Math.max(u, 0) ** power + Math.max(v, 0) ** power) ** (1 / power);
+  return corner + Math.min(Math.max(u, v), 0) - radius;
 }
-const snap = (x, y) => Math.hypot(x - 754, y - 661) - 35;
-const strap = (x, y) => box(x - 797, y - 661.5, 143, 83.5, 83.5);
-const body = (x, y) => box(x - 512, y - 512, 399, 318, 181);
-const fold = (x, y) => Math.max(body(x,y), box(x - 512, y - 321, 399, 200, 46),
-  ((453 - y) * 186 - Math.abs(x - 512) * 259) / Math.hypot(186,259));
+const snap = (x, y) => Math.hypot(x - 754, y - 661) - 36;
+const strap = (x, y) => box(x - 797, y - 661, 143, 86, 86);
+const body = (x, y) => box(x - 512, y - 512, 399, 321, 156);
+const fold = (x, y) => Math.max(body(x,y), box(x - 512, y - 319, 399, 200, 43),
+  ((452 - y) * 185 - Math.abs(x - 512) * 261) / Math.hypot(185,261));
 
 function surface(width = size) {
   const canvas = document.createElement('canvas');

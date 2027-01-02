@@ -4,8 +4,8 @@
   ],
   "fill": {
     "linear-gradient": [
-      "gray:0.22000,1.00000",
-      "gray:0.07500,1.00000"
+      "gray:1.00000,1.00000",
+      "gray:0.93500,1.00000"
     ],
     "orientation": {
       "start": {
@@ -20,26 +20,7 @@
   },
   "groups": [
     {
-      "name": "Fireworks",
-      "layers": [
-        {
-          "image-name": "Fireworks.png",
-          "name": "Fireworks",
-          "glass": false
-        }
-      ],
-      "specular": false,
-      "shadow": {
-        "kind": "none",
-        "opacity": 0
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
-    },
-    {
-      "name": "Frosted wallet",
+      "name": "MOVO green glass",
       "layers": [
         {
           "image-name": "Wallet.png",
@@ -52,15 +33,15 @@
         "kind": "none",
         "opacity": 0
       },
-      "blur-material": 0.12,
+      "blur-material": 0.16,
       "translucency": {
         "enabled": true,
-        "value": 0.22
+        "value": 0.28
       },
       "refractivity": {
         "enabled": true,
-        "depth": 0.24,
-        "strength": 0.42
+        "depth": 0.28,
+        "strength": 0.48
       }
     }
   ],
