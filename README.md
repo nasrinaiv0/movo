@@ -1,6 +1,8 @@
 # MOVO
 
-The [mobile handoff](docs/engineering/handovers/2027-01-01-mobile.md), updated 2 January 2027, records which fixes each build contains, the open reviews and the [next release steps](docs/engineering/handovers/2027-01-01-mobile.md#next-release). The last signed builds, iOS 1.0.49 and Android v234, predate the subscription recovery changes in [#551](https://github.com/nasrinaiv0/movo/pull/551).
+The [mobile handoff](docs/engineering/handovers/2027-01-01-mobile.md), updated 2 January 2027, covers the open reviews, simulator results and [next release steps](docs/engineering/handovers/2027-01-01-mobile.md#next-release). The last signed builds, iOS 1.0.49 and Android v234, predate the subscription recovery changes in [#551](https://github.com/nasrinaiv0/movo/pull/551).
+
+**Public submission is on hold.** The build checks passed on 7daaa4c. The [store checks](docs/engineering/handovers/2027-01-01-mobile.md#store-checks-on-2-january) require reviewer evidence for the release candidate.
 
 ## Build for Apple or Android
 
